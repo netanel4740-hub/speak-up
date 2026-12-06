@@ -252,9 +252,14 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(216 52 58 / .45); } 50% { box-shadow: 0 0 0 16px rgb(216 52 58 / 0); } }
 .heard { min-height: 28px; text-align: center; color: var(--muted); margin: 10px 0 0; font-size: 17px; }
 .score { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; direction: ltr; margin: 12px 0 4px; }
-.score span { padding: 4px 10px; border-radius: 10px; font: 600 18px 'Rubik', sans-serif; background: var(--surface-2); color: var(--muted); }
+.score span, .score button { padding: 4px 10px; border-radius: 10px; font: 600 18px 'Rubik', sans-serif; background: var(--surface-2); color: var(--muted); border: 0; }
 .score span.hit { background: var(--ok-bg); color: var(--ok); }
-.score span.miss { background: var(--bad-bg); color: var(--bad); }
+.score .miss { background: var(--bad-bg); color: var(--bad); text-decoration: underline dotted; text-underline-offset: 4px; min-height: 40px; }
+.fix { background: var(--surface); border-radius: var(--radius-sm); box-shadow: inset 4px 0 0 var(--bad), var(--shadow); padding: 14px 16px; margin-top: 12px; display: grid; gap: 6px; }
+[dir="rtl"] .fix { box-shadow: inset -4px 0 0 var(--bad), var(--shadow); }
+.fix p { margin: 0; }
+.fix .en { font-weight: 600; }
+.fix__how { color: var(--muted); font-size: 16px; }
 .score-note { text-align: center; font-weight: 700; margin: 6px 0 0; }
 
 .options { display: grid; gap: 10px; }
@@ -292,3 +297,12 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
   .toast { bottom: 110px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* כותרות חודש במסלול */
+.month-h { font-size: 15px; font-weight: 800; color: var(--muted); letter-spacing: .02em; margin: 26px 4px 10px; }
+.tip p + p { margin-top: 8px; }
+
+/* משפט היום */
+.phrase-day__row { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.phrase-day__row .en { font-size: 21px; font-weight: 700; color: var(--ink); margin: 0; direction: ltr; text-align: start; }
+.phrase-day__row small { color: var(--muted); font-size: 16px; }

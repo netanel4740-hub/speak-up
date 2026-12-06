@@ -21,11 +21,17 @@
       LESSONS.push({ id: `u${un}-l${li + 1}`, unit: un, k: li + 1, kind: 'learn', cards: ids });
     });
     LESSONS.push({ id: `u${un}-d`, unit: un, k: 5, kind: 'dialog' });
+    LESSONS.push({ id: `u${un}-w`, unit: un, k: 6, kind: 'week' });
   });
-  const lessonTitle = L => L.kind === 'dialog' ? `שיחה: ${COURSE[L.unit - 1].dialog.title}` : `שיעור ${L.k}`;
-  const lessonSub = L => L.kind === 'dialog'
-    ? 'משחק תפקידים בקול · כ-8 דקות'
-    : L.cards.slice(0, 2).map(id => CARDS[id].he.replace(/[.!?]$/, '')).join(' · ');
+  const PER_UNIT = 6;
+  const unitCards = un => Object.values(CARDS).filter(c => c.unit === un).map(c => c.id);
+  const lessonTitle = L => L.kind === 'dialog' ? `שיחה: ${COURSE[L.unit - 1].dialog.title}`
+    : L.kind === 'week' ? 'חזרה שבועית' : `שיעור ${L.k}`;
+  const lessonSub = L => L.kind === 'dialog' ? 'משחק תפקידים בקול'
+    : L.kind === 'week' ? '12 ביטויים מכל השבוע, הכל בקול'
+      : L.cards.slice(0, 2).map(id => CARDS[id].he.replace(/[.!?]$/, '')).join(' · ');
+  // חלוקה לחודשים, לפי השבוע שבו כל חודש מתחיל
+  const MONTHS = { 1: 'חודש 1 · היסודות', 5: 'חודש 2 · הבית, האוכל והקניות', 9: 'חודש 3 · יוצאים החוצה', 13: 'חודש 4 · חברים, טלפון וטיולים', 17: 'חודש 5 · לדבר על הכל', 22: 'חודש 6 · מדברים שוטף' };
 
   // ---------- שמירה ----------
   const today = () => ymd(new Date());
@@ -207,7 +213,9 @@
     "can't": 'cannot', "won't": 'will not', "isn't": 'is not', "let's": 'let us', "he's": 'he is', "she's": 'she is',
     "we're": 'we are', "they're": 'they are', "o'clock": 'oclock', ok: 'okay',
     // הזיהוי לפעמים מוריד את הגרש
-    its: 'it is', whats: 'what is', thats: 'that is', im: 'i am', dont: 'do not', doesnt: 'does not', didnt: 'did not', ill: 'i will', youre: 'you are'
+    its: 'it is', whats: 'what is', thats: 'that is', im: 'i am', dont: 'do not', doesnt: 'does not', didnt: 'did not', ill: 'i will', youre: 'you are',
+    "i've": 'i have', "you've": 'you have', "we've": 'we have', "haven't": 'have not', "couldn't": 'could not', "wasn't": 'was not',
+    "aren't": 'are not', "it'll": 'it will', "we'll": 'we will', "he'll": 'he will', ive: 'i have', havent: 'have not', couldnt: 'could not', cant: 'cannot', wont: 'will not'
   };
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
@@ -217,7 +225,7 @@
     if (n < 1000) return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '');
     return String(n).split('').map(d => ONES[+d]).join(' ');
   }
-  const IGNORE = new Set(['netanel', 'herzl', 'sarah', 'mike']);
+  const IGNORE = new Set(['netanel', 'herzl', 'sarah', 'mike', 'anna', 'emma']);
   function tokens(s) {
     let t = String(s).toLowerCase().replace(/[’‘`]/g, "'");
     t = t.replace(/(\d+):(\d\d)/g, (m, h, mm) => mm === '00' ? `${h} oclock` : `${h} ${mm}`);
@@ -241,33 +249,97 @@
     const d = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
     for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = same(T[i - 1], H[j - 1]) ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
     const hit = Array(m).fill(false);
+    const ops = []; // מה קרה לכל מילה: ok, del (חסרה), ins (מיותרת)
     let i = m, j = n;
     while (i > 0 && j > 0) {
-      if (same(T[i - 1], H[j - 1]) && d[i][j] === d[i - 1][j - 1] + 1) { hit[i - 1] = true; i--; j--; }
-      else if (d[i - 1][j] >= d[i][j - 1]) i--; else j--;
+      if (same(T[i - 1], H[j - 1]) && d[i][j] === d[i - 1][j - 1] + 1) { hit[i - 1] = true; ops.push({ op: 'ok', t: T[i - 1] }); i--; j--; }
+      else if (d[i - 1][j] >= d[i][j - 1]) { ops.push({ op: 'del', t: T[i - 1] }); i--; }
+      else { ops.push({ op: 'ins', h: H[j - 1] }); j--; }
+    }
+    while (i > 0) { ops.push({ op: 'del', t: T[i - 1] }); i--; }
+    while (j > 0) { ops.push({ op: 'ins', h: H[j - 1] }); j--; }
+    ops.reverse();
+    // מילה חסרה ומילה מיותרת זו ליד זו = אמרת מילה אחרת במקום
+    const merged = [];
+    for (let k = 0; k < ops.length; k++) {
+      const a = ops[k], b = ops[k + 1];
+      if (b && ((a.op === 'del' && b.op === 'ins') || (a.op === 'ins' && b.op === 'del'))) {
+        merged.push({ op: 'sub', t: a.t || b.t, h: a.h || b.h }); k++;
+      } else merged.push(a);
     }
     T.forEach((w, k) => { if (IGNORE.has(w)) hit[k] = true; });
-    return { T, hit };
+    return { T, H, hit, ops: merged.filter(o => !(o.t && IGNORE.has(o.t))) };
   }
   function scoreSpeech(target, alts) {
-    let best = { score: 0, hit: [], T: tokens(target), heard: alts[0] || '' };
+    let best = { score: 0, hit: [], ops: [], T: tokens(target), H: [], heard: alts[0] || '' };
     for (const a of alts) {
-      const { T, hit } = matchWords(target, a);
-      const score = T.length ? hit.filter(Boolean).length / T.length : 0;
-      if (score > best.score) best = { score, hit, T, heard: a };
+      const r = matchWords(target, a);
+      const score = r.T.length ? r.hit.filter(Boolean).length / r.T.length : 0;
+      if (score > best.score || !best.H.length) best = { ...r, score, heard: a };
     }
     return best;
   }
-  // תצוגה: כל מילה במשפט המקורי, צבועה לפי מה שנאמר
+
+  // תיקון בעברית: מה בדיוק לא היה נכון, ואיך אומרים נכון
+  const BE = new Set(['am', 'is', 'are', 'was', 'were']);
+  const ART = new Set(['a', 'an', 'the']);
+  const FILLER = new Set(['uh', 'um', 'er', 'ah', 'hmm', 'oh']);
+  function corrections(target, res) {
+    const tips = [];
+    const T = res.T, H = (res.H || []).filter(w => !FILLER.has(w));
+    if (!H.length) return tips;
+    const sorted = a => [...a].sort().join(' ');
+    if (T.length > 2 && sorted(T) === sorted(H) && T.join(' ') !== H.join(' ')) {
+      return ['כל המילים נכונות, רק הסדר שונה. הקשב לסדר ונסה שוב.'];
+    }
+    for (const o of res.ops) {
+      if (tips.length >= 2) break;
+      if (o.op === 'del') {
+        if (BE.has(o.t)) tips.push(`חסרה המילה "${o.t}". באנגלית לא מדלגים עליה: I am fine, ולא I fine.`);
+        else if (ART.has(o.t)) tips.push(`חסרה המילה "${o.t}". באנגלית שמים a או the לפני שם של דבר.`);
+        else if (['do', 'does', 'did'].includes(o.t) && /\?\s*$/.test(target)) tips.push(`חסרה המילה "${o.t}" בהתחלה. בשאלה אומרים: Do you...? Did you...?`);
+        else if (o.t === 'to') tips.push('חסרה המילה "to". אומרים want to, need to, going to.');
+        else if (o.t === 'not') tips.push('חסרה המילה "not" (או n\'t). בלעדיה המשפט הופך לחיובי.');
+        else tips.push(`חסרה המילה "${o.t}".`);
+      } else if (o.op === 'sub') {
+        if (BE.has(o.t) && BE.has(o.h)) tips.push(`אמרת "${o.h}" במקום "${o.t}". זכור: I am, he/she/it is, you/we/they are.`);
+        else if (o.t + 's' === o.h || o.h + 's' === o.t) tips.push(`אמרת "${o.h}" במקום "${o.t}". שים לב ל-s בסוף.`);
+        else tips.push(`אמרת "${o.h}" במקום "${o.t}". לחץ על המילה האדומה כדי לשמוע אותה לאט.`);
+      } else if (o.op === 'ins' && !FILLER.has(o.h) && H.length > T.length) {
+        tips.push(`הוספת "${o.h}" שלא צריך כאן.`);
+      }
+    }
+    return tips;
+  }
+
+  // תצוגה: כל מילה במשפט המקורי, צבועה לפי מה שנאמר. מילה אדומה אפשר ללחוץ ולשמוע לאט
   function scoreHtml(target, res) {
     let k = 0;
     return target.split(/\s+/).map(w => {
       const n = tokens(w).length;
       const parts = res.hit.slice(k, k + n);
       k += n;
-      const cls = !n ? '' : parts.every(Boolean) ? 'hit' : 'miss';
-      return `<span class="${cls}">${esc(w)}</span>`;
+      if (n && !parts.every(Boolean)) {
+        const clean = w.replace(/[.,!?]/g, '');
+        return `<button class="miss" data-word="${esc(clean)}" aria-label="השמע את ${esc(clean)}">${esc(w)}</button>`;
+      }
+      return `<span class="${n ? 'hit' : ''}">${esc(w)}</span>`;
     }).join('');
+  }
+  // עובר: רוב המילים נאמרו, ובלי טעות דקדוק חשובה (am/is/are, do, to, not)
+  const STRICT = new Set([...BE, 'do', 'does', 'did', 'to', 'not']);
+  const passed = (res, mark = 0.75) => res.score >= mark && !res.ops.some(o => (o.op === 'del' || o.op === 'sub') && STRICT.has(o.t));
+  // התוצאה המלאה אחרי שדיברת: המילים, מה שמעתי, ומה לתקן
+  function resultHtml(target, res, passMark = 0.75) {
+    const tips = res.score >= 0.95 ? [] : corrections(target, res);
+    const ok = passed(res, passMark);
+    return `<div class="score">${scoreHtml(target, res)}</div>
+      <p class="score-note">${scoreNote(res, passMark)}</p>
+      ${!ok || tips.length ? `<div class="fix">
+        <p><b>שמעתי:</b> <bdi class="en">${esc(res.heard)}</bdi></p>
+        ${tips.map(t => `<p>${mix(t)}</p>`).join('')}
+        ${!ok ? '<p class="fix__how">הקשב לגרסה הנכונה, ותגיד שוב.</p>' : ''}
+      </div>` : ''}`;
   }
 
   // צלילים קצרים
@@ -333,26 +405,37 @@
 
     let hero;
     if (!L) {
-      hero = `<section class="hero"><span class="eyebrow">סיימת את כל 12 השבועות</span>
+      hero = `<section class="hero"><span class="eyebrow">סיימת את כל ${COURSE.length} השבועות</span>
         <h2>עכשיו מדברים חופשי</h2>
         <p>המשך עם חזרה יומית, ותרגל שיחה אמיתית עם המורה הפרטי למטה.</p>
         <button class="btn" data-go="review" ${due ? '' : 'disabled'}>${icon('repeat')} חזרה של היום</button></section>`;
     } else if (doneToday) {
-      hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך 12 · ${esc(unit.title)}</span>
+      hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>כל הכבוד, ${esc(S.settings.name)}!</h2>
         <p>השיעור של היום מאחוריך. מחר מחכה לך ${esc(lessonTitle(L))}. בא לך עוד?</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} עוד שיעור</button></section>`;
     } else {
-      hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך 12 · ${esc(unit.title)}</span>
+      hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>${esc(lessonTitle(L))}</h2>
-        <p>${L.kind === 'dialog' ? 'מתרגלים שיחה שלמה בקול, עם כל מה שלמדת השבוע.' : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} כ-${L.kind === 'dialog' ? 8 : 12} דקות.</p>
+        <p>${L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} מתחילים</button></section>`;
     }
 
-    const review = due ? `<button class="item" data-go="review">
+    // החזרות נכנסות לחימום של השיעור. כפתור נפרד רק כשיש הרבה, או אחרי שסיימת להיום
+    const review = (due && (doneToday || due > 6 || !L)) ? `<button class="item" data-go="review">
         <span class="badge now">${icon('repeat')}</span>
         <span class="item__main"><b>חזרה: ${due} ביטויים מחכים לך</b><small>כ-${Math.max(2, Math.round(due * 0.4))} דקות. ככה הם נשארים בזיכרון.</small></span>
         ${icon('back')}</button>` : '';
+
+    const learned = Object.keys(S.cards).filter(id => CARDS[id]).sort();
+    const dayNum = Math.floor(new Date(today() + 'T12:00:00').getTime() / 864e5);
+    const pd = learned.length ? CARDS[learned[(dayNum * 7) % learned.length]] : null;
+    const phraseDay = pd ? `<section class="card phrase-day">
+        <h3>משפט היום</h3>
+        <div class="phrase-day__row"><button class="icon-btn" data-say="${esc(pd.en)}" aria-label="השמע">${icon('speaker')}</button>
+          <div><p class="en">${esc(pd.en)}</p><small>${esc(pd.he)}</small></div></div>
+        <p>נסה להגיד אותו היום לפחות 3 פעמים, בקול: באוטו, במקלחת, או לעצמך בעבודה. משפט שאומרים ביום-יום נשאר בראש.</p>
+      </section>` : '';
 
     const week = [];
     for (let i = 6; i >= 0; i--) {
@@ -367,6 +450,7 @@
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
       ${review ? `<div class="list" style="margin-bottom:14px">${review}</div>` : ''}
+      ${phraseDay}
       <div class="tiles">
         <div class="tile t1">${icon('flame')}<div><b>${st}</b><br><span>${st === 1 ? 'יום ברצף' : 'ימים ברצף'}</span></div></div>
         <div class="tile t2">${icon('clock')}<div><b>${mins}<small style="font-size:18px">/${goal}</small></b><br><span>דקות היום</span></div></div>
@@ -405,27 +489,35 @@ Start now with a simple question about the topic.`;
     const cur = nextLesson();
     const cards = COURSE.map((u, i) => {
       const un = i + 1;
+      const month = MONTHS[un] ? `<h2 class="month-h">${esc(MONTHS[un])}</h2>` : '';
       const done = unitDone(un);
       const open = isOpen(LESSONS.find(L => L.unit === un));
       const isCur = cur && cur.unit === un;
-      return `<a class="unit-card ${open ? '' : 'locked'} ${isCur ? 'current' : ''}" href="#/unit/${un}">
-        <header><span class="badge ${done === 5 ? 'done' : isCur ? 'now' : ''}">${done === 5 ? icon('check') : open ? un : icon('lock')}</span>
+      return `${month}<a class="unit-card ${open ? '' : 'locked'} ${isCur ? 'current' : ''}" href="#/unit/${un}">
+        <header><span class="badge ${done === PER_UNIT ? 'done' : isCur ? 'now' : ''}">${done === PER_UNIT ? icon('check') : open ? un : icon('lock')}</span>
           <span><h3>${esc(u.title)}</h3><span class="en">${esc(u.en)}</span></span></header>
-        <div class="bar" aria-label="${done} מתוך 5 שיעורים"><i style="width:${done / 5 * 100}%"></i></div>
+        <div class="bar" aria-label="${done} מתוך ${PER_UNIT} שיעורים"><i style="width:${done / PER_UNIT * 100}%"></i></div>
       </a>`;
     }).join('');
     const all = LESSONS.filter(L => S.done[L.id]).length;
     return `
-      <header class="top"><div><small>12 שבועות · 5 שיעורים בשבוע</small><h1>המסלול שלך</h1></div></header>
+      <header class="top"><div><small>${COURSE.length} שבועות · 6 ימים בשבוע · רבע שעה ביום</small><h1>המסלול שלך</h1></div></header>
       <section class="card">
         <h3>${all} מתוך ${LESSONS.length} שיעורים</h3>
-        <p>שיעור אחד ביום, חמישה ימים בשבוע. ביום שישי ושבת רק חזרה קצרה.</p>
+        <p>שיעור אחד ביום, שישה ימים בשבוע: 4 שיעורים של ביטויים חדשים, שיחה אחת, וחזרה שבועית. היום השביעי למנוחה, או לשיחה עם המורה הפרטי.</p>
         <div class="bar" style="margin-top:14px"><i style="width:${all / LESSONS.length * 100}%"></i></div>
+      </section>
+      <section class="tip">
+        <h3>איך זה נחרט בראש</h3>
+        <p><b>כל יום, באותה שעה.</b> רבע שעה כל יום עדיף על שעתיים פעם בשבוע.</p>
+        <p><b>הכל בקול.</b> לא בלב. הפה צריך להתרגל, לא רק הראש.</p>
+        <p><b>החימום הוא הסוד.</b> כל שיעור מתחיל בביטויים שמתחילים להישכח. ככה הם עוברים לזיכרון הארוך.</p>
+        <p><b>טעות זה טוב.</b> מה שטעית בו חוזר כבר מחר, וזה בדיוק מה שמקבע אותו.</p>
       </section>
       ${cards}
       <section class="tip">
-        <h3>חודש 4: מדברים חופשי</h3>
-        <p>אחרי 12 השבועות ממשיכים עם חזרה יומית של 10 דקות, ועם שיחה של רבע שעה ביום עם המורה הפרטי. זה השלב שבו הכל מתחבר.</p>
+        <h3>אחרי חצי שנה</h3>
+        <p>יש לך ${Object.keys(CARDS).length} ביטויים של יום-יום. ממשיכים עם חזרה יומית קצרה, שיחה עם המורה הפרטי, וסדרות עם כתוביות באנגלית. משם עוברים לשלב הבא.</p>
       </section>`;
   }
 
@@ -440,7 +532,7 @@ Start now with a simple question about the topic.`;
       const open = isOpen(L);
       const now = cur && cur.id === L.id;
       return `<button class="item ${open ? '' : 'locked'}" ${open ? `data-lesson="${L.id}"` : 'disabled'}>
-        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.k) : icon('lock')}</span>
+        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.kind === 'week' ? icon('repeat') : L.k) : icon('lock')}</span>
         <span class="item__main"><b>${esc(lessonTitle(L))}</b><small>${esc(lessonSub(L))}</small></span>
         ${open ? icon(done ? 'repeat' : 'play') : ''}</button>`;
     }).join('');
@@ -450,7 +542,7 @@ Start now with a simple question about the topic.`;
       return `<div class="item"><span class="dot ${cardState(id)}"></span><span class="item__main"><span class="en">${esc(p[0])}</span><small>${esc(p[1])}</small></span><button class="icon-btn" data-say="${esc(p[0])}" aria-label="השמע">${icon('speaker')}</button></div>`;
     }).join('') : '';
     return `
-      <header class="top"><div><small>שבוע ${un} מתוך 12</small><h1>${esc(u.title)}</h1></div><a class="back" href="#/path" aria-label="חזרה למסלול">${icon('back')}</a></header>
+      <header class="top"><div><small>שבוע ${un} מתוך ${COURSE.length}</small><h1>${esc(u.title)}</h1></div><a class="back" href="#/path" aria-label="חזרה למסלול">${icon('back')}</a></header>
       <section class="card"><h3>המטרה השבוע</h3><p>${esc(u.goal)}</p></section>
       <section class="tip"><h3>${mix(u.tip.title)}</h3><p>${mix(u.tip.body)}</p></section>
       <div class="list" style="margin-bottom:22px">${rows}</div>
@@ -636,6 +728,7 @@ Start now with a simple question about the topic.`;
     el.setAttribute('aria-label', cfg.title);
     document.body.appendChild(el);
     document.body.style.overflow = 'hidden';
+    el.addEventListener('click', e => { const w = e.target.closest('[data-word]'); if (w) speak(w.dataset.word, { slow: true }); });
     player.el = el;
     step();
   }
@@ -652,23 +745,50 @@ Start now with a simple question about the topic.`;
     render();
   }
 
+  // חימום: ביטויים שמחכים לחזרה, בתחילת כל אימון יומי
+  const lessonOf = id => LESSONS.find(L => L.cards && L.cards.includes(id));
+  const poolFor = ids => [...new Set(ids.flatMap(id => lessonOf(id).cards))];
+  function warmup(max, exclude = []) {
+    const kinds = SR ? ['speak', 'speak', 'listen'] : ['listen', 'build'];
+    return shuffle(dueCards().filter(id => !exclude.includes(id))).slice(0, max).map(id => ({ t: 'quiz', id, kind: pick(kinds) }));
+  }
+  const warmIntro = n => ({ t: 'intro', html: `<p class="ask">חימום · ${n} ביטויים מהימים הקודמים</p><h2 class="he-big">קודם מרעננים את מה שכבר למדת</h2><div class="card"><p>ככה הביטויים נחרטים בזיכרון: חוזרים אליהם בדיוק כשהם מתחילים להישכח.</p></div>` });
+
   function startLesson(id) {
     const L = LESSONS.find(x => x.id === id);
     if (!L || !isOpen(L)) return;
     if (L.kind === 'dialog') return startDialog(L);
+    if (L.kind === 'week') return startWeek(L);
     const u = COURSE[L.unit - 1];
+    const warm = warmup(6, L.cards);
+    // ערבוב: שני ביטויים ישנים (שלא בחימום) נכנסים לתרגול, כדי שהכל יתחבר
+    const older = shuffle(Object.keys(S.cards).filter(x => CARDS[x] && S.cards[x].box > 0 && !L.cards.includes(x) && !warm.some(w => w.id === x))).slice(0, 2);
     const kinds = ['listen', 'build', 'speak'];
-    const quiz = shuffle(L.cards).map((cid, i) => ({ t: 'quiz', id: cid, kind: kinds[i % 3] }));
+    const quiz = shuffle([...L.cards, ...older]).map((cid, i) => ({ t: 'quiz', id: cid, kind: kinds[i % 3] }));
     const steps = [
+      ...(warm.length ? [warmIntro(warm.length), ...warm] : []),
       { t: 'intro', html: L.k === 1
         ? `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">${esc(u.goal)}</h2><section class="tip"><h3>${mix(u.tip.title)}</h3><p>${mix(u.tip.body)}</p></section>`
-        : `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">שיעור ${L.k}: 6 ביטויים חדשים</h2><div class="card"><p>קודם שומעים כל ביטוי ואומרים אותו בקול. אחר כך תרגול קצר, כדי שיישאר בזיכרון.</p></div>` },
+        : `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">שיעור ${L.k}: 6 ביטויים חדשים</h2><div class="card"><p>שומעים כל ביטוי, ואומרים אותו בקול. אל תדלג על הדיבור: הפה צריך להתרגל בדיוק כמו הראש.</p></div>` },
       ...L.cards.map(cid => ({ t: 'learn', id: cid })),
-      { t: 'intro', html: `<h2 class="he-big">יפה! עכשיו בודקים מה נשאר בראש</h2><div class="card"><p>6 תרגילים קצרים: לשמוע ולבחור, לסדר מילים, ולהגיד בקול. אם טעית, הביטוי יחזור שוב בסוף.</p></div>` },
+      { t: 'intro', html: `<h2 class="he-big">יפה! עכשיו בודקים מה נשאר בראש</h2><div class="card"><p>${quiz.length} תרגילים קצרים${older.length ? ', כולל שניים מהעבר' : ''}. אם טעית, הביטוי יחזור שוב בסוף.</p></div>` },
       ...quiz,
       { t: 'done' }
     ];
-    openPlayer({ title: lessonTitle(L), steps, lesson: L, pool: L.cards });
+    openPlayer({ title: lessonTitle(L), steps, lesson: L, pool: poolFor([...L.cards, ...older, ...warm.map(w => w.id)]) });
+  }
+
+  // חזרה שבועית: 12 ביטויים מכל השבוע, רובם בקול
+  function startWeek(L) {
+    const u = COURSE[L.unit - 1];
+    const ids = shuffle(unitCards(L.unit)).slice(0, 12);
+    const kinds = SR ? ['speak', 'speak', 'build', 'listen'] : ['build', 'listen', 'speak'];
+    const steps = [
+      { t: 'intro', html: `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">חזרה שבועית</h2><div class="card"><p>12 ביטויים מכל השבוע, מעורבבים. זה היום שבו השבוע נחרט בזיכרון. אחרי זה נפתח השבוע הבא.</p></div>` },
+      ...ids.map((id, i) => ({ t: 'quiz', id, kind: kinds[i % kinds.length] })),
+      { t: 'done' }
+    ];
+    openPlayer({ title: lessonTitle(L), steps, lesson: L, pool: unitCards(L.unit) });
   }
 
   function startReview() {
@@ -680,20 +800,21 @@ Start now with a simple question about the topic.`;
       ...due.map(id => ({ t: 'quiz', id, kind: pick(kinds) })),
       { t: 'done' }
     ];
-    const pool = [...new Set(due.flatMap(id => LESSONS.find(L => L.cards && L.cards.includes(id)).cards))];
-    openPlayer({ title: 'חזרה', steps, review: true, pool });
+    openPlayer({ title: 'חזרה', steps, review: true, pool: poolFor(due) });
   }
 
   function startDialog(L, hard = false) {
     const d = COURSE[L.unit - 1].dialog;
+    const warm = hard ? [] : warmup(4);
     const steps = [
+      ...(warm.length ? [warmIntro(warm.length), ...warm] : []),
       { t: 'intro', html: `<p class="ask">שיחה · שבוע ${L.unit}</p><h2 class="he-big">${esc(d.title)}</h2><div class="card"><p>${hard
         ? 'הפעם בלי רמזים באנגלית. רואים רק מה צריך להגיד בעברית, ואומרים את זה באנגלית.'
         : `אתה תשמע את ${esc(d.partner)}, ותענה בקול. אם נתקעת, יש כפתור רמז. לא צריך להיות מושלם, העיקר לדבר.`}</p></div>` },
       ...d.lines.map((_, i) => ({ t: 'line', i })),
       { t: 'done' }
     ];
-    openPlayer({ title: lessonTitle(L), steps, lesson: L, dialog: d, hard });
+    openPlayer({ title: lessonTitle(L), steps, lesson: L, dialog: d, hard, pool: warm.length ? poolFor(warm.map(w => w.id)) : [] });
   }
 
   function frame(body, foot = '', footCls = '') {
@@ -752,7 +873,7 @@ Start now with a simple question about the topic.`;
       heardEl.textContent = micError(err);
     }
   }
-  const scoreNote = s => s >= 0.9 ? 'מושלם!' : s >= 0.75 ? 'יפה מאוד!' : s >= 0.5 ? 'כמעט. נסה שוב את המילים האדומות.' : 'עוד לא. הקשב שוב ונסה.';
+  const scoreNote = (res, mark) => passed(res, mark) ? (res.score >= 0.95 ? 'מושלם!' : 'יפה מאוד!') : res.score >= 0.5 ? 'כמעט! תקן את מה שאדום.' : 'עוד לא. הקשב ונסה שוב.';
 
   // שלב 1: לומדים ביטוי
   function stepLearn(s) {
@@ -775,19 +896,18 @@ Start now with a simple question about the topic.`;
     speak(c.en);
     const mic = $('[data-mic]');
     if (mic) mic.addEventListener('click', () => runMic(c.en, res => {
-      $('[data-result]').innerHTML = `<div class="score">${scoreHtml(c.en, res)}</div><p class="score-note">${scoreNote(res.score)}</p>`;
-      if (res.score >= 0.75) beep(true);
+      $('[data-result]').innerHTML = resultHtml(c.en, res);
+      if (passed(res)) beep(true);
+      else setTimeout(() => speak(c.en, { slow: true }), 600);
     }));
   }
 
   // תוצאה של תרגיל
   function answer(id, ok, extraHtml = '') {
     const p = player;
-    p.answered++;
-    if (ok) p.correct++;
-    // רק הניסיון הראשון בכל ביטוי נספר לחזרות. ביטוי שטעית בו חוזר פעם אחת בסוף השיעור.
+    // רק הניסיון הראשון בכל ביטוי נספר (לציון ולחזרות). ביטוי שטעית בו חוזר פעם אחת בסוף השיעור.
     const first = !p.wrongIds.has(id);
-    if (first) grade(id, ok);
+    if (first) { p.answered++; if (ok) p.correct++; grade(id, ok); }
     const retry = !ok && first;
     if (!ok) p.wrongIds.add(id);
     if (retry) {
@@ -883,12 +1003,12 @@ Start now with a simple question about the topic.`;
     if (SR) {
       $('[data-mic]').addEventListener('click', () => runMic(c.en, res => {
         tries++;
-        $('[data-result]').innerHTML = `<div class="score">${scoreHtml(c.en, res)}</div>`;
-        if (res.score >= 0.75) { answer(s.id, true, res.score < 0.9 ? '<small>כמעט מושלם. הקשב לגרסה המלאה.</small>' : ''); speak(c.en); }
-        else if (tries >= 2) answer(s.id, false);
+        $('[data-result]').innerHTML = resultHtml(c.en, res);
+        if (passed(res)) { answer(s.id, true, res.score < 0.95 ? '<small>כמעט מושלם. הקשב לגרסה המלאה.</small>' : ''); speak(c.en); }
+        else if (tries >= 3) answer(s.id, false, '<small>תגיד את זה בקול עכשיו, יחד עם ההקראה. הביטוי יחזור בסוף.</small>');
         else {
-          $('[data-result]').innerHTML += `<p class="score-note">${scoreNote(res.score)}</p>`;
-          speak(c.en, { slow: true });
+          $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`;
+          setTimeout(() => speak(c.en, { slow: true }), 600);
         }
       }));
       $('[data-giveup]').addEventListener('click', () => answer(s.id, false));
@@ -929,10 +1049,10 @@ Start now with a simple question about the topic.`;
     const mic = $('[data-mic]');
     if (mic) mic.addEventListener('click', () => runMic(line[1], res => {
       p.answered++;
-      const ok = res.score >= 0.7;
+      const ok = passed(res, 0.7);
       if (ok) p.correct++;
       beep(ok);
-      $('[data-result]').innerHTML = `<div class="score">${scoreHtml(line[1], res)}</div><p class="score-note">${scoreNote(res.score)}</p>`;
+      $('[data-result]').innerHTML = resultHtml(line[1], res, 0.7);
       const nb = $('[data-next]');
       nb.textContent = ok ? 'הבא' : 'המשך בכל זאת';
       if (!ok) speak(line[1], { slow: true });
