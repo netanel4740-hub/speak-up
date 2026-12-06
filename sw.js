@@ -1,6 +1,6 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v9';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'grammar.js', 'sounds.js', 'icon.svg', 'manifest.webmanifest'];
+const CACHE = 'speakup-v10';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

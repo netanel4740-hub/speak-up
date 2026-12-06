@@ -419,3 +419,12 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .options.two { grid-template-columns: 1fr 1fr; }
 .options.two .opt { text-align: center; font-size: 24px; font-weight: 800; display: grid; gap: 2px; min-height: 92px; align-content: center; }
 .options.two .opt small { font-size: 14px; font-weight: 500; color: var(--muted); direction: rtl; }
+
+/* מצב אינטנסיבי */
+.plan-calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.plan-calc div { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 6px; text-align: center; display: grid; gap: 2px; }
+.plan-calc b { font: 800 28px 'Rubik', sans-serif; }
+.plan-calc span { font-size: 14px; color: var(--muted); }
+.warn { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--bad-bg); color: var(--bad); font-weight: 500; }
+.warn.soft { background: var(--surface-2); color: var(--ink); }
+.badge.late { background: var(--bad-bg); color: var(--bad); }

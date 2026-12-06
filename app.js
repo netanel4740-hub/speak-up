@@ -41,7 +41,7 @@
       : L.kind === 'words' ? L.cards.slice(0, 4).map(id => CARDS[id].en).join(' · ')
       : L.cards.slice(0, 2).map(id => CARDS[id].he.replace(/[.!?]$/, '')).join(' · ');
   // חלוקה לחודשים, לפי השבוע שבו כל חודש מתחיל
-  const MONTHS = { 1: 'חודש 1 · היסודות', 5: 'חודש 2 · הבית, האוכל והקניות', 9: 'חודש 3 · יוצאים החוצה', 13: 'חודש 4 · חברים, טלפון וטיולים', 17: 'חודש 5 · לדבר על הכל', 22: 'חודש 6 · מדברים שוטף' };
+  const MONTHS = { 1: 'חודש 1 · היסודות', 5: 'חודש 2 · הבית, האוכל והקניות', 9: 'חודש 3 · יוצאים החוצה', 13: 'חודש 4 · חברים, טלפון וטיולים', 17: 'חודש 5 · לדבר על הכל', 22: 'חודש 6 · מדברים שוטף', 27: 'חודש 7 · שלב 2: סיפורים, דעות ועבודה', 31: 'חודש 8 · שלב 2: חוויות, חלומות ושפה טבעית' };
   const MONTH_STARTS = Object.keys(MONTHS).map(Number);
   const monthUnits = m => { const a = MONTH_STARTS[m], b = MONTH_STARTS[m + 1] || COURSE.length + 1; return Array.from({ length: b - a }, (_, i) => a + i); };
   // מבחן סוף חודש: אחרי החזרה השבועית של השבוע האחרון בכל חודש
@@ -119,6 +119,38 @@
     while (S.days[d] && S.days[d].sessions) { n++; d = addDays(d, -1); }
     return n;
   }
+  // ---------- מצב אינטנסיבי: תאריך יעד ותוכנית יומית ----------
+  const doneCount = () => LESSONS.filter(L => S.done[L.id]).length;
+  const doneTodayCount = () => LESSONS.filter(L => S.done[L.id] === today()).length;
+  const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+  const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+  // כמה שיעורים ביום צריך כדי לסיים עד התאריך. מה שכבר עשית היום נספר להיום.
+  const rateFor = target => (LESSONS.length - doneCount() + doneTodayCount()) / Math.max(1, dayDiff(today(), target) + 1);
+  const lessonsWord = n => n === 1 ? 'שיעור אחד' : `${n} שיעורים`;
+  function planInfo() {
+    const P = S.settings.plan;
+    if (!P) return null;
+    const total = LESSONS.length, dc = doneCount();
+    const left = total - dc;
+    const daysLeft = dayDiff(today(), P.target) + 1;
+    const rate = left ? rateFor(P.target) : 0;
+    const perWeek = Math.round(rate * 7);
+    // איפה היית אמור להיות עד אתמול, ועד סוף היום, לפי קצב קבוע מיום שקבעת את התוכנית
+    const span = Math.max(1, dayDiff(P.start, P.target) + 1);
+    const passed = Math.min(span, Math.max(0, dayDiff(P.start, today())));
+    const expAt = d => P.from + Math.round((total - P.from) * Math.min(span, d) / span);
+    const behind = expAt(passed) - dc; // חיובי = מאחור, גם אחרי מה שעשית היום
+    const ahead = dc - expAt(passed + 1); // חיובי = עשית יותר מהמכסה של היום
+    // המכסה של היום: מה שצריך כדי להיות בקצב בסוף היום (לפחות 1, ולא יותר משיעור מעל הקצב הרגיל)
+    const perDay = left ? Math.min(Math.max(1, expAt(passed + 1) - (dc - doneTodayCount())), Math.ceil(rate) + 1) : 0;
+    const status = !left ? ['סיימת את כל הקורס!', 'כל הכבוד. עכשיו ממשיכים עם חזרות, שיחות וסדרות באנגלית.']
+      : daysLeft < 1 ? ['תאריך היעד עבר', `נשארו ${lessonsWord(left)}. כדאי לקבוע תאריך חדש.`]
+        : behind > 0 ? [`מאחור ב${behind === 1 ? 'שיעור אחד' : `-${behind} שיעורים`}`, 'אפשר להשלים היום או בימים הקרובים. גם שיעור נוסף אחד עוזר.']
+          : ahead >= 2 ? [`לפני הלוח ב-${ahead} שיעורים`, 'מעולה! ככה תגיע ליעד ואפילו לפניו.']
+            : ['בקצב!', 'ככה מגיעים ליעד. להמשיך בדיוק ככה.'];
+    return { target: P.target, total, dc, left, daysLeft, perDay, perWeek, rate, behind, status };
+  }
+
   const minutesToday = () => Math.round(((S.days[today()] || {}).sec || 0) / 60);
   const learnedCount = () => Object.values(S.cards).filter(c => c.box > 0).length;
   const knownCount = () => Object.values(S.cards).filter(c => c.box >= 4).length;
@@ -199,6 +231,7 @@
     slow: '<path d="M4 16c0-4 3.5-7 8-7s8 3 8 7z"/><path d="M20 16h1.5M6 16l-1 3M18 16l1 3M12 9V7.5M9 12.5h6"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
     pen: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -463,7 +496,7 @@
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds'].includes(active) && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan'].includes(active) && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -475,7 +508,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, words: viewWords, settings: viewSettings };
+    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, plan: viewPlan, words: viewWords, settings: viewSettings };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -490,7 +523,9 @@
   function viewHome() {
     const L = nextLesson();
     const due = dueCards().length;
-    const doneToday = Object.values(S.done).includes(today());
+    const PI = planInfo();
+    const doneTodayN = doneTodayCount();
+    const doneToday = PI && PI.perDay ? doneTodayN >= PI.perDay : doneTodayN > 0;
     const mins = minutesToday();
     const goal = S.settings.goal;
     const st = streak();
@@ -511,12 +546,12 @@
     } else if (doneToday) {
       hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>כל הכבוד, ${esc(S.settings.name)}!</h2>
-        <p>השיעור של היום מאחוריך. מחר מחכה לך ${esc(lessonTitle(L))}. בא לך עוד?</p>
+        <p>${PI && PI.perDay > 1 ? `עשית את כל ${PI.perDay} השיעורים של היום, לפי התוכנית.` : 'השיעור של היום מאחוריך.'} הבא בתור: ${esc(lessonTitle(L))}. בא לך עוד?</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} עוד שיעור</button></section>`;
     } else {
       hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>${esc(lessonTitle(L))}</h2>
-        <p>${L.kind === 'month' ? `20 שאלות על כל מה שלמדת בחודש ${L.month + 1}: שמיעה, תרגום ודיבור. ככה רואים מה כבר חזק, ומה צריך עוד חזרה.` : L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : L.kind === 'words' ? '10 מילים חשובות של יום-יום, כל אחת עם משפט קצר.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
+        <p>${L.kind === 'month' ? `20 שאלות על כל מה שלמדת בחודש ${L.month + 1}: שמיעה, תרגום ודיבור. ככה רואים מה כבר חזק, ומה צריך עוד חזרה.` : L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : L.kind === 'words' ? '10 מילים חשובות של יום-יום, כל אחת עם משפט קצר.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.${PI && PI.perDay > 1 ? ` <b>היום: שיעור ${doneTodayN + 1} מתוך ${PI.perDay}.</b>` : ''}</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} מתחילים</button></section>`;
     }
 
@@ -526,6 +561,10 @@
         <span class="item__main"><b>חזרה: ${due} ביטויים מחכים לך</b><small>כ-${Math.max(2, Math.round(due * 0.4))} דקות. ככה הם נשארים בזיכרון.</small></span>
         ${icon('back')}</button>` : '';
 
+    const planStrip = PI ? `<a class="item" href="#/plan">
+        <span class="badge ${PI.behind > 0 ? 'late' : 'done'}">${icon('flag')}</span>
+        <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${PI.left ? `${PI.perWeek} שיעורים בשבוע` : 'הקורס הושלם'}</small></span>
+        ${icon('back')}</a>` : '';
     const quick = learnedCount() ? `<button class="item" data-quick>
         <span class="badge now">${icon('clock')}</span>
         <span class="item__main"><b>חזרה של 2 דקות</b><small>5 ביטויים לרגע פנוי: בתור, בהפסקה, לפני שיחה.</small></span>
@@ -553,7 +592,7 @@
     return `
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
-      ${review || quick ? `<div class="list" style="margin-bottom:14px">${review}${quick}</div>` : ''}
+      ${planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${planStrip}${review}${quick}</div>` : ''}
       ${phraseDay}
       <div class="tiles">
         <div class="tile t1">${icon('flame')}<div><b>${st}</b><br><span>${st === 1 ? 'יום ברצף' : 'ימים ברצף'}</span></div></div>
@@ -574,6 +613,7 @@
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
         <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
         <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
+        ${PI ? '' : `<a href="#/plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>קובעים תאריך יעד, ומסיימים מהר יותר</small></a>`}
       </div>`;
   }
 
@@ -593,7 +633,8 @@
   const TK = { topic: 'week', mins: 10, he: true };
   const levelText = un => un <= 8 ? 'a total beginner. Use very short and simple sentences (5-7 words), and only common words.'
     : un <= 16 ? 'a beginner. Use short, simple sentences and everyday words.'
-      : 'a pre-intermediate learner. Use natural but clear everyday English.';
+      : un <= 26 ? 'a pre-intermediate learner. Use natural but clear everyday English.'
+        : 'an intermediate learner. Speak naturally, at normal speed, with common idioms and phrasal verbs. Explain any new expression briefly.';
   function talkPrompt() {
     const L = nextLesson() || LESSONS[LESSONS.length - 1];
     const un = L.unit;
@@ -706,6 +747,50 @@
       <section class="tip" style="margin-top:14px"><h3>טיפ</h3><p>חזור על כל צליל כמה פעמים בשבוע, עד שזה יוצא לבד. אפשר גם להקליט את עצמך בטלפון ולהשוות להקראה.</p></section>`;
   }
 
+  // ---------- מסך: מצב אינטנסיבי ----------
+  const PL = { target: null };
+  const GOALS = [15, 20, 30, 45, 60];
+  function viewPlan() {
+    const PI = planInfo();
+    const total = LESSONS.length, dc = doneCount();
+    const t = PL.target || (PI && PI.target) || addDays(today(), 137);
+    const days = Math.max(1, dayDiff(today(), t) + 1);
+    const rate = rateFor(t);
+    const perWeek = Math.round(rate * 7);
+    const mins = Math.max(15, Math.round(rate * 15 / 5) * 5);
+    const daily = rate <= 1 ? 'שיעור אחד' : rate <= 1.5 ? 'שיעור או שניים' : rate <= 2 ? 'שני שיעורים' : rate <= 2.5 ? 'שניים או שלושה שיעורים' : `${Math.ceil(rate)} שיעורים`;
+    const presets = [['3 חודשים', 91], ['4 חודשים וחצי', 137], ['6 חודשים', 183], ['8 חודשים', 244]];
+    return `
+      <header class="top"><div><small>תאריך יעד ותוכנית יומית</small><h1>מצב אינטנסיבי</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      ${PI ? `<section class="hero"><span class="eyebrow">התוכנית שלך · יעד: ${fmtDate(PI.target)}</span>
+        <h2>${esc(PI.status[0])}</h2>
+        <p>${esc(PI.status[1])} ${PI.left ? `נשארו ${lessonsWord(PI.left)}${PI.daysLeft > 0 ? ` ו-${PI.daysLeft} ימים` : ''}.` : ''}</p>
+        <div class="bar"><i style="width:${Math.round(dc / total * 100)}%"></i></div></section>` : `<section class="card">
+        <h3>מסיימים מהר יותר</h3>
+        <p>בוחרים עד מתי לסיים את כל הקורס, והאפליקציה מחשבת כמה שיעורים ביום צריך. כל יום היא מראה אם אתה בקצב, מאחור או לפני הלוח.</p></section>`}
+      <section class="card">
+        <h3>${PI ? 'לשנות את תאריך היעד' : 'עד מתי לסיים?'}</h3>
+        <p>הקורס כולל ${COURSE.length} שבועות: שלב 1 (יסודות של יום-יום) ושלב 2 (רמה בינונית). סך הכל ${total} שיעורים, ועשית ${dc}.</p>
+        <div class="chips wrap" style="margin-top:12px">${presets.map(([l, n]) => `<button class="chip ${t === addDays(today(), n) ? 'on' : ''}" data-plan-days="${n}">${l}</button>`).join('')}</div>
+        <label class="field"><span>תאריך יעד</span><input type="date" data-plan-date min="${addDays(today(), 14)}" value="${t}"></label>
+        <div class="plan-calc">
+          <div><b>${days}</b><span>ימים</span></div>
+          <div><b>${perWeek}</b><span>שיעורים בשבוע</span></div>
+          <div><b>${mins}</b><span>דקות ביום</span></div>
+        </div>
+        ${rate > 4 ? '<p class="warn">זה הרבה. מעל 4 שיעורים ביום הראש לא מספיק לקלוט. כדאי לבחור תאריך רחוק יותר.</p>' : rate > 2.5 ? '<p class="warn soft">קצב מאתגר. כדאי לפצל: שיעור בבוקר, שיעור בצהריים ושיעור בערב.</p>' : ''}
+        <button class="btn block" data-plan-save style="margin-top:16px">${icon('flag')} ${PI ? 'עדכן את התוכנית' : 'קבע את התוכנית'}</button>
+        ${PI ? '<button class="link-btn" data-plan-cancel style="width:100%;margin-top:8px">לבטל את התוכנית ולחזור לשיעור אחד ביום</button>' : ''}
+      </section>
+      <section class="tip">
+        <h3>היום שלך בתוכנית</h3>
+        <p><b>כ-${mins} דקות באפליקציה:</b> ${daily} ביום. אפשר לפצל לבוקר ולערב.</p>
+        <p><b>בכל נסיעה:</b> פודקאסט או "שמע וחזור". זה זמן שממילא אתה ברכב.</p>
+        <p><b>שיחה עם המורה:</b> 15 דקות, 3 פעמים בשבוע. מהחודש השלישי, כל יום.</p>
+        <p><b>בעבודה:</b> לתאר לעצמך בשקט באנגלית מה אתה עושה. דקה פה, דקה שם.</p>
+      </section>`;
+  }
+
   // ---------- מסך: סיכום שבועי ----------
   function weekStats(offset = 0) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(today(), -i - offset * 7));
@@ -734,7 +819,8 @@
       w.talk ? `${w.talk} שיחות עם המורה` : '',
       `סך הכל: ${learnedCount()} ביטויים ומילים, ${knownCount()} בעל פה`,
       L ? `עכשיו בשבוע ${L.unit} מתוך ${COURSE.length}: ${COURSE[L.unit - 1].title}` : 'סיימתי את כל הקורס!',
-      `רצף: ${streak()} ימים`
+      `רצף: ${streak()} ימים`,
+      planInfo() ? `התוכנית: ${planInfo().status[0]} (יעד: ${fmtDate(planInfo().target)})` : ''
     ].filter(Boolean).join('\n');
   }
   function viewReport() {
@@ -816,7 +902,7 @@
     }).join('');
     const all = LESSONS.filter(L => S.done[L.id]).length;
     return `
-      <header class="top"><div><small>${COURSE.length} שבועות · כל יום · רבע שעה ביום</small><h1>המסלול שלך</h1></div></header>
+      <header class="top"><div><small>${COURSE.length} שבועות · ${planInfo() && planInfo().left ? `${planInfo().perWeek} שיעורים בשבוע, לפי התוכנית שלך` : 'כל יום · רבע שעה ביום'}</small><h1>המסלול שלך</h1></div></header>
       <section class="card">
         <h3>${all} מתוך ${LESSONS.length} שיעורים</h3>
         <p>שיעור אחד ביום, 7 ימים בשבוע: 4 שיעורים של ביטויים, שיעור של 10 מילים חשובות, שיחה, וחזרה שבועית. מעבר לזה, מתי שבא לך: האזנה בנסיעה.</p>
@@ -831,8 +917,8 @@
       </section>
       ${cards}
       <section class="tip">
-        <h3>אחרי חצי שנה</h3>
-        <p>יש לך ${Object.keys(CARDS).length} ביטויים ומילים של יום-יום, כמעט כל מה שצריך כדי לדבר באנגלית ביום-יום. ממשיכים עם חזרה יומית קצרה, שיחה עם המורה הפרטי, וסדרות עם כתוביות באנגלית. משם עוברים לשלב הבא.</p>
+        <h3>בסוף הקורס</h3>
+        <p>יהיו לך ${Object.keys(CARDS).filter(id => !CARDS[id].mine).length} ביטויים ומילים: היסודות של יום-יום בשלב 1, ורמה בינונית בשלב 2. משם ממשיכים עם חזרה יומית קצרה, שיחה עם המורה, וסדרות עם כתוביות באנגלית.</p>
       </section>`;
   }
 
@@ -917,7 +1003,7 @@
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text);
       if (o.he) { if (heVoice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = 1.05; }
-      else { const v = o.partner ? partnerVoice() : mainVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : 0.92; }
+      else { const v = o.partner ? partnerVoice() : mainVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : curUnit() > 26 ? 1 : 0.92; }
       let done = false;
       const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
       const t = setTimeout(fin, 2500 + text.length * 120); // גיבוי, למקרה שהדפדפן לא מודיע שסיים
@@ -1130,7 +1216,7 @@
       <header class="top"><div><small>Speak Up</small><h1>הגדרות</h1></div></header>
       <section class="card">
         <label class="field"><span>השם שלך</span><input data-set="name" value="${esc(st.name)}" autocomplete="given-name"></label>
-        <div class="field"><span>יעד יומי</span><div class="chips">${[10, 15, 20, 30].map(m => `<button class="chip ${st.goal === m ? 'on' : ''}" data-goal="${m}">${m} דקות</button>`).join('')}</div></div>
+        <div class="field"><span>יעד יומי</span><div class="chips">${[10, 15, 20, 30, 45, 60].map(m => `<button class="chip ${st.goal === m ? 'on' : ''}" data-goal="${m}">${m} דקות</button>`).join('')}</div></div>
         <p>מומלץ 15 דקות: שיעור אחד וחזרה קצרה. זה מספיק כדי להתקדם, ולא מכביד.</p>
       </section>
       ${remindCard(false)}
@@ -1203,6 +1289,26 @@
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
     app.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => startSound(b.dataset.sound)));
+    if (view === 'plan') {
+      app.querySelectorAll('[data-plan-days]').forEach(b => b.addEventListener('click', () => { PL.target = addDays(today(), +b.dataset.planDays); render(); }));
+      app.querySelector('[data-plan-date]').addEventListener('change', e => { if (e.target.value) { PL.target = e.target.value; render(); } });
+      app.querySelector('[data-plan-save]').addEventListener('click', () => {
+        const t = app.querySelector('[data-plan-date]').value;
+        if (!t || dayDiff(today(), t) < 14) { toast('בחר תאריך יעד לפחות שבועיים מהיום.'); return; }
+        const rate = rateFor(t);
+        S.settings.plan = { target: t, start: today(), from: doneCount() - doneTodayCount() };
+        const goal = GOALS.find(g => g >= Math.round(rate * 15)) || 60;
+        if (goal > S.settings.goal) S.settings.goal = goal;
+        save(); PL.target = null;
+        toast(`התוכנית נקבעה: ${Math.round(rate * 7)} שיעורים בשבוע. היעד היומי עכשיו ${S.settings.goal} דקות.`);
+        location.hash = '#/home';
+      });
+      const c = app.querySelector('[data-plan-cancel]');
+      if (c) c.addEventListener('click', () => {
+        if (!confirm('לבטל את התוכנית? ההתקדמות שלך נשארת, רק תאריך היעד נמחק.')) return;
+        delete S.settings.plan; save(); render(); toast('התוכנית בוטלה. חוזרים לשיעור אחד ביום.');
+      });
+    }
     if (view === 'mine') {
       const he = app.querySelector('[data-mine-he]'), en = app.querySelector('[data-mine-en]');
       he.addEventListener('input', () => { MD.he = he.value; });
