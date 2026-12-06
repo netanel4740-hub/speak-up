@@ -451,7 +451,7 @@
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || ((active === 'talk' || active === 'report') && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -463,7 +463,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, words: viewWords, settings: viewSettings };
+    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, words: viewWords, settings: viewSettings };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -554,26 +554,183 @@
         <span class="badge now">${icon('headphones')}</span>
         <span class="item__main"><b>האזנה בנסיעה</b><small>פודקאסט, ביטויים ושיחות ברמה שלך. לוחצים פעם אחת, וזה מתנגן לבד.</small></span>
         ${icon('back')}</a>
-      <section class="card">
-        <h3>שיחה עם מורה פרטי</h3>
-        <p>הכי טוב לתרגל שיחה אמיתית. לחץ, ואני מכין לך הנחיה מוכנה. פותחים את אפליקציית Claude, מדביקים, ולוחצים על כפתור הקול כדי לדבר.</p>
-        <div class="row" style="margin-top:14px"><button class="btn accent" data-copy-prompt>${icon('copy')} העתק הנחיה לשיחה</button></div>
-      </section>`;
+      <a class="item drive-link" href="#/talk">
+        <span class="badge now">${icon('chat')}</span>
+        <span class="item__main"><b>שיחה חופשית עם מורה</b><small>מדברים בקול עם מורה ב-Claude, ברמה שלך. הוא מתקן אותך בעברית.</small></span>
+        ${icon('back')}</a>
+      <a class="item drive-link" href="#/report">
+        <span class="badge now">${icon('star')}</span>
+        <span class="item__main"><b>הסיכום השבועי</b><small>כמה תרגלת, מה למדת, ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></span>
+        ${icon('back')}</a>`;
   }
 
-  function teacherPrompt() {
+  // ---------- מסך: שיחה חופשית עם מורה ----------
+  // אין שרת ואין מפתח: האפליקציה מכינה הנחיה מדויקת לרמה שלך, ופותחת את Claude איתה.
+  const TALKS = {
+    week: ['מה שלמדתי השבוע', null],
+    small: ['שיחת חולין', 'We just met at a party. Make small talk with me: the weather, where I live, my family, my weekend.'],
+    cafe: ['בבית קפה', 'You are a waiter in a café in London, and I am a customer. Take my order, ask questions, and bring me the check.'],
+    doctor: ['אצל הרופא', 'You are a doctor, and I am a patient. Ask what hurts, since when, and give me simple advice.'],
+    phone: ['בטלפון', 'You are calling me on the phone to book a meeting. Ask who I am, when I am free, and confirm the time.'],
+    travel: ['בחו"ל', 'I am a tourist in your city. I ask for directions, a hotel and a restaurant. You are a friendly local.'],
+    work: ['לקוח בעבודה', 'You are a customer who speaks only English. You have an electrical problem at home. I am the electrician. Explain the problem and ask about the price and the time.'],
+    myday: ['על היום שלי', 'Ask me about my day today: what I did, what I ate, how I feel, and what I am going to do tomorrow.'],
+    free: ['נושא חופשי', 'Ask me what I want to talk about, and then talk about it with me.']
+  };
+  const TK = { topic: 'week', mins: 10, he: true };
+  const levelText = un => un <= 8 ? 'a total beginner. Use very short and simple sentences (5-7 words), and only common words.'
+    : un <= 16 ? 'a beginner. Use short, simple sentences and everyday words.'
+      : 'a pre-intermediate learner. Use natural but clear everyday English.';
+  function talkPrompt() {
     const L = nextLesson() || LESSONS[LESSONS.length - 1];
-    const upto = L.unit;
-    const u = COURSE[upto - 1];
-    const sample = shuffle(LESSONS.filter(x => x.unit <= upto && x.kind === 'learn' && S.done[x.id]).flatMap(x => x.cards)).slice(0, 8).map(id => CARDS[id].en);
+    const un = L.unit;
+    const u = COURSE[un - 1];
+    const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && !CARDS[id].word);
+    const sample = shuffle(learned).slice(0, 10).map(id => CARDS[id].en);
     const phrases = sample.length ? sample : u.lessons[0].map(p => p[0]);
-    return `You are my friendly English conversation teacher. I am ${S.settings.name}, a beginner who speaks Hebrew. I am an electrician from Israel.
-Talk with me in very simple English: short sentences, one question at a time, and wait for my answer.
-Today's topic: ${u.en}.
-Try to use phrases I already know, like: ${phrases.join(' / ')}
-When I make a mistake, say my sentence again the correct way, and explain the mistake in one short sentence in Hebrew.
-If I don't understand, say it again more simply.
-Start now with a simple question about the topic.`;
+    const scene = TK.topic === 'week' ? `Let's talk about this week's topic: ${u.en}.` : TALKS[TK.topic][1];
+    return [
+      'You are my friendly English conversation teacher. I speak Hebrew, and my English level is ' + levelText(un),
+      scene,
+      `The conversation should take about ${TK.mins} minutes. Ask one question at a time, and wait for my answer.`,
+      'Try to use phrases I already know, like: ' + phrases.join(' / '),
+      TK.he ? 'When I make a mistake, say my sentence again the correct way, and explain the mistake in one short sentence in Hebrew. Then continue the conversation.'
+        : 'When I make a mistake, just say my sentence again the correct way, and continue. No Hebrew.',
+      'If I don\'t understand, say it again more simply. If I write in Hebrew, tell me how to say it in English.',
+      'At the end, give me 3 short tips in Hebrew about what to improve.',
+      'Start now with a simple first question.'
+    ].join('\n');
+  }
+  const SURVIVAL = [
+    ['Sorry, can you repeat that?', 'סליחה, אתה יכול לחזור על זה?'],
+    ['Can you speak more slowly, please?', 'אתה יכול לדבר יותר לאט, בבקשה?'],
+    ['What does that mean?', 'מה זה אומר?'],
+    ['How do you say ... in English?', 'איך אומרים ... באנגלית?'],
+    ['I don\'t understand.', 'אני לא מבין.'],
+    ['Let me think.', 'תן לי לחשוב.']
+  ];
+  function viewTalk() {
+    const L = nextLesson();
+    const un = L ? L.unit : COURSE.length;
+    const talks = Object.values(S.days).reduce((a, d) => a + (d.talk || 0), 0);
+    return `
+      <header class="top"><div><small>מורה פרטי ב-Claude · ברמה של שבוע ${un}</small><h1>שיחה חופשית</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      <section class="card">
+        <h3>איך זה עובד</h3>
+        <ol class="steps">
+          <li>בוחרים נושא ואורך.</li>
+          <li>לוחצים "פתח שיחה". ההנחיה מועתקת, ונפתח Claude.</li>
+          <li>באפליקציית Claude לוחצים על כפתור הקול, ומדברים באנגלית.</li>
+        </ol>
+        <p>המורה יודע מה הרמה שלך ואיזה ביטויים למדת, ומתקן אותך בעברית.</p>
+      </section>
+      <h2 class="month-h">על מה מדברים?</h2>
+      <div class="progs talk-topics" role="radiogroup" aria-label="נושא">${Object.entries(TALKS).map(([k, [t]]) => `<button class="prog ${TK.topic === k ? 'on' : ''}" data-topic="${k}" role="radio" aria-checked="${TK.topic === k}"><b>${t}</b>${k === 'week' && L ? `<small>${esc(COURSE[un - 1].title)}</small>` : ''}</button>`).join('')}</div>
+      <section class="card">
+        <div class="field"><span>כמה זמן?</span><div class="chips">${[5, 10, 15].map(m => `<button class="chip ${TK.mins === m ? 'on' : ''}" data-mins="${m}">${m} דקות</button>`).join('')}</div></div>
+        <label class="switch"><span><b>הסברים בעברית</b><br><small style="color:var(--muted)">כשאתה טועה, המורה מסביר למה בעברית</small></span><input type="checkbox" data-talk-he ${TK.he ? 'checked' : ''} aria-label="הסברים בעברית"></label>
+      </section>
+      <button class="btn block" data-talk-open>${icon('chat')} פתח שיחה עם המורה</button>
+      <div class="row talk-row"><button class="btn ghost small" data-talk-copy>${icon('copy')} רק להעתיק את ההנחיה</button><button class="btn line small" data-talk-done>${icon('check')} סיימתי שיחה</button></div>
+      <p class="talk-count">${talks ? `ניהלת עד היום ${talks === 1 ? 'שיחה אחת' : talks + ' שיחות'} עם המורה.` : 'אחרי השיחה לוחצים "סיימתי שיחה", והזמן נכנס ליעד היומי.'}</p>
+      <section class="card">
+        <h3>משפטים שמצילים שיחה</h3>
+        <p>כשנתקעים, אומרים אחד מאלה. זה בסדר גמור, גם דוברי אנגלית אומרים אותם.</p>
+        <div class="list" style="margin-top:12px">${SURVIVAL.map(([en, he]) => `<div class="item"><span class="item__main"><span class="en">${esc(en)}</span><small>${esc(he)}</small></span><button class="icon-btn" data-say="${esc(en.replace('...', 'something'))}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+      </section>`;
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  }
+
+  // ---------- מסך: סיכום שבועי ----------
+  function weekStats(offset = 0) {
+    const days = Array.from({ length: 7 }, (_, i) => addDays(today(), -i - offset * 7));
+    const inWeek = d => days.includes(d);
+    const sum = k => days.reduce((a, d) => a + ((S.days[d] || {})[k] || 0), 0);
+    const doneL = LESSONS.filter(L => inWeek(S.done[L.id]));
+    return {
+      days,
+      min: Math.round(sum('sec') / 60),
+      listen: Math.round(sum('listen') / 60),
+      talk: sum('talk'),
+      active: days.filter(d => (S.days[d] || {}).sessions).length,
+      lessons: doneL.length,
+      newItems: doneL.reduce((a, L) => a + (L.cards && L.kind !== 'week' ? L.cards.length : 0), 0)
+    };
+  }
+  function reportText() {
+    const w = weekStats(0), L = nextLesson();
+    const goal = S.settings.goal * 7;
+    return [
+      'Speak Up · הסיכום השבועי שלי',
+      `${w.min} דקות תרגול (היעד: ${goal})`,
+      `${w.active} מתוך 7 ימים · ${w.lessons} שיעורים`,
+      `${w.newItems} ביטויים ומילים חדשים`,
+      w.listen ? `${w.listen} דקות האזנה בנסיעה` : '',
+      w.talk ? `${w.talk} שיחות עם המורה` : '',
+      `סך הכל: ${learnedCount()} ביטויים ומילים, ${knownCount()} בעל פה`,
+      L ? `עכשיו בשבוע ${L.unit} מתוך ${COURSE.length}: ${COURSE[L.unit - 1].title}` : 'סיימתי את כל הקורס!',
+      `רצף: ${streak()} ימים`
+    ].filter(Boolean).join('\n');
+  }
+  function viewReport() {
+    const w = weekStats(0), prev = weekStats(1);
+    const goal = S.settings.goal * 7;
+    const pct = Math.min(100, Math.round(w.min / goal * 100));
+    const L = nextLesson();
+    const diff = w.min - prev.min;
+    const verdict = !w.min ? ['שבוע חדש, דף חדש', 'עוד לא תרגלת השבוע. שיעור אחד של רבע שעה היום, וזה כבר מתחיל.']
+      : pct >= 100 ? ['שבוע מעולה!', 'עמדת ביעד. ככה האנגלית נכנסת לראש.']
+        : pct >= 60 ? ['שבוע טוב', 'עוד קצת התמדה, ותגיע ליעד. שעה קבועה ביום עוזרת הכי הרבה.']
+          : ['כל דקה נחשבת', 'נסה לקבוע שעה קבועה ביום, אפילו 10 דקות. עדיף מעט כל יום מהרבה פעם בשבוע.'];
+    const hard = Object.entries(S.cards).filter(([id, c]) => CARDS[id] && c.wrong > 0 && c.box < 3).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 5).map(([id]) => CARDS[id]);
+    const bars = w.days.slice().reverse().map(d => {
+      const m = Math.round(((S.days[d] || {}).sec || 0) / 60);
+      const h = Math.min(100, Math.round(m / S.settings.goal * 100));
+      const dn = new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'narrow' });
+      return `<div class="${d === today() ? 'today' : ''}"><i class="${m >= S.settings.goal ? 'hit' : ''}" style="height:${Math.max(6, h)}%" title="${m} דקות"></i>${dn}</div>`;
+    }).join('');
+    const exams = Object.entries(S.exams || {}).map(([m, e]) => `<div class="exam-row"><span>${esc(MONTHS[MONTH_STARTS[m]])}</span><b class="${e.score >= 75 ? 'good' : e.score >= 50 ? 'mid' : 'weak'}">${e.score}%</b></div>`).join('');
+    return `
+      <header class="top"><div><small>7 הימים האחרונים</small><h1>הסיכום השבועי</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      <section class="hero report-hero">
+        <span class="eyebrow">${w.min} מתוך ${goal} דקות · ${pct}%</span>
+        <h2>${verdict[0]}</h2>
+        <p>${verdict[1]}${prev.min && w.min ? ` ${diff >= 0 ? `זה ${diff} דקות יותר מהשבוע שעבר.` : `זה ${-diff} דקות פחות מהשבוע שעבר.`}` : ''}</p>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+      </section>
+      <div class="tiles">
+        <div class="tile t1">${icon('flame')}<div><b>${w.active}</b><br><span>ימים מתוך 7</span></div></div>
+        <div class="tile t2">${icon('play')}<div><b>${w.lessons}</b><br><span>שיעורים</span></div></div>
+        <div class="tile t3">${icon('book')}<div><b>${w.newItems}</b><br><span>ביטויים ומילים חדשים</span></div></div>
+        <div class="tile t4">${icon('headphones')}<div><b>${w.listen}</b><br><span>דקות האזנה</span></div></div>
+      </div>
+      <section class="card">
+        <h3>דקות בכל יום</h3>
+        <div class="week">${bars}</div>
+        <p style="margin-top:10px">${w.talk ? `ניהלת ${w.talk === 1 ? 'שיחה אחת' : w.talk + ' שיחות'} עם המורה. ` : ''}סך הכל בקורס: ${learnedCount()} ביטויים ומילים, ${knownCount()} מהם בעל פה. ${L ? `אתה בשבוע ${L.unit} מתוך ${COURSE.length}.` : ''}</p>
+      </section>
+      ${hard.length ? `<section class="card"><h3>כדאי לחזק</h3><p>הביטויים שהכי קשים לך כרגע. הם יחזרו בחימום, אבל אפשר גם להקשיב להם עכשיו.</p>
+        <div class="list" style="margin-top:12px">${hard.map(c => `<div class="item"><span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}</small></span><button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div></section>` : ''}
+      ${exams ? `<section class="card"><h3>מבחני סוף חודש</h3><div class="exam-rows">${exams}</div></section>` : ''}
+      <section class="card">
+        <h3>לשלוח את הסיכום</h3>
+        <p>שולחים לעצמך, או למי שמעודד אותך. מי שמספר למישהו על ההתקדמות, מתמיד יותר.</p>
+        <div class="row remind__btns" style="margin-top:12px">
+          <a class="btn small" href="https://wa.me/?text=${encodeURIComponent(reportText())}" target="_blank" rel="noopener">${icon('chat')} שליחה בוואטסאפ</a>
+          <button class="btn ghost small" data-report-share>${icon('upload')} שיתוף אחר</button>
+        </div>
+      </section>
+      <section class="card">
+        <h3>תזכורת לסיכום כל שבוע</h3>
+        <p>אירוע ביומן בכל יום שישי, עם קישור ישר לסיכום הזה.</p>
+        <label class="field" style="margin-top:12px"><span>באיזו שעה ביום שישי?</span><input type="time" data-week-time value="${esc(S.settings.weekRemind || '10:00')}"></label>
+        <div class="row remind__btns">
+          <button class="btn small" data-week-add="google">${icon('clock')} יומן גוגל (אנדרואיד)</button>
+          <button class="btn ghost small" data-week-add="ics">${icon('clock')} יומן אייפון</button>
+        </div>
+      </section>`;
   }
 
   // ---------- מסך: מסלול ----------
@@ -843,26 +1000,31 @@ Start now with a simple question about the topic.`;
   // אין שרת, אז התזכורת נכנסת ליומן של הטלפון: אירוע יומי עם התראה בשעה שבחרת.
   const APP_URL = () => location.origin + location.pathname;
   const REM_TITLE = 'רבע שעה אנגלית - Speak Up';
-  function remindStart(hhmm) {
+  // weekly: האירוע הראשון ביום שישי הקרוב
+  function remindStart(hhmm, weekly = false) {
     const [h, m] = hhmm.split(':').map(Number);
     const d = new Date(); d.setHours(h, m, 0, 0);
     if (d < new Date()) d.setDate(d.getDate() + 1);
+    if (weekly) while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
     return d;
   }
+  const WEEK_REM = { title: 'הסיכום השבועי - Speak Up', rule: 'RRULE:FREQ=WEEKLY;BYDAY=FR', text: () => `הסיכום השבועי שלך מוכן: ${APP_URL()}#/report` };
   const icsTime = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
-  function googleCalUrl(hhmm) {
-    const a = remindStart(hhmm), b = new Date(a.getTime() + 15 * 60000);
-    const q = new URLSearchParams({ action: 'TEMPLATE', text: REM_TITLE, details: `השיעור היומי מחכה לך: ${APP_URL()}`, dates: `${icsTime(a)}/${icsTime(b)}`, ctz: 'Asia/Jerusalem', recur: 'RRULE:FREQ=DAILY' });
+  function googleCalUrl(hhmm, weekly = false) {
+    const a = remindStart(hhmm, weekly), b = new Date(a.getTime() + 15 * 60000);
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: weekly ? WEEK_REM.title : REM_TITLE, details: weekly ? WEEK_REM.text() : `השיעור היומי מחכה לך: ${APP_URL()}`, dates: `${icsTime(a)}/${icsTime(b)}`, ctz: 'Asia/Jerusalem', recur: weekly ? WEEK_REM.rule : 'RRULE:FREQ=DAILY' });
     return 'https://calendar.google.com/calendar/render?' + q.toString();
   }
-  function downloadIcs(hhmm) {
-    const a = remindStart(hhmm);
+  function downloadIcs(hhmm, weekly = false) {
+    const a = remindStart(hhmm, weekly);
+    const title = weekly ? WEEK_REM.title : REM_TITLE;
+    const text = weekly ? WEEK_REM.text() : `השיעור היומי מחכה לך: ${APP_URL()}`;
     const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SpeakUp//HE', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-      `UID:speakup-daily-${Date.now()}@speakup`, `DTSTAMP:${now}`, `DTSTART:${icsTime(a)}`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      `SUMMARY:${REM_TITLE}`, `DESCRIPTION:השיעור היומי מחכה לך: ${APP_URL()}`, `URL:${APP_URL()}`,
-      'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${REM_TITLE}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join(String.fromCharCode(13, 10));
-    download('תזכורת-אנגלית.ics', ics, 'text/calendar;charset=utf-8');
+      `UID:speakup-daily-${Date.now()}@speakup`, `DTSTAMP:${now}`, `DTSTART:${icsTime(a)}`, 'DURATION:PT15M', weekly ? WEEK_REM.rule : 'RRULE:FREQ=DAILY',
+      `SUMMARY:${title}`, `DESCRIPTION:${text}`, `URL:${APP_URL()}${weekly ? '#/report' : ''}`,
+      'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join(String.fromCharCode(13, 10));
+    download(weekly ? 'סיכום-שבועי.ics' : 'תזכורת-אנגלית.ics', ics, 'text/calendar;charset=utf-8');
   }
   function remindCard(home) {
     const t = S.settings.remind || '20:00';
@@ -967,12 +1129,45 @@ Start now with a simple question about the topic.`;
       setTimeout(render, 400);
     }));
     app.querySelectorAll('[data-zero]').forEach(b => b.addEventListener('click', () => { S.placed = { date: today(), level: 0, unit: 1 }; save(); render(); }));
-    const cp = app.querySelector('[data-copy-prompt]');
-    if (cp) cp.addEventListener('click', async () => {
-      const text = teacherPrompt();
-      try { await navigator.clipboard.writeText(text); toast('ההנחיה הועתקה. פתח את Claude, הדבק, ולחץ על כפתור הקול.'); }
-      catch { prompt('העתק את ההנחיה:', text); }
-    });
+    if (view === 'talk') {
+      app.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => { TK.topic = b.dataset.topic; render(); }));
+      app.querySelectorAll('[data-mins]').forEach(b => b.addEventListener('click', () => { TK.mins = +b.dataset.mins; render(); }));
+      app.querySelector('[data-talk-he]').addEventListener('change', e => { TK.he = e.target.checked; });
+      app.querySelector('[data-talk-open]').addEventListener('click', async () => {
+        const text = talkPrompt();
+        const copying = copyText(text); // מתחילים להעתיק ופותחים מיד, כדי שהטלפון לא יחסום את החלון
+        window.open('https://claude.ai/new?q=' + encodeURIComponent(text), '_blank', 'noopener');
+        const ok = await copying;
+        toast(ok ? 'ההנחיה הועתקה ונפתח Claude. אם היא לא מופיעה שם, הדבק אותה. אחר כך לוחצים על כפתור הקול.' : 'Claude נפתח. לוחצים על כפתור הקול ומדברים.');
+      });
+      app.querySelector('[data-talk-copy]').addEventListener('click', async () => {
+        const text = talkPrompt();
+        if (await copyText(text)) toast('ההנחיה הועתקה. פתח את Claude, הדבק, ולחץ על כפתור הקול.');
+        else prompt('העתק את ההנחיה:', text);
+      });
+      app.querySelector('[data-talk-done]').addEventListener('click', () => {
+        logDay(TK.mins * 60, 0);
+        const d = S.days[today()]; d.talk = (d.talk || 0) + 1; save();
+        toast(`כל הכבוד! ${TK.mins} דקות שיחה נכנסו ליעד של היום.`);
+        render();
+      });
+    }
+
+    if (view === 'report') {
+      const sh = app.querySelector('[data-report-share]');
+      sh.addEventListener('click', async () => {
+        const text = reportText();
+        if (navigator.share) { try { await navigator.share({ text }); } catch { /* המשתמש ביטל */ } }
+        else if (await copyText(text)) toast('הסיכום הועתק. אפשר להדביק אותו בכל מקום.');
+      });
+      app.querySelectorAll('[data-week-add]').forEach(b => b.addEventListener('click', () => {
+        const t = app.querySelector('[data-week-time]').value || '10:00';
+        S.settings.weekRemind = t; save();
+        if (b.dataset.weekAdd === 'google') window.open(googleCalUrl(t, true), '_blank', 'noopener');
+        else downloadIcs(t, true);
+        toast(`התזכורת נקבעה לכל יום שישי ב-${t}. שמור את האירוע ביומן.`);
+      }));
+    }
 
     if (view === 'drive') {
       drawNow();
