@@ -1,7 +1,8 @@
 // תוכנית הלימוד: 26 שבועות (חצי שנה), יחידה לכל שבוע.
-// בכל יחידה: 4 שיעורים של 6 ביטויים, שיעור שיחה, וחזרה שבועית (נבנית אוטומטית).
+// בכל יחידה: 4 שיעורים של 6 ביטויים, שיעור מילים, שיחה, וחזרה שבועית (נבנית אוטומטית).
 // כל ביטוי: [אנגלית, תרגום, איך מבטאים בעברית].
-// בשיחה: ['them' | 'me', אנגלית, תרגום].
+// כל מילה: [אנגלית, תרגום, הגייה, משפט לדוגמה, תרגום המשפט].
+// בשיחה: ['them' | 'me', אנגלית, תרגום]. בפודקאסט: [אנגלית, תרגום].
 window.COURSE = [
   // ---------- שבוע 1 ----------
   {
@@ -45,6 +46,18 @@ window.COURSE = [
         ['Thank you very much.', 'תודה רבה.', 'ת\'נק יו ורי מאץ\'']
       ]
     ],
+    words: [
+      ['they', 'הם, הן', 'דיי', 'They are my friends.', 'הם החברים שלי.'],
+      ['them', 'אותם', 'דם', 'I like them.', 'אני אוהב אותם.'],
+      ['her', 'שלה, אותה', 'הר', 'Her name is Sarah.', 'השם שלה הוא שרה.'],
+      ['his', 'שלו', 'היז', 'His name is Mike.', 'השם שלו הוא מייק.'],
+      ['their', 'שלהם', 'דר', 'Their house is big.', 'הבית שלהם גדול.'],
+      ['man', 'גבר, איש', 'מן', 'He is a nice man.', 'הוא איש נחמד.'],
+      ['woman', 'אישה', 'וומן', 'Who is that woman?', 'מי האישה ההיא?'],
+      ['boy', 'ילד, בן', 'בוי', 'The boy is my son.', 'הילד הוא הבן שלי.'],
+      ['girl', 'ילדה, בחורה', 'גרל', 'The girl is five.', 'הילדה בת חמש.'],
+      ['person', 'אדם', 'פרסון', 'She is a good person.', 'היא אדם טוב.']
+    ],
     dialog: {
       title: 'מכירים מישהו חדש', partner: 'Sarah',
       lines: [
@@ -56,6 +69,21 @@ window.COURSE = [
         ['me', 'I\'m an electrician. I have my own business.', 'אני חשמלאי. יש לי עסק משלי.'],
         ['them', 'Your English is good!', 'האנגלית שלך טובה!'],
         ['me', 'Thank you. I\'m learning English.', 'תודה. אני לומד אנגלית.']
+      ]
+    },
+    story: {
+      title: 'שלום, אני נתנאל',
+      lines: [
+        ['Hello! My name is Dan.', 'שלום! קוראים לי דן.'],
+        ['I\'m from Israel.', 'אני מישראל.'],
+        ['I\'m an electrician.', 'אני חשמלאי.'],
+        ['Every morning I say: Good morning!', 'כל בוקר אני אומר: בוקר טוב!'],
+        ['Today I meet a new man. His name is Mike.', 'היום אני פוגש איש חדש. קוראים לו מייק.'],
+        ['Mike is from London.', 'מייק מלונדון.'],
+        ['I say: Nice to meet you, Mike.', 'אני אומר: נעים להכיר, מייק.'],
+        ['He says: Nice to meet you too.', 'הוא אומר: גם לי נעים להכיר.'],
+        ['Mike has a wife and a girl. They are very nice.', 'למייק יש אישה וילדה. הם מאוד נחמדים.'],
+        ['See you later, Mike!', 'נתראה אחר כך, מייק!']
       ]
     }
   },
@@ -101,6 +129,18 @@ window.COURSE = [
         ['Do you take cash?', 'אתם מקבלים מזומן?', 'דו יו טייק קאש?']
       ]
     ],
+    words: [
+      ['buy', 'לקנות', 'באי', 'I want to buy bread.', 'אני רוצה לקנות לחם.'],
+      ['cost', 'לעלות (מחיר)', 'קוסט', 'It costs ten dollars.', 'זה עולה עשרה דולר.'],
+      ['count', 'לספור', 'קאונט', 'Can you count to ten?', 'אתה יכול לספור עד עשר?'],
+      ['clock', 'שעון', 'קלוק', 'The clock is on the wall.', 'השעון על הקיר.'],
+      ['each', 'כל אחד', 'איץ\'', 'They cost five shekels each.', 'הם עולים חמישה שקלים כל אחד.'],
+      ['almost', 'כמעט', 'אולמוסט', 'It\'s almost eight.', 'השעה כמעט שמונה.'],
+      ['enough', 'מספיק', 'אינאף', 'That\'s enough, thank you.', 'זה מספיק, תודה.'],
+      ['exactly', 'בדיוק', 'אגזקטלי', 'It\'s exactly ten o\'clock.', 'השעה בדיוק עשר.'],
+      ['less', 'פחות', 'לס', 'Can I pay less?', 'אפשר לשלם פחות?'],
+      ['add', 'להוסיף', 'אד', 'Add one more, please.', 'תוסיף עוד אחד, בבקשה.']
+    ],
     dialog: {
       title: 'קונים בשוק', partner: 'Seller',
       lines: [
@@ -112,6 +152,21 @@ window.COURSE = [
         ['me', 'Great. Can I pay by card?', 'מעולה. אפשר לשלם בכרטיס?'],
         ['them', 'Sure, no problem.', 'בטח, אין בעיה.'],
         ['me', 'Thank you very much.', 'תודה רבה.']
+      ]
+    },
+    story: {
+      title: 'בוקר של מספרים',
+      lines: [
+        ['I wake up at six o\'clock.', 'אני מתעורר בשש.'],
+        ['I look at the clock. It\'s almost seven!', 'אני מסתכל על השעון. השעה כמעט שבע!'],
+        ['I go to the shop to buy coffee and bread.', 'אני הולך לחנות לקנות קפה ולחם.'],
+        ['How much is it?', 'כמה זה עולה?'],
+        ['The coffee costs twelve shekels.', 'הקפה עולה שתים עשרה שקלים.'],
+        ['The bread costs eight shekels.', 'הלחם עולה שמונה שקלים.'],
+        ['Together it\'s exactly twenty shekels.', 'ביחד זה בדיוק עשרים שקלים.'],
+        ['I have enough money.', 'יש לי מספיק כסף.'],
+        ['At eight o\'clock I start work.', 'בשמונה אני מתחיל לעבוד.'],
+        ['Numbers are easy!', 'מספרים זה קל!']
       ]
     }
   },
@@ -157,6 +212,18 @@ window.COURSE = [
         ['I\'m hungry.', 'אני רעב.', 'איים האנגרי']
       ]
     ],
+    words: [
+      ['husband', 'בעל', 'האזבנד', 'Her husband is a doctor.', 'הבעל שלה רופא.'],
+      ['son', 'בן', 'סאן', 'My son is ten.', 'הבן שלי בן עשר.'],
+      ['daughter', 'בת', 'דוטר', 'I have one daughter.', 'יש לי בת אחת.'],
+      ['mom', 'אמא', 'מום', 'My mom lives near me.', 'אמא שלי גרה לידי.'],
+      ['dad', 'אבא', 'דד', 'My dad is seventy.', 'אבא שלי בן שבעים.'],
+      ['aunt', 'דודה', 'אנט', 'My aunt is very funny.', 'הדודה שלי מאוד מצחיקה.'],
+      ['uncle', 'דוד', 'אנקל', 'My uncle has a big farm.', 'לדוד שלי יש חווה גדולה.'],
+      ['cousin', 'בן דוד, בת דודה', 'קאזן', 'My cousin lives in Haifa.', 'בן הדוד שלי גר בחיפה.'],
+      ['age', 'גיל', 'אייג\'', 'What\'s your age?', 'מה הגיל שלך?'],
+      ['born', 'נולד', 'בורן', 'I was born in Israel.', 'נולדתי בישראל.']
+    ],
     dialog: {
       title: 'שיחה עם שכן חדש', partner: 'Mike',
       lines: [
@@ -168,6 +235,21 @@ window.COURSE = [
         ['me', 'Me too!', 'גם אני!'],
         ['them', 'Where do you live?', 'איפה אתה גר?'],
         ['me', 'I live in a small town. It\'s a quiet place.', 'אני גר בעיירה קטנה. זה מקום שקט.']
+      ]
+    },
+    story: {
+      title: 'המשפחה שלי',
+      lines: [
+        ['Let me tell you about my family.', 'בוא אספר לך על המשפחה שלי.'],
+        ['I\'m married. My wife\'s name is Maya.', 'אני נשוי. לאשתי קוראים מאיה.'],
+        ['I was born in Israel.', 'נולדתי בישראל.'],
+        ['My mom and dad live near us.', 'אמא ואבא שלי גרים לידנו.'],
+        ['I have one brother and two sisters.', 'יש לי אח אחד ושתי אחיות.'],
+        ['My brother is a teacher.', 'אחי מורה.'],
+        ['I have a lot of cousins.', 'יש לי הרבה בני דודים.'],
+        ['On Friday we eat dinner together.', 'ביום שישי אנחנו אוכלים ארוחת ערב ביחד.'],
+        ['It\'s loud, but it\'s fun.', 'זה רועש, אבל זה כיף.'],
+        ['I love my family.', 'אני אוהב את המשפחה שלי.']
       ]
     }
   },
@@ -213,6 +295,18 @@ window.COURSE = [
         ['I relax on the weekend.', 'אני נח בסוף השבוע.', 'איי רילקס און דה וויקנד']
       ]
     ],
+    words: [
+      ['because', 'כי, בגלל ש', 'ביקוז', 'I\'m tired because I work a lot.', 'אני עייף כי אני עובד הרבה.'],
+      ['also', 'גם', 'אולסו', 'I also like tea.', 'אני גם אוהב תה.'],
+      ['only', 'רק', 'אונלי', 'I have only one hour.', 'יש לי רק שעה אחת.'],
+      ['until', 'עד', 'אנטיל', 'I work until five.', 'אני עובד עד חמש.'],
+      ['read', 'לקרוא', 'ריד', 'I read the news in the morning.', 'אני קורא את החדשות בבוקר.'],
+      ['write', 'לכתוב', 'רייט', 'Can you write it for me?', 'אתה יכול לכתוב לי את זה?'],
+      ['leave', 'לצאת, לעזוב', 'ליב', 'I leave home at seven.', 'אני יוצא מהבית בשבע.'],
+      ['wash', 'לשטוף, לרחוץ', 'ווש', 'I wash my hands.', 'אני שוטף ידיים.'],
+      ['use', 'להשתמש', 'יוז', 'I use my phone a lot.', 'אני משתמש בטלפון הרבה.'],
+      ['book', 'ספר', 'בוק', 'I read a book before bed.', 'אני קורא ספר לפני השינה.']
+    ],
     dialog: {
       title: 'מספרים על היום', partner: 'Mike',
       lines: [
@@ -224,6 +318,21 @@ window.COURSE = [
         ['me', 'No, I never work on Saturday.', 'לא, אני אף פעם לא עובד בשבת.'],
         ['them', 'What do you do in the evening?', 'מה אתה עושה בערב?'],
         ['me', 'I come home, I help my wife and I watch TV.', 'אני חוזר הביתה, עוזר לאשתי ורואה טלוויזיה.']
+      ]
+    },
+    story: {
+      title: 'יום רגיל',
+      lines: [
+        ['I get up at six.', 'אני קם בשש.'],
+        ['I wash my face and drink coffee.', 'אני שוטף פנים ושותה קפה.'],
+        ['I leave home at seven.', 'אני יוצא מהבית בשבע.'],
+        ['I drive to work.', 'אני נוסע לעבודה.'],
+        ['I work until four or five.', 'אני עובד עד ארבע או חמש.'],
+        ['I come home and eat dinner with my family.', 'אני חוזר הביתה ואוכל ארוחת ערב עם המשפחה.'],
+        ['In the evening I watch TV.', 'בערב אני רואה טלוויזיה.'],
+        ['I also practice English for fifteen minutes.', 'אני גם מתרגל אנגלית רבע שעה.'],
+        ['I go to bed at eleven, because I get up early.', 'אני הולך לישון באחת עשרה, כי אני קם מוקדם.'],
+        ['Good night!', 'לילה טוב!']
       ]
     }
   },
@@ -269,6 +378,18 @@ window.COURSE = [
         ['Come again soon!', 'תבוא שוב בקרוב!', 'קאם אגיין סון']
       ]
     ],
+    words: [
+      ['chair', 'כיסא', 'צ\'ר', 'Sit on the chair.', 'שב על הכיסא.'],
+      ['sofa', 'ספה', 'סופה', 'The sofa is very comfortable.', 'הספה מאוד נוחה.'],
+      ['floor', 'רצפה, קומה', 'פלור', 'The keys are on the floor.', 'המפתחות על הרצפה.'],
+      ['wall', 'קיר', 'וול', 'The picture is on the wall.', 'התמונה על הקיר.'],
+      ['stairs', 'מדרגות', 'סטרז', 'Be careful on the stairs.', 'תיזהר במדרגות.'],
+      ['towel', 'מגבת', 'טאואל', 'Can I have a towel?', 'אפשר לקבל מגבת?'],
+      ['soap', 'סבון', 'סופ', 'There\'s no soap.', 'אין סבון.'],
+      ['blanket', 'שמיכה', 'בלנקט', 'I need another blanket.', 'אני צריך עוד שמיכה.'],
+      ['toilet', 'שירותים, אסלה', 'טוילט', 'Where is the toilet?', 'איפה השירותים?'],
+      ['box', 'קופסה, ארגז', 'בוקס', 'Put it in the box.', 'שים את זה בקופסה.']
+    ],
     dialog: {
       title: 'אורחת מגיעה', partner: 'Anna',
       lines: [
@@ -280,6 +401,21 @@ window.COURSE = [
         ['me', 'It\'s upstairs, next to the bedroom.', 'זה למעלה, ליד חדר השינה.'],
         ['them', 'Great, thank you.', 'מעולה, תודה.'],
         ['me', 'Do you want something to drink?', 'את רוצה משהו לשתות?']
+      ]
+    },
+    story: {
+      title: 'הבית שלנו',
+      lines: [
+        ['We live in an apartment on the third floor.', 'אנחנו גרים בדירה בקומה השלישית.'],
+        ['There are no elevators, only stairs.', 'אין מעליות, רק מדרגות.'],
+        ['We have a living room, a kitchen and three bedrooms.', 'יש לנו סלון, מטבח ושלושה חדרי שינה.'],
+        ['In the living room there\'s a big sofa.', 'בסלון יש ספה גדולה.'],
+        ['My favorite place is the sofa.', 'המקום האהוב עליי הוא הספה.'],
+        ['The kitchen is small, but it\'s nice.', 'המטבח קטן, אבל הוא נחמד.'],
+        ['On the wall there are pictures of the family.', 'על הקיר יש תמונות של המשפחה.'],
+        ['On Friday we clean the house together.', 'ביום שישי אנחנו מנקים את הבית ביחד.'],
+        ['I wash the floor, and my wife cooks.', 'אני שוטף את הרצפה, ואשתי מבשלת.'],
+        ['Our home is small, but it\'s warm.', 'הבית שלנו קטן, אבל הוא חמים.']
       ]
     }
   },
@@ -325,6 +461,18 @@ window.COURSE = [
         ['Who wants coffee?', 'מי רוצה קפה?', 'הו וונטס קופי?']
       ]
     ],
+    words: [
+      ['meat', 'בשר', 'מיט', 'I don\'t eat a lot of meat.', 'אני לא אוכל הרבה בשר.'],
+      ['rice', 'אורז', 'רייס', 'Rice with chicken, please.', 'אורז עם עוף, בבקשה.'],
+      ['potato', 'תפוח אדמה', 'פוטייטו', 'I love potatoes.', 'אני אוהב תפוחי אדמה.'],
+      ['fruit', 'פרי, פירות', 'פרוט', 'I eat fruit every day.', 'אני אוכל פירות כל יום.'],
+      ['vegetables', 'ירקות', 'וג\'טבלז', 'Eat your vegetables!', 'תאכל את הירקות שלך!'],
+      ['cheese', 'גבינה', 'צ\'יז', 'Bread and cheese for breakfast.', 'לחם וגבינה לארוחת בוקר.'],
+      ['butter', 'חמאה', 'באטר', 'Is there butter?', 'יש חמאה?'],
+      ['sugar', 'סוכר', 'שוגר', 'Coffee with no sugar.', 'קפה בלי סוכר.'],
+      ['juice', 'מיץ', 'ג\'וס', 'An orange juice, please.', 'מיץ תפוזים, בבקשה.'],
+      ['soup', 'מרק', 'סופ', 'The soup is hot.', 'המרק חם.']
+    ],
     dialog: {
       title: 'ארוחת ערב אצל חבר', partner: 'Mike',
       lines: [
@@ -336,6 +484,21 @@ window.COURSE = [
         ['me', 'Thank you. It tastes good!', 'תודה. זה טעים!'],
         ['them', 'Do you want some more?', 'אתה רוצה עוד?'],
         ['me', 'No, thank you. I\'m full. It was delicious.', 'לא, תודה. אני שבע. זה היה טעים מאוד.']
+      ]
+    },
+    story: {
+      title: 'מה אוכלים היום?',
+      lines: [
+        ['I\'m hungry!', 'אני רעב!'],
+        ['For breakfast I eat bread, cheese and vegetables.', 'לארוחת בוקר אני אוכל לחם, גבינה וירקות.'],
+        ['I drink coffee with milk and no sugar.', 'אני שותה קפה עם חלב ובלי סוכר.'],
+        ['At work I eat a sandwich for lunch.', 'בעבודה אני אוכל כריך לארוחת צהריים.'],
+        ['In the evening my wife makes soup.', 'בערב אשתי מכינה מרק.'],
+        ['I make rice and chicken.', 'אני מכין אורז ועוף.'],
+        ['The kids want only potatoes!', 'הילדים רוצים רק תפוחי אדמה!'],
+        ['After dinner we eat fruit.', 'אחרי ארוחת הערב אנחנו אוכלים פירות.'],
+        ['It\'s delicious.', 'זה טעים.'],
+        ['Now I\'m full.', 'עכשיו אני שבע.']
       ]
     }
   },
@@ -381,6 +544,18 @@ window.COURSE = [
         ['That\'s all, thanks.', 'זה הכל, תודה.', 'דאטס אול, ת\'נקס']
       ]
     ],
+    words: [
+      ['salad', 'סלט', 'סלד', 'I\'ll have a salad.', 'אני אקח סלט.'],
+      ['fork', 'מזלג', 'פורק', 'Can I have a fork?', 'אפשר לקבל מזלג?'],
+      ['knife', 'סכין', 'נייף', 'This knife is not clean.', 'הסכין הזו לא נקייה.'],
+      ['plate', 'צלחת', 'פלייט', 'The plate is very hot.', 'הצלחת מאוד חמה.'],
+      ['glass', 'כוס (זכוכית)', 'גלס', 'A glass of water, please.', 'כוס מים, בבקשה.'],
+      ['cup', 'כוס, ספל', 'קאפ', 'A cup of tea, please.', 'כוס תה, בבקשה.'],
+      ['bottle', 'בקבוק', 'בוטל', 'A bottle of water, please.', 'בקבוק מים, בבקשה.'],
+      ['pepper', 'פלפל', 'פפר', 'Salt and pepper, please.', 'מלח ופלפל, בבקשה.'],
+      ['oil', 'שמן', 'אויל', 'Salad with olive oil.', 'סלט עם שמן זית.'],
+      ['fresh', 'טרי', 'פרש', 'Is the fish fresh?', 'הדג טרי?']
+    ],
     dialog: {
       title: 'מזמינים ארוחה', partner: 'Waiter',
       lines: [
@@ -392,6 +567,21 @@ window.COURSE = [
         ['me', 'OK, I\'ll have the chicken. And water, please.', 'בסדר, אני אקח את העוף. ומים, בבקשה.'],
         ['them', 'Anything else?', 'עוד משהו?'],
         ['me', 'That\'s all, thanks.', 'זה הכל, תודה.']
+      ]
+    },
+    story: {
+      title: 'ערב במסעדה',
+      lines: [
+        ['On Saturday night we go to a restaurant.', 'במוצאי שבת אנחנו הולכים למסעדה.'],
+        ['A table for two, please.', 'שולחן לשניים, בבקשה.'],
+        ['The waiter brings the menu.', 'המלצר מביא את התפריט.'],
+        ['My wife wants a salad and fish.', 'אשתי רוצה סלט ודג.'],
+        ['I\'ll have the steak, please.', 'אני אקח את הסטייק, בבקשה.'],
+        ['Can we have a bottle of water?', 'אפשר לקבל בקבוק מים?'],
+        ['The food is fresh and delicious.', 'האוכל טרי וטעים.'],
+        ['After dinner I drink a cup of coffee.', 'אחרי הארוחה אני שותה כוס קפה.'],
+        ['Can we have the check, please?', 'אפשר לקבל את החשבון, בבקשה?'],
+        ['What a nice evening!', 'איזה ערב נחמד!']
       ]
     }
   },
@@ -437,6 +627,18 @@ window.COURSE = [
         ['Do you have a bigger one?', 'יש לכם אחד יותר גדול?', 'דו יו הב א ביגר וואן?']
       ]
     ],
+    words: [
+      ['store', 'חנות', 'סטור', 'The store opens at nine.', 'החנות נפתחת בתשע.'],
+      ['market', 'שוק', 'מרקט', 'I buy vegetables at the market.', 'אני קונה ירקות בשוק.'],
+      ['piece', 'חתיכה', 'פיס', 'A small piece, please.', 'חתיכה קטנה, בבקשה.'],
+      ['kind', 'סוג', 'קיינד', 'What kind of shoes?', 'איזה סוג נעליים?'],
+      ['another', 'עוד אחד, אחר', 'אנאדר', 'Can I see another one?', 'אפשר לראות עוד אחד?'],
+      ['other', 'אחר', 'אאדר', 'Do you have other colors?', 'יש לכם צבעים אחרים?'],
+      ['special', 'מיוחד', 'ספשל', 'Is there a special price?', 'יש מחיר מיוחד?'],
+      ['empty', 'ריק', 'אמפטי', 'The fridge is empty.', 'המקרר ריק.'],
+      ['pocket', 'כיס', 'פוקט', 'My phone is in my pocket.', 'הטלפון בכיס שלי.'],
+      ['change', 'עודף, לשנות', 'צ\'יינג\'', 'Here\'s your change.', 'הנה העודף שלך.']
+    ],
     dialog: {
       title: 'בחנות לכלי עבודה', partner: 'Seller',
       lines: [
@@ -448,6 +650,21 @@ window.COURSE = [
         ['me', 'Great, I\'ll take it. Can I get a receipt?', 'מעולה, אני אקח אותה. אפשר לקבל קבלה?'],
         ['them', 'Of course.', 'כמובן.'],
         ['me', 'Thank you very much.', 'תודה רבה.']
+      ]
+    },
+    story: {
+      title: 'קניות בשוק',
+      lines: [
+        ['The fridge is empty. We need food.', 'המקרר ריק. אנחנו צריכים אוכל.'],
+        ['I go to the market with my wife.', 'אני הולך לשוק עם אשתי.'],
+        ['How much are the tomatoes?', 'כמה עולות העגבניות?'],
+        ['Ten shekels a kilo.', 'עשרה שקלים לקילו.'],
+        ['Two kilos, please.', 'שני קילו, בבקשה.'],
+        ['Then we go to a clothes store.', 'אחר כך אנחנו הולכים לחנות בגדים.'],
+        ['I need new shoes for work.', 'אני צריך נעליים חדשות לעבודה.'],
+        ['Do you have these in size forty-three?', 'יש לכם את אלה במידה ארבעים ושלוש?'],
+        ['They\'re a bit expensive, but they\'re comfortable.', 'הן קצת יקרות, אבל הן נוחות.'],
+        ['I\'ll take them.', 'אני אקח אותן.']
       ]
     }
   },
@@ -493,6 +710,18 @@ window.COURSE = [
         ['What color do you want?', 'איזה צבע אתה רוצה?', 'ווט קולור דו יו וונט?']
       ]
     ],
+    words: [
+      ['sun', 'שמש', 'סאן', 'The sun is very strong today.', 'השמש מאוד חזקה היום.'],
+      ['snow', 'שלג', 'סנו', 'Is there snow on the mountain?', 'יש שלג על ההר?'],
+      ['warm', 'חמים, נעים', 'וורם', 'It\'s warm today.', 'נעים וחמים היום.'],
+      ['wet', 'רטוב', 'וט', 'My shirt is wet.', 'החולצה שלי רטובה.'],
+      ['dry', 'יבש', 'דראי', 'Is it dry now?', 'זה יבש עכשיו?'],
+      ['autumn', 'סתיו', 'אוטם', 'I like the autumn.', 'אני אוהב את הסתיו.'],
+      ['clothes', 'בגדים', 'קלות\'ז', 'I need new clothes.', 'אני צריך בגדים חדשים.'],
+      ['dress', 'שמלה', 'דרס', 'That\'s a beautiful dress.', 'זו שמלה יפה.'],
+      ['hat', 'כובע', 'הט', 'Take a hat, it\'s sunny.', 'קח כובע, יש שמש.'],
+      ['dark', 'חשוך, כהה', 'דרק', 'It gets dark early in winter.', 'בחורף מחשיך מוקדם.']
+    ],
     dialog: {
       title: 'יוצאים מהבית', partner: 'Sarah',
       lines: [
@@ -504,6 +733,21 @@ window.COURSE = [
         ['me', 'Yes, it looks good on you.', 'כן, הוא יושב עלייך טוב.'],
         ['them', 'Thanks! Let\'s go.', 'תודה! בוא נלך.'],
         ['me', 'Wait, where are my keys?', 'רגע, איפה המפתחות שלי?']
+      ]
+    },
+    story: {
+      title: 'מה לובשים היום?',
+      lines: [
+        ['I look out the window.', 'אני מסתכל מהחלון.'],
+        ['It\'s cloudy and cold.', 'מעונן וקר.'],
+        ['Is it going to rain today?', 'הולך לרדת גשם היום?'],
+        ['I take a jacket and an umbrella.', 'אני לוקח מעיל ומטרייה.'],
+        ['At noon the sun comes out.', 'בצהריים השמש יוצאת.'],
+        ['Now it\'s warm, and I\'m hot in my jacket.', 'עכשיו חמים, וחם לי במעיל.'],
+        ['In the evening it rains a lot.', 'בערב יורד הרבה גשם.'],
+        ['I come home wet!', 'אני חוזר הביתה רטוב!'],
+        ['I put on dry clothes and drink hot tea.', 'אני לובש בגדים יבשים ושותה תה חם.'],
+        ['I love the winter, but not the rain.', 'אני אוהב את החורף, אבל לא את הגשם.']
       ]
     }
   },
@@ -549,6 +793,18 @@ window.COURSE = [
         ['I\'ll be there in ten minutes.', 'אני אהיה שם בעוד עשר דקות.', 'איל בי דר אין טן מיניטס']
       ]
     ],
+    words: [
+      ['road', 'כביש, דרך', 'רוד', 'This road is very busy.', 'הכביש הזה מאוד עמוס.'],
+      ['bridge', 'גשר', 'ברידג\'', 'Go over the bridge.', 'תעבור על הגשר.'],
+      ['front', 'קדימה, חזית', 'פראנט', 'I\'m in front of the bank.', 'אני מול הבנק.'],
+      ['side', 'צד', 'סייד', 'It\'s on the other side.', 'זה בצד השני.'],
+      ['between', 'בין', 'ביטווין', 'It\'s between the bank and the park.', 'זה בין הבנק לפארק.'],
+      ['through', 'דרך (מעבר)', 'ת\'רו', 'Go through the park.', 'תעבור דרך הפארק.'],
+      ['cross', 'לחצות', 'קרוס', 'Cross the street here.', 'תחצה את הרחוב כאן.'],
+      ['follow', 'לעקוב, ללכת אחרי', 'פולו', 'Follow me.', 'בוא אחריי.'],
+      ['driver', 'נהג', 'דרייבר', 'The bus driver is very nice.', 'נהג האוטובוס מאוד נחמד.'],
+      ['bike', 'אופניים', 'בייק', 'I go to work by bike.', 'אני נוסע לעבודה באופניים.']
+    ],
     dialog: {
       title: 'מחפשים את הרכבת', partner: 'Local',
       lines: [
@@ -560,6 +816,21 @@ window.COURSE = [
         ['them', 'Sure. It\'s here, across from the park.', 'בטח. זה כאן, מול הפארק.'],
         ['me', 'Thank you very much.', 'תודה רבה.'],
         ['them', 'You\'re welcome. Have a nice day!', 'בבקשה. יום נעים!']
+      ]
+    },
+    story: {
+      title: 'הלכתי לאיבוד',
+      lines: [
+        ['I\'m in a new city.', 'אני בעיר חדשה.'],
+        ['I\'m looking for the train station.', 'אני מחפש את תחנת הרכבת.'],
+        ['Excuse me, where is the train station?', 'סליחה, איפה תחנת הרכבת?'],
+        ['A man says: Go straight, and turn left.', 'איש אומר: תלך ישר, ותפנה שמאלה.'],
+        ['Cross the bridge, and go through the park.', 'תחצה את הגשר, ותעבור דרך הפארק.'],
+        ['The station is on the right side.', 'התחנה בצד ימין.'],
+        ['Is it far? No, it\'s a ten-minute walk.', 'זה רחוק? לא, עשר דקות הליכה.'],
+        ['I walk and walk. Where is it?', 'אני הולך והולך. איפה זה?'],
+        ['Oh, there it is, in front of me!', 'הנה זה, ממש מולי!'],
+        ['Thank you, Google Maps!', 'תודה, גוגל מפות!']
       ]
     }
   },
@@ -605,6 +876,18 @@ window.COURSE = [
         ['Take care of yourself.', 'תשמור על עצמך.', 'טייק קר אוף יורסלף']
       ]
     ],
+    words: [
+      ['head', 'ראש', 'הד', 'My head hurts.', 'הראש כואב לי.'],
+      ['eye', 'עין', 'איי', 'Something is in my eye.', 'משהו נכנס לי לעין.'],
+      ['ear', 'אוזן', 'איר', 'My ear hurts.', 'האוזן כואבת לי.'],
+      ['mouth', 'פה', 'מאות\'', 'Open your mouth, please.', 'תפתח את הפה, בבקשה.'],
+      ['teeth', 'שיניים', 'טית\'', 'I brush my teeth twice a day.', 'אני מצחצח שיניים פעמיים ביום.'],
+      ['stomach', 'בטן, קיבה', 'סטאמק', 'I have a stomachache.', 'כואבת לי הבטן.'],
+      ['leg', 'רגל', 'לג', 'I hurt my leg.', 'נפגעתי ברגל.'],
+      ['back', 'גב', 'בק', 'My back hurts from work.', 'הגב כואב לי מהעבודה.'],
+      ['pain', 'כאב', 'פיין', 'I have a lot of pain.', 'יש לי הרבה כאבים.'],
+      ['medicine', 'תרופה', 'מדיסין', 'Take this medicine after meals.', 'קח את התרופה הזו אחרי האוכל.']
+    ],
     dialog: {
       title: 'אצל הרופא', partner: 'Doctor',
       lines: [
@@ -616,6 +899,21 @@ window.COURSE = [
         ['me', 'Yes, it hurts here. Is it serious?', 'כן, כואב לי כאן. זה רציני?'],
         ['them', 'No, it\'s just a cold. You need to rest and drink a lot of water.', 'לא, זו רק הצטננות. אתה צריך לנוח ולשתות הרבה מים.'],
         ['me', 'Thank you, doctor.', 'תודה, דוקטור.']
+      ]
+    },
+    story: {
+      title: 'אצל הרופא',
+      lines: [
+        ['I don\'t feel well today.', 'אני לא מרגיש טוב היום.'],
+        ['My head hurts, and I have a fever.', 'כואב לי הראש, ויש לי חום.'],
+        ['I call the clinic and make an appointment.', 'אני מתקשר למרפאה וקובע תור.'],
+        ['The doctor asks: How long have you been sick?', 'הרופא שואל: כמה זמן אתה חולה?'],
+        ['Two days, I say.', 'יומיים, אני אומר.'],
+        ['He says: Open your mouth, please.', 'הוא אומר: תפתח את הפה, בבקשה.'],
+        ['It\'s just a cold. Drink a lot of water and rest.', 'זה רק הצטננות. תשתה הרבה מים ותנוח.'],
+        ['He gives me medicine.', 'הוא נותן לי תרופה.'],
+        ['I stay home for two days.', 'אני נשאר בבית יומיים.'],
+        ['Now I feel much better.', 'עכשיו אני מרגיש הרבה יותר טוב.']
       ]
     }
   },
@@ -661,6 +959,18 @@ window.COURSE = [
         ['I thought about it.', 'חשבתי על זה.', 'איי ת\'וט אבאוט איט']
       ]
     ],
+    words: [
+      ['remember', 'לזכור', 'ריממבר', 'I don\'t remember his name.', 'אני לא זוכר את השם שלו.'],
+      ['once', 'פעם אחת', 'וואנס', 'I was there once.', 'הייתי שם פעם אחת.'],
+      ['during', 'במשך, בזמן', 'דיורינג', 'I slept during the movie.', 'ישנתי בזמן הסרט.'],
+      ['lose', 'לאבד, להפסיד', 'לוז', 'I always lose my keys.', 'אני תמיד מאבד את המפתחות.'],
+      ['fall', 'ליפול', 'פול', 'Be careful, don\'t fall.', 'תיזהר, אל תיפול.'],
+      ['cry', 'לבכות', 'קראי', 'The baby cried all night.', 'התינוק בכה כל הלילה.'],
+      ['news', 'חדשות', 'ניוז', 'Did you hear the news?', 'שמעת את החדשות?'],
+      ['surprise', 'הפתעה', 'סרפרייז', 'What a nice surprise!', 'איזו הפתעה נחמדה!'],
+      ['real', 'אמיתי', 'ריל', 'Is it a real story?', 'זה סיפור אמיתי?'],
+      ['guess', 'לנחש', 'גס', 'Guess what happened!', 'נחש מה קרה!']
+    ],
     dialog: {
       title: 'מה עשית בסוף השבוע?', partner: 'Mike',
       lines: [
@@ -672,6 +982,21 @@ window.COURSE = [
         ['me', 'No, I didn\'t sleep well. I was very tired.', 'לא, לא ישנתי טוב. הייתי מאוד עייף.'],
         ['them', 'Oh no! I called you this morning.', 'אוי לא! התקשרתי אליך הבוקר.'],
         ['me', 'Sorry, I lost my phone. But I found it!', 'סליחה, איבדתי את הטלפון. אבל מצאתי אותו!']
+      ]
+    },
+    story: {
+      title: 'סוף שבוע מוצלח',
+      lines: [
+        ['Last weekend was great.', 'סוף השבוע שעבר היה מעולה.'],
+        ['On Friday I finished work early.', 'ביום שישי סיימתי לעבוד מוקדם.'],
+        ['We went to the beach with the kids.', 'הלכנו לים עם הילדים.'],
+        ['The water was warm, and we swam a lot.', 'המים היו חמים, ושחינו הרבה.'],
+        ['Then we ate pizza on the beach.', 'אחר כך אכלנו פיצה על החוף.'],
+        ['On Saturday we visited my parents.', 'בשבת ביקרנו את ההורים שלי.'],
+        ['My mom made a big lunch.', 'אמא שלי הכינה ארוחת צהריים גדולה.'],
+        ['In the evening we watched a movie.', 'בערב ראינו סרט.'],
+        ['I fell asleep during the movie!', 'נרדמתי באמצע הסרט!'],
+        ['It was a really nice weekend.', 'זה היה סוף שבוע ממש נחמד.']
       ]
     }
   },
@@ -717,6 +1042,18 @@ window.COURSE = [
         ['Say hello to your wife.', 'תמסור ד"ש לאשתך.', 'סיי הלו טו יור וואייף']
       ]
     ],
+    words: [
+      ['sing', 'לשיר', 'סינג', 'Do you like to sing?', 'אתה אוהב לשיר?'],
+      ['swim', 'לשחות', 'סווים', 'I swim every summer.', 'אני שוחה כל קיץ.'],
+      ['ball', 'כדור', 'בול', 'The kids play with a ball.', 'הילדים משחקים בכדור.'],
+      ['beer', 'בירה', 'ביר', 'Let\'s have a beer.', 'בוא נשתה בירה.'],
+      ['joke', 'בדיחה', 'ג\'וק', 'Tell me a joke.', 'ספר לי בדיחה.'],
+      ['join', 'להצטרף', 'ג\'וין', 'Do you want to join us?', 'אתה רוצה להצטרף אלינו?'],
+      ['guys', 'חבר\'ה', 'גייז', 'Hi guys!', 'היי חבר\'ה!'],
+      ['cake', 'עוגה', 'קייק', 'This cake is delicious.', 'העוגה הזו טעימה.'],
+      ['win', 'לנצח', 'ווין', 'Who won the game?', 'מי ניצח במשחק?'],
+      ['glad', 'שמח', 'גלד', 'I\'m glad you came.', 'אני שמח שבאת.']
+    ],
     dialog: {
       title: 'קובעים לצאת', partner: 'Mike',
       lines: [
@@ -728,6 +1065,21 @@ window.COURSE = [
         ['me', 'OK. I\'ll pick you up.', 'בסדר. אני אאסוף אותך.'],
         ['them', 'Great! Don\'t be late!', 'מעולה! אל תאחר!'],
         ['me', 'Don\'t worry. See you at eight!', 'אל תדאג. נתראה בשמונה!']
+      ]
+    },
+    story: {
+      title: 'ערב עם החבר\'ה',
+      lines: [
+        ['Mike sends me a message.', 'מייק שולח לי הודעה.'],
+        ['Are you free tonight? Let\'s go out!', 'אתה פנוי הערב? בוא נצא!'],
+        ['Sure! Where do you want to go?', 'בטח! לאן אתה רוצה ללכת?'],
+        ['There\'s a game tonight. Let\'s watch it at a bar.', 'יש משחק הערב. בוא נראה אותו בבר.'],
+        ['We meet at eight with two more friends.', 'אנחנו נפגשים בשמונה עם עוד שני חברים.'],
+        ['We order beer and some food.', 'אנחנו מזמינים בירה וקצת אוכל.'],
+        ['Our team wins, two to one!', 'הקבוצה שלנו מנצחת, שתיים-אחת!'],
+        ['Everybody is happy, and we sing.', 'כולם שמחים, ואנחנו שרים.'],
+        ['I come home at midnight.', 'אני חוזר הביתה בחצות.'],
+        ['What a fun night!', 'איזה ערב כיף!']
       ]
     }
   },
@@ -773,6 +1125,18 @@ window.COURSE = [
         ['Bye, talk to you soon!', 'ביי, נדבר בקרוב!', 'באיי, טוק טו יו סון']
       ]
     ],
+    words: [
+      ['answer', 'לענות, תשובה', 'אנסר', 'Why don\'t you answer the phone?', 'למה אתה לא עונה לטלפון?'],
+      ['voice', 'קול', 'וויס', 'I know that voice!', 'אני מכיר את הקול הזה!'],
+      ['question', 'שאלה', 'קווסצ\'ן', 'Can I ask you a question?', 'אפשר לשאול אותך שאלה?'],
+      ['word', 'מילה', 'וורד', 'What does this word mean?', 'מה המילה הזו אומרת?'],
+      ['letter', 'מכתב, אות', 'לטר', 'I got a letter from the bank.', 'קיבלתי מכתב מהבנק.'],
+      ['loud', 'רועש, חזק', 'לאוד', 'The music is too loud.', 'המוזיקה חזקה מדי.'],
+      ['quick', 'מהיר', 'קוויק', 'Just a quick question.', 'רק שאלה מהירה.'],
+      ['slowly', 'לאט', 'סלואולי', 'Can you speak slowly, please?', 'אתה יכול לדבר לאט, בבקשה?'],
+      ['explain', 'להסביר', 'אקספליין', 'Can you explain again?', 'אתה יכול להסביר שוב?'],
+      ['anyone', 'מישהו (בשאלה)', 'אניוואן', 'Is anyone home?', 'יש מישהו בבית?']
+    ],
     dialog: {
       title: 'שיחת טלפון', partner: 'Anna',
       lines: [
@@ -784,6 +1148,21 @@ window.COURSE = [
         ['me', 'Sorry, I can\'t hear you. The connection is bad.', 'סליחה, אני לא שומע אותך. הקליטה גרועה.'],
         ['them', 'What is your number?', 'מה המספר שלך?'],
         ['me', 'I\'ll send you a message. Thank you!', 'אני אשלח לך הודעה. תודה!']
+      ]
+    },
+    story: {
+      title: 'שיחת טלפון באנגלית',
+      lines: [
+        ['My phone rings. It\'s a number from abroad.', 'הטלפון מצלצל. זה מספר מחו"ל.'],
+        ['Hello? Who\'s speaking?', 'הלו? מי מדבר?'],
+        ['Hi, this is John from the hotel in London.', 'היי, כאן ג\'ון מהמלון בלונדון.'],
+        ['Sorry, can you speak slowly, please?', 'סליחה, אתה יכול לדבר לאט, בבקשה?'],
+        ['Of course. We have a question about your booking.', 'כמובן. יש לנו שאלה לגבי ההזמנה שלך.'],
+        ['When do you arrive?', 'מתי אתה מגיע?'],
+        ['On Monday, at about ten in the evening.', 'ביום שני, בערך בעשר בערב.'],
+        ['No problem. Thank you, sir.', 'אין בעיה. תודה, אדוני.'],
+        ['I hang up and smile.', 'אני מנתק ומחייך.'],
+        ['My first phone call in English!', 'שיחת הטלפון הראשונה שלי באנגלית!']
       ]
     }
   },
@@ -829,6 +1208,18 @@ window.COURSE = [
         ['My bag is lost.', 'התיק שלי אבד.', 'מאי בג איז לוסט']
       ]
     ],
+    words: [
+      ['plane', 'מטוס', 'פליין', 'The plane is late.', 'המטוס מאחר.'],
+      ['fly', 'לטוס', 'פלאי', 'We fly to Rome tomorrow.', 'אנחנו טסים לרומא מחר.'],
+      ['country', 'מדינה, ארץ', 'קאנטרי', 'What country are you from?', 'מאיזו מדינה אתה?'],
+      ['language', 'שפה', 'לנגוויג\'', 'English is an important language.', 'אנגלית היא שפה חשובה.'],
+      ['trip', 'טיול, נסיעה', 'טריפ', 'Have a nice trip!', 'נסיעה טובה!'],
+      ['passport', 'דרכון', 'פספורט', 'Here is my passport.', 'הנה הדרכון שלי.'],
+      ['suitcase', 'מזוודה', 'סוטקייס', 'My suitcase is very heavy.', 'המזוודה שלי מאוד כבדה.'],
+      ['boat', 'סירה', 'בוט', 'We took a boat to the island.', 'לקחנו סירה לאי.'],
+      ['high', 'גבוה', 'האי', 'The room is on a high floor.', 'החדר בקומה גבוהה.'],
+      ['famous', 'מפורסם', 'פיימס', 'This hotel is very famous.', 'המלון הזה מאוד מפורסם.']
+    ],
     dialog: {
       title: 'בקבלה של המלון', partner: 'Receptionist',
       lines: [
@@ -840,6 +1231,21 @@ window.COURSE = [
         ['me', 'Great. What\'s the Wi-Fi password?', 'מעולה. מה הסיסמה לוויי-פיי?'],
         ['them', 'It\'s on your key card. Enjoy your stay!', 'זה כתוב על כרטיס המפתח. שהייה נעימה!'],
         ['me', 'Thank you very much.', 'תודה רבה.']
+      ]
+    },
+    story: {
+      title: 'טסים לחו"ל',
+      lines: [
+        ['Today we fly to Rome!', 'היום אנחנו טסים לרומא!'],
+        ['We get to the airport three hours early.', 'אנחנו מגיעים לשדה התעופה שלוש שעות לפני.'],
+        ['Passports, please.', 'דרכונים, בבקשה.'],
+        ['Our suitcases are very heavy.', 'המזוודות שלנו מאוד כבדות.'],
+        ['The flight is one hour late.', 'הטיסה מאחרת בשעה.'],
+        ['We drink coffee and wait.', 'אנחנו שותים קפה ומחכים.'],
+        ['In Rome we take a taxi to the hotel.', 'ברומא אנחנו לוקחים מונית למלון.'],
+        ['Hi, we have a reservation for Cohen.', 'היי, יש לנו הזמנה על שם כהן.'],
+        ['Your room is on the fifth floor. Here is your key.', 'החדר שלכם בקומה החמישית. הנה המפתח.'],
+        ['The room has a beautiful view!', 'יש לחדר נוף יפהפה!']
       ]
     }
   },
@@ -885,6 +1291,18 @@ window.COURSE = [
         ['I don\'t want to go home!', 'אני לא רוצה לחזור הביתה!', 'איי דונט וונט טו גו הום']
       ]
     ],
+    words: [
+      ['lake', 'אגם', 'לייק', 'We swam in the lake.', 'שחינו באגם.'],
+      ['river', 'נהר', 'ריבר', 'There\'s a river near the hotel.', 'יש נהר ליד המלון.'],
+      ['mountain', 'הר', 'מאונטן', 'We climbed the mountain.', 'טיפסנו על ההר.'],
+      ['tree', 'עץ', 'טרי', 'Let\'s sit under the tree.', 'בוא נשב מתחת לעץ.'],
+      ['flower', 'פרח', 'פלאואר', 'What a beautiful flower!', 'איזה פרח יפה!'],
+      ['bird', 'ציפור', 'ברד', 'Listen to the birds.', 'תקשיב לציפורים.'],
+      ['animal', 'חיה', 'אנימל', 'What\'s your favorite animal?', 'מה החיה האהובה עליך?'],
+      ['view', 'נוף', 'וויו', 'The view is amazing.', 'הנוף מדהים.'],
+      ['wonderful', 'נפלא', 'וואנדרפול', 'We had a wonderful time.', 'היה לנו זמן נפלא.'],
+      ['map', 'מפה', 'מפ', 'Can I have a map, please?', 'אפשר לקבל מפה, בבקשה?']
+    ],
     dialog: {
       title: 'סיור בעיר העתיקה', partner: 'Guide',
       lines: [
@@ -896,6 +1314,21 @@ window.COURSE = [
         ['me', 'Great. Could you take a picture of us?', 'מעולה. אתה יכול לצלם אותנו?'],
         ['them', 'Of course! Smile!', 'כמובן! חיוך!'],
         ['me', 'Thank you! The view is amazing.', 'תודה! הנוף מדהים.']
+      ]
+    },
+    story: {
+      title: 'יום בהרים',
+      lines: [
+        ['Today we rent a car and drive to the mountains.', 'היום אנחנו שוכרים רכב ונוסעים להרים.'],
+        ['The road is beautiful.', 'הדרך יפהפייה.'],
+        ['We stop at a small lake.', 'אנחנו עוצרים ליד אגם קטן.'],
+        ['The water is very cold, but it\'s clean.', 'המים מאוד קרים, אבל הם נקיים.'],
+        ['We walk for two hours between the trees.', 'אנחנו הולכים שעתיים בין העצים.'],
+        ['At the top, the view is amazing.', 'למעלה, הנוף מדהים.'],
+        ['We take a lot of pictures.', 'אנחנו מצלמים הרבה תמונות.'],
+        ['For lunch we eat at a small village.', 'לארוחת צהריים אנחנו אוכלים בכפר קטן.'],
+        ['The people there are very friendly.', 'האנשים שם מאוד חביבים.'],
+        ['It was a wonderful day.', 'זה היה יום נפלא.']
       ]
     }
   },
@@ -941,6 +1374,18 @@ window.COURSE = [
         ['Step by step.', 'צעד אחרי צעד.', 'סטפ באי סטפ']
       ]
     ],
+    words: [
+      ['future', 'עתיד', 'פיוצ\'ר', 'I think about the future.', 'אני חושב על העתיד.'],
+      ['decide', 'להחליט', 'דיסייד', 'I can\'t decide.', 'אני לא מצליח להחליט.'],
+      ['begin', 'להתחיל', 'ביגין', 'The course begins next week.', 'הקורס מתחיל בשבוע הבא.'],
+      ['promise', 'להבטיח, הבטחה', 'פרומיס', 'I promise I\'ll call you.', 'אני מבטיח שאתקשר אליך.'],
+      ['possible', 'אפשרי', 'פוסיבל', 'Is it possible to come tomorrow?', 'אפשר לבוא מחר?'],
+      ['move', 'לעבור (דירה), לזוז', 'מוב', 'We want to move to a bigger house.', 'אנחנו רוצים לעבור לבית גדול יותר.'],
+      ['grow', 'לגדול, לגדל', 'גרו', 'The kids grow so fast.', 'הילדים גדלים כל כך מהר.'],
+      ['if', 'אם', 'איף', 'If it rains, we\'ll stay home.', 'אם ירד גשם, נישאר בבית.'],
+      ['save', 'לחסוך, לשמור', 'סייב', 'I want to save money.', 'אני רוצה לחסוך כסף.'],
+      ['someday', 'יום אחד', 'סאמדיי', 'Someday I\'ll speak English well.', 'יום אחד אדבר אנגלית טוב.']
+    ],
     dialog: {
       title: 'לפני הטיסה', partner: 'Sarah',
       lines: [
@@ -952,6 +1397,21 @@ window.COURSE = [
         ['me', 'Thank you! I\'m a little nervous.', 'תודה! אני קצת לחוץ.'],
         ['them', 'Don\'t worry about it. You\'ll be fine.', 'אל תדאג. יהיה בסדר.'],
         ['me', 'Thanks. It was nice talking to you.', 'תודה. היה נחמד לדבר איתך.']
+      ]
+    },
+    story: {
+      title: 'מה התוכניות?',
+      lines: [
+        ['Next year is going to be a big year.', 'השנה הבאה הולכת להיות שנה גדולה.'],
+        ['I\'m going to grow my business.', 'אני הולך להגדיל את העסק שלי.'],
+        ['I want to buy a new van for work.', 'אני רוצה לקנות טנדר חדש לעבודה.'],
+        ['We also want to move to a bigger house.', 'אנחנו גם רוצים לעבור לבית גדול יותר.'],
+        ['So we\'re going to save money.', 'אז אנחנו הולכים לחסוך כסף.'],
+        ['In the summer, we\'re going to fly to Europe.', 'בקיץ, אנחנו הולכים לטוס לאירופה.'],
+        ['And this time, I\'ll speak English!', 'והפעם, אני אדבר אנגלית!'],
+        ['If I practice every day, it\'s possible.', 'אם אתרגל כל יום, זה אפשרי.'],
+        ['I promise myself: fifteen minutes a day.', 'אני מבטיח לעצמי: רבע שעה ביום.'],
+        ['The future looks good.', 'העתיד נראה טוב.']
       ]
     }
   },
@@ -997,6 +1457,18 @@ window.COURSE = [
         ['Why do you think so?', 'למה אתה חושב ככה?', 'וואי דו יו ת\'ינק סו?']
       ]
     ],
+    words: [
+      ['hate', 'לשנוא', 'הייט', 'I hate traffic.', 'אני שונא פקקים.'],
+      ['afraid', 'מפחד', 'אפרייד', 'Don\'t be afraid.', 'אל תפחד.'],
+      ['upset', 'נסער, כועס', 'אפסט', 'Why are you upset?', 'למה אתה נסער?'],
+      ['boring', 'משעמם', 'בורינג', 'The movie was boring.', 'הסרט היה משעמם.'],
+      ['important', 'חשוב', 'אימפורטנט', 'This is very important.', 'זה מאוד חשוב.'],
+      ['pretty', 'יפה, די', 'פריטי', 'It\'s pretty good.', 'זה די טוב.'],
+      ['ugly', 'מכוער', 'אגלי', 'That shirt is ugly!', 'החולצה הזו מכוערת!'],
+      ['heart', 'לב', 'הרט', 'She has a good heart.', 'יש לה לב טוב.'],
+      ['actually', 'בעצם, למעשה', 'אקצ\'ואלי', 'Actually, I agree with you.', 'בעצם, אני מסכים איתך.'],
+      ['against', 'נגד', 'אגנסט', 'I\'m not against it.', 'אני לא נגד זה.']
+    ],
     dialog: {
       title: 'מדברים על סרט', partner: 'Sarah',
       lines: [
@@ -1008,6 +1480,21 @@ window.COURSE = [
         ['me', 'Really? I was excited!', 'באמת? אני התרגשתי!'],
         ['them', 'Next time you choose the movie.', 'בפעם הבאה אתה בוחר את הסרט.'],
         ['me', 'I agree with you!', 'אני מסכים איתך!']
+      ]
+    },
+    story: {
+      title: 'ויכוח קטן',
+      lines: [
+        ['My wife and I want to watch a movie.', 'אשתי ואני רוצים לראות סרט.'],
+        ['She wants a love story.', 'היא רוצה סיפור אהבה.'],
+        ['I think love stories are boring.', 'אני חושב שסיפורי אהבה משעממים.'],
+        ['I want an action movie.', 'אני רוצה סרט פעולה.'],
+        ['She says: I don\'t agree. Action movies are stupid.', 'היא אומרת: אני לא מסכימה. סרטי פעולה טיפשיים.'],
+        ['OK, you\'re right, I say.', 'בסדר, את צודקת, אני אומר.'],
+        ['We watch her movie.', 'אנחנו רואים את הסרט שלה.'],
+        ['And actually, I like it!', 'ובעצם, הוא מוצא חן בעיניי!'],
+        ['At the end, I almost cry.', 'בסוף, אני כמעט בוכה.'],
+        ['Don\'t tell anyone!', 'אל תספר לאף אחד!']
       ]
     }
   },
@@ -1053,6 +1540,18 @@ window.COURSE = [
         ['Thank you for understanding.', 'תודה על ההבנה.', 'ת\'נק יו פור אנדרסטנדינג']
       ]
     ],
+    words: [
+      ['break', 'לשבור, להישבר', 'ברייק', 'Don\'t break it!', 'אל תשבור את זה!'],
+      ['dirty', 'מלוכלך', 'דרטי', 'My hands are dirty.', 'הידיים שלי מלוכלכות.'],
+      ['heavy', 'כבד', 'הבי', 'This box is heavy.', 'הקופסה הזו כבדה.'],
+      ['drop', 'להפיל', 'דרופ', 'I dropped my phone.', 'הפלתי את הטלפון.'],
+      ['push', 'לדחוף', 'פוש', 'Push the door.', 'תדחוף את הדלת.'],
+      ['pull', 'למשוך', 'פול', 'Pull, don\'t push.', 'תמשוך, אל תדחוף.'],
+      ['cut', 'לחתוך, חתך', 'קאט', 'I cut my finger.', 'חתכתי את האצבע.'],
+      ['fire', 'אש, שריפה', 'פאיר', 'Call the fire department!', 'תתקשר לכבאים!'],
+      ['police', 'משטרה', 'פוליס', 'Call the police!', 'תתקשר למשטרה!'],
+      ['machine', 'מכונה', 'משין', 'The washing machine is broken.', 'מכונת הכביסה מקולקלת.']
+    ],
     dialog: {
       title: 'הזמנה שגויה במסעדה', partner: 'Waiter',
       lines: [
@@ -1064,6 +1563,21 @@ window.COURSE = [
         ['them', 'I\'ll bring the chicken right away.', 'אני אביא את העוף מיד.'],
         ['me', 'Thank you.', 'תודה.'],
         ['them', 'Thank you for understanding.', 'תודה על ההבנה.']
+      ]
+    },
+    story: {
+      title: 'בוקר של תקלות',
+      lines: [
+        ['This morning, everything goes wrong.', 'הבוקר, הכל משתבש.'],
+        ['There\'s no hot water.', 'אין מים חמים.'],
+        ['Then I drop my phone, and the screen breaks.', 'אחר כך אני מפיל את הטלפון, והמסך נשבר.'],
+        ['The car doesn\'t start.', 'הרכב לא מניע.'],
+        ['I call a friend. Can you give me a ride?', 'אני מתקשר לחבר. אתה יכול לתת לי טרמפ?'],
+        ['No problem, I\'ll be there in ten minutes.', 'אין בעיה, אהיה שם בעוד עשר דקות.'],
+        ['At work, the coffee machine is broken too!', 'בעבודה, גם מכונת הקפה מקולקלת!'],
+        ['I laugh. What a day!', 'אני צוחק. איזה יום!'],
+        ['But it\'s OK. Small problems, not big ones.', 'אבל זה בסדר. בעיות קטנות, לא גדולות.'],
+        ['Tomorrow will be better.', 'מחר יהיה יותר טוב.']
       ]
     }
   },
@@ -1109,6 +1623,18 @@ window.COURSE = [
         ['Including VAT.', 'כולל מע"מ.', 'אינקלודינג וי-איי-טי']
       ]
     ],
+    words: [
+      ['boss', 'בוס', 'בוס', 'My boss is very nice.', 'הבוס שלי מאוד נחמד.'],
+      ['company', 'חברה (עסק)', 'קאמפני', 'I work for a big company.', 'אני עובד בחברה גדולה.'],
+      ['meeting', 'פגישה', 'מיטינג', 'I have a meeting at ten.', 'יש לי פגישה בעשר.'],
+      ['office', 'משרד', 'אופיס', 'The office is on the second floor.', 'המשרד בקומה השנייה.'],
+      ['paper', 'נייר, מסמך', 'פייפר', 'Sign this paper, please.', 'תחתום על המסמך הזה, בבקשה.'],
+      ['simple', 'פשוט', 'סימפל', 'It\'s a simple job.', 'זו עבודה פשוטה.'],
+      ['difficult', 'קשה', 'דיפיקלט', 'It\'s a difficult problem.', 'זו בעיה קשה.'],
+      ['reason', 'סיבה', 'ריזן', 'What\'s the reason?', 'מה הסיבה?'],
+      ['example', 'דוגמה', 'אגזמפל', 'Can you give me an example?', 'אתה יכול לתת לי דוגמה?'],
+      ['customer', 'לקוח', 'קאסטמר', 'I have a new customer.', 'יש לי לקוח חדש.']
+    ],
     dialog: {
       title: 'לקוח מתקשר', partner: 'Client',
       lines: [
@@ -1120,6 +1646,21 @@ window.COURSE = [
         ['me', 'OK. Please don\'t touch the panel. What\'s your address?', 'בסדר. בבקשה אל תיגע בלוח. מה הכתובת שלך?'],
         ['them', 'Ten Herzl Street. Can you come today?', 'רחוב הרצל עשר. אתה יכול להגיע היום?'],
         ['me', 'Yes, I can come today at four.', 'כן, אני יכול להגיע היום בארבע.']
+      ]
+    },
+    story: {
+      title: 'לקוח מחו"ל',
+      lines: [
+        ['Today I have a new customer from America.', 'היום יש לי לקוח חדש מאמריקה.'],
+        ['Hi, I\'m the electrician. What\'s the problem?', 'היי, אני החשמלאי. מה הבעיה?'],
+        ['The lights in the kitchen don\'t work.', 'האורות במטבח לא עובדים.'],
+        ['Let me check the panel.', 'תן לי לבדוק את הלוח.'],
+        ['I find the problem. It\'s a simple fix.', 'אני מוצא את הבעיה. זה תיקון פשוט.'],
+        ['It will take about an hour.', 'זה ייקח בערך שעה.'],
+        ['How much will it cost?', 'כמה זה יעלה?'],
+        ['Three hundred shekels.', 'שלוש מאות שקלים.'],
+        ['Great, thank you! You speak good English.', 'מעולה, תודה! אתה מדבר אנגלית טובה.'],
+        ['I smile all the way home.', 'אני מחייך כל הדרך הביתה.']
       ]
     }
   },
@@ -1165,6 +1706,18 @@ window.COURSE = [
         ['English is getting easier!', 'האנגלית נהיית קלה יותר!', 'אינגליש איז גטינג איזיאר']
       ]
     ],
+    words: [
+      ['fast', 'מהר, מהיר', 'פסט', 'This car is very fast.', 'הרכב הזה מאוד מהיר.'],
+      ['strong', 'חזק', 'סטרונג', 'He is very strong.', 'הוא מאוד חזק.'],
+      ['rich', 'עשיר', 'ריץ\'', 'I don\'t need to be rich.', 'אני לא צריך להיות עשיר.'],
+      ['poor', 'עני, מסכן', 'פור', 'Poor guy!', 'מסכן!'],
+      ['deep', 'עמוק', 'דיפ', 'The water is deep here.', 'המים עמוקים כאן.'],
+      ['most', 'הכי, רוב', 'מוסט', 'Most people agree.', 'רוב האנשים מסכימים.'],
+      ['either', 'גם לא, אחד מהשניים', 'אידר', 'I don\'t like it either.', 'גם אני לא אוהב את זה.'],
+      ['dangerous', 'מסוכן', 'דיינג\'רס', 'Electricity is dangerous.', 'חשמל זה מסוכן.'],
+      ['comfortable', 'נוח', 'קאמפטבל', 'These shoes are comfortable.', 'הנעליים האלה נוחות.'],
+      ['instead', 'במקום', 'אינסטד', 'Let\'s have tea instead.', 'בוא נשתה תה במקום.']
+    ],
     dialog: {
       title: 'בוחרים טלפון חדש', partner: 'Seller',
       lines: [
@@ -1176,6 +1729,21 @@ window.COURSE = [
         ['me', 'OK. I\'d rather pay more for the better one.', 'בסדר. אני מעדיף לשלם יותר על הטוב יותר.'],
         ['them', 'Good choice!', 'בחירה טובה!'],
         ['me', 'Thanks. It\'s easier than I thought.', 'תודה. זה קל יותר ממה שחשבתי.']
+      ]
+    },
+    story: {
+      title: 'עיר או כפר?',
+      lines: [
+        ['Where is it better to live, in the city or in a village?', 'איפה עדיף לגור, בעיר או בכפר?'],
+        ['The city is more exciting.', 'העיר יותר מרגשת.'],
+        ['There are more restaurants and more work.', 'יש יותר מסעדות ויותר עבודה.'],
+        ['But the city is louder and more expensive.', 'אבל העיר יותר רועשת ויותר יקרה.'],
+        ['A village is quieter and greener.', 'כפר יותר שקט ויותר ירוק.'],
+        ['The air is cleaner, and life is slower.', 'האוויר יותר נקי, והחיים יותר איטיים.'],
+        ['For me, the most important thing is family.', 'בשבילי, הדבר הכי חשוב זה משפחה.'],
+        ['I prefer a quiet place near the city.', 'אני מעדיף מקום שקט ליד העיר.'],
+        ['The best of both worlds!', 'הטוב משני העולמות!'],
+        ['And you? What do you prefer?', 'ואתה? מה אתה מעדיף?']
       ]
     }
   },
@@ -1221,6 +1789,18 @@ window.COURSE = [
         ['Have a good weekend!', 'סוף שבוע טוב!', 'הב א גוד וויקנד']
       ]
     ],
+    words: [
+      ['celebrate', 'לחגוג', 'סלברייט', 'How do you celebrate?', 'איך אתם חוגגים?'],
+      ['guest', 'אורח', 'גסט', 'We have guests tonight.', 'יש לנו אורחים הערב.'],
+      ['couple', 'זוג', 'קאפל', 'They are a nice couple.', 'הם זוג נחמד.'],
+      ['date', 'תאריך, דייט', 'דייט', 'What\'s the date today?', 'מה התאריך היום?'],
+      ['dear', 'יקר', 'דיר', 'Happy birthday, my dear!', 'יום הולדת שמח, יקירי!'],
+      ['candle', 'נר', 'קנדל', 'Light the candles.', 'תדליק את הנרות.'],
+      ['song', 'שיר', 'סונג', 'I love this song.', 'אני אוהב את השיר הזה.'],
+      ['everyone', 'כולם', 'אבריוואן', 'Everyone is here.', 'כולם כאן.'],
+      ['kiss', 'נשיקה, לנשק', 'קיס', 'Give grandma a kiss.', 'תן נשיקה לסבתא.'],
+      ['dress up', 'להתחפש, להתלבש יפה', 'דרס אפ', 'The kids dress up for Purim.', 'הילדים מתחפשים לפורים.']
+    ],
     dialog: {
       title: 'במסיבת יום הולדת', partner: 'Anna',
       lines: [
@@ -1232,6 +1812,21 @@ window.COURSE = [
         ['me', 'Let\'s make a toast. Cheers!', 'בואו נרים כוסית. לחיים!'],
         ['them', 'Cheers! I\'m so happy you\'re here.', 'לחיים! אני כל כך שמחה שאתה פה.'],
         ['me', 'Thank you for inviting me.', 'תודה שהזמנת אותי.']
+      ]
+    },
+    story: {
+      title: 'חתונה של חבר',
+      lines: [
+        ['Tonight is my friend\'s wedding.', 'הערב החתונה של החבר שלי.'],
+        ['I put on a nice shirt and new shoes.', 'אני לובש חולצה יפה ונעליים חדשות.'],
+        ['There are five hundred guests!', 'יש חמש מאות אורחים!'],
+        ['The couple looks so happy.', 'הזוג נראה כל כך מאושר.'],
+        ['Congratulations! I\'m so happy for you!', 'מזל טוב! אני כל כך שמח בשבילכם!'],
+        ['We eat, we drink, and we dance all night.', 'אנחנו אוכלים, שותים ורוקדים כל הלילה.'],
+        ['The music is great.', 'המוזיקה מעולה.'],
+        ['Everyone sings the same song.', 'כולם שרים את אותו השיר.'],
+        ['At two in the morning, we go home.', 'בשתיים בלילה, אנחנו הולכים הביתה.'],
+        ['My feet hurt, but my heart is happy.', 'הרגליים כואבות לי, אבל הלב שמח.']
       ]
     }
   },
@@ -1277,6 +1872,18 @@ window.COURSE = [
         ['Take care!', 'שמור על עצמך!', 'טייק קר']
       ]
     ],
+    words: [
+      ['anyway', 'בכל מקרה', 'אניוויי', 'Anyway, how was your day?', 'בכל מקרה, איך היה היום שלך?'],
+      ['someone', 'מישהו', 'סאמוואן', 'Someone is at the door.', 'מישהו בדלת.'],
+      ['nothing', 'כלום', 'נאת\'ינג', 'Nothing special.', 'כלום מיוחד.'],
+      ['thing', 'דבר', 'ת\'ינג', 'That\'s a good thing.', 'זה דבר טוב.'],
+      ['health', 'בריאות', 'הלת\'', 'Health is the most important thing.', 'בריאות זה הדבר הכי חשוב.'],
+      ['neighbor', 'שכן', 'נייבור', 'My neighbor is very nice.', 'השכן שלי מאוד נחמד.'],
+      ['lately', 'לאחרונה', 'לייטלי', 'I\'m very busy lately.', 'אני מאוד עסוק לאחרונה.'],
+      ['honestly', 'בכנות', 'אונסטלי', 'Honestly, I don\'t know.', 'בכנות, אני לא יודע.'],
+      ['weird', 'מוזר', 'ווירד', 'That\'s weird!', 'זה מוזר!'],
+      ['kind of', 'די, בערך', 'קיינד אוב', 'I\'m kind of tired.', 'אני די עייף.']
+    ],
     dialog: {
       title: 'שיחה בתור', partner: 'Emma',
       lines: [
@@ -1288,6 +1895,21 @@ window.COURSE = [
         ['me', 'That\'s interesting. Tell me more.', 'זה מעניין. ספרי לי עוד.'],
         ['them', 'Oh, it\'s my turn. It was nice talking to you!', 'אוי, הגיע תורי. היה נחמד לדבר איתך!'],
         ['me', 'You too! Have a nice day!', 'גם איתך! יום נעים!']
+      ]
+    },
+    story: {
+      title: 'שיחה במעלית',
+      lines: [
+        ['I meet my neighbor in the elevator.', 'אני פוגש את השכן שלי במעלית.'],
+        ['Hi! How are things?', 'היי! מה העניינים?'],
+        ['Not bad. Kind of busy lately. And you?', 'לא רע. די עסוק לאחרונה. ואתה?'],
+        ['Same here. Work, work, work.', 'גם אני. עבודה, עבודה, עבודה.'],
+        ['Crazy weather today, right?', 'מזג אוויר מטורף היום, נכון?'],
+        ['Yes! Hot in the morning and rain in the evening.', 'כן! חם בבוקר וגשם בערב.'],
+        ['How\'s the family?', 'מה שלום המשפחה?'],
+        ['Everyone is fine, thank God.', 'כולם בסדר, תודה לאל.'],
+        ['Anyway, this is my floor. Have a nice day!', 'בכל מקרה, זו הקומה שלי. יום נעים!'],
+        ['You too! See you around.', 'גם לך! נתראה.']
       ]
     }
   },
@@ -1333,6 +1955,18 @@ window.COURSE = [
         ['You have to try it!', 'אתה חייב לנסות את זה!', 'יו הב טו טראי איט']
       ]
     ],
+    words: [
+      ['alone', 'לבד', 'אלון', 'I traveled alone.', 'טיילתי לבד.'],
+      ['scared', 'מפוחד', 'סקרד', 'I was so scared!', 'כל כך פחדתי!'],
+      ['jump', 'לקפוץ', 'ג\'אמפ', 'Did you jump into the water?', 'קפצת למים?'],
+      ['climb', 'לטפס', 'קליים', 'Have you ever climbed a mountain?', 'טיפסת פעם על הר?'],
+      ['ride', 'לרכוב', 'רייד', 'Can you ride a horse?', 'אתה יודע לרכוב על סוס?'],
+      ['horse', 'סוס', 'הורס', 'I rode a horse once.', 'רכבתי על סוס פעם אחת.'],
+      ['ice', 'קרח', 'אייס', 'Water with ice, please.', 'מים עם קרח, בבקשה.'],
+      ['hospital', 'בית חולים', 'הוספיטל', 'Have you ever been in the hospital?', 'היית פעם בבית חולים?'],
+      ['dream', 'חלום, לחלום', 'דרים', 'It\'s my dream to see Japan.', 'זה החלום שלי לראות את יפן.'],
+      ['amazing', 'מדהים', 'אמייזינג', 'It was an amazing experience.', 'זו הייתה חוויה מדהימה.']
+    ],
     dialog: {
       title: 'היית פעם בלונדון?', partner: 'Mike',
       lines: [
@@ -1344,6 +1978,21 @@ window.COURSE = [
         ['me', 'Have you ever tried English food?', 'ניסית פעם אוכל אנגלי?'],
         ['them', 'Yes! Fish and chips. You have to try it!', 'כן! פיש אנד צ\'יפס. אתה חייב לנסות!'],
         ['me', 'One day I want to go there.', 'יום אחד אני רוצה לנסוע לשם.']
+      ]
+    },
+    story: {
+      title: 'פעם אחת בחיים',
+      lines: [
+        ['Have you ever done something crazy?', 'עשית פעם משהו מטורף?'],
+        ['I have. Five years ago, I jumped from a plane!', 'אני כן. לפני חמש שנים, קפצתי ממטוס!'],
+        ['It was my birthday gift.', 'זו הייתה מתנת יום ההולדת שלי.'],
+        ['Before the jump, I was so scared.', 'לפני הקפיצה, כל כך פחדתי.'],
+        ['My heart was beating very fast.', 'הלב שלי דפק מאוד מהר.'],
+        ['Then, one, two, three, jump!', 'ואז, אחת, שתיים, שלוש, קפיצה!'],
+        ['The view was amazing.', 'הנוף היה מדהים.'],
+        ['I\'ve never felt like that before.', 'אף פעם לא הרגשתי ככה קודם.'],
+        ['Would I do it again? Maybe!', 'הייתי עושה את זה שוב? אולי!'],
+        ['And you? What\'s your dream?', 'ואתה? מה החלום שלך?']
       ]
     }
   },
@@ -1389,6 +2038,18 @@ window.COURSE = [
         ['That\'s the end of the story.', 'וזה סוף הסיפור.', 'דאטס די אנד אוף דה סטורי']
       ]
     ],
+    words: [
+      ['suddenly', 'פתאום', 'סאדנלי', 'Suddenly, the lights went out.', 'פתאום, האורות כבו.'],
+      ['finally', 'סוף סוף, לבסוף', 'פיינלי', 'Finally, we found it.', 'סוף סוף, מצאנו את זה.'],
+      ['middle', 'אמצע', 'מידל', 'In the middle of the night.', 'באמצע הלילה.'],
+      ['top', 'למעלה, ראש', 'טופ', 'It\'s on the top shelf.', 'זה על המדף העליון.'],
+      ['bottom', 'תחתית, למטה', 'בוטום', 'It\'s at the bottom of the bag.', 'זה בתחתית התיק.'],
+      ['catch', 'לתפוס', 'קץ\'', 'Catch the ball!', 'תתפוס את הכדור!'],
+      ['carry', 'לסחוב, לשאת', 'קרי', 'Can you help me carry this?', 'אתה יכול לעזור לי לסחוב את זה?'],
+      ['hurry', 'למהר', 'הארי', 'Hurry up, we\'re late!', 'תמהר, אנחנו מאחרים!'],
+      ['nobody', 'אף אחד', 'נובודי', 'Nobody was home.', 'אף אחד לא היה בבית.'],
+      ['noise', 'רעש', 'נויז', 'What was that noise?', 'מה היה הרעש הזה?']
+    ],
     dialog: {
       title: 'בוקר אחד מטורף', partner: 'Sarah',
       lines: [
@@ -1400,6 +2061,21 @@ window.COURSE = [
         ['them', 'That\'s crazy! What did you do?', 'זה מטורף! מה עשית?'],
         ['me', 'Suddenly, I saw my friend. He was driving to work.', 'פתאום ראיתי את החבר שלי. הוא נסע לעבודה.'],
         ['them', 'Lucky you!', 'איזה מזל יש לך!']
+      ]
+    },
+    story: {
+      title: 'רעש באמצע הלילה',
+      lines: [
+        ['It was the middle of the night.', 'זה היה באמצע הלילה.'],
+        ['Everybody was asleep.', 'כולם ישנו.'],
+        ['Suddenly, I heard a loud noise in the kitchen.', 'פתאום, שמעתי רעש חזק במטבח.'],
+        ['I got up and walked slowly to the kitchen.', 'קמתי והלכתי לאט למטבח.'],
+        ['It was dark, and I was a little scared.', 'היה חשוך, וקצת פחדתי.'],
+        ['I turned on the light.', 'הדלקתי את האור.'],
+        ['And then I saw it.', 'ואז ראיתי את זה.'],
+        ['It was our cat, on top of the fridge!', 'זה היה החתול שלנו, על המקרר!'],
+        ['A glass was on the floor, broken.', 'כוס הייתה על הרצפה, שבורה.'],
+        ['I laughed, cleaned up, and went back to bed.', 'צחקתי, ניקיתי, וחזרתי לישון.']
       ]
     }
   },
@@ -1445,6 +2121,18 @@ window.COURSE = [
         ['Let\'s keep talking!', 'בוא נמשיך לדבר!', 'לטס קיפ טוקינג']
       ]
     ],
+    words: [
+      ['grandfather', 'סבא', 'גרנדפאדר', 'My grandfather came from Morocco.', 'סבא שלי הגיע ממרוקו.'],
+      ['grandmother', 'סבתא', 'גרנמאדר', 'My grandmother makes great food.', 'סבתא שלי מכינה אוכל מעולה.'],
+      ['proud', 'גאה', 'פראוד', 'I\'m proud of you.', 'אני גאה בך.'],
+      ['childhood', 'ילדות', 'צ\'יילדהוד', 'I had a happy childhood.', 'הייתה לי ילדות מאושרת.'],
+      ['since', 'מאז', 'סינס', 'I\'ve been an electrician since 2015.', 'אני חשמלאי מאז 2015.'],
+      ['still', 'עדיין', 'סטיל', 'I still live in the same city.', 'אני עדיין גר באותה עיר.'],
+      ['become', 'להפוך ל..., להיות', 'ביקאם', 'I became a father at thirty.', 'נהייתי אבא בגיל שלושים.'],
+      ['own', 'משלי, להחזיק', 'און', 'I have my own business.', 'יש לי עסק משלי.'],
+      ['hard work', 'עבודה קשה', 'הרד וורק', 'It was a lot of hard work.', 'זו הייתה הרבה עבודה קשה.'],
+      ['thankful', 'אסיר תודה', 'ת\'נקפול', 'I\'m thankful for my family.', 'אני אסיר תודה על המשפחה שלי.']
+    ],
     dialog: {
       title: 'ספר לי על עצמך', partner: 'Sarah',
       lines: [
@@ -1456,6 +2144,21 @@ window.COURSE = [
         ['me', 'I practiced every day. Six months ago I didn\'t speak English.', 'תרגלתי כל יום. לפני חצי שנה לא דיברתי אנגלית.'],
         ['them', 'Wow! What\'s next?', 'וואו! מה הלאה?'],
         ['me', 'I\'m going to keep practicing. Let\'s keep talking!', 'אני הולך להמשיך לתרגל. בוא נמשיך לדבר!']
+      ]
+    },
+    story: {
+      title: 'הסיפור של דן',
+      lines: [
+        ['My name is Dan, and this is my story.', 'קוראים לי דן, וזה הסיפור שלי.'],
+        ['I grew up in a small town.', 'גדלתי בעיירה קטנה.'],
+        ['My father was an electrician too.', 'אבא שלי היה חשמלאי גם.'],
+        ['When I was a boy, I helped him at work.', 'כשהייתי ילד, עזרתי לו בעבודה.'],
+        ['After the army, I studied electricity.', 'אחרי הצבא, למדתי חשמל.'],
+        ['Ten years ago, I opened my own business.', 'לפני עשר שנים, פתחתי עסק משלי.'],
+        ['It was hard work, but I never gave up.', 'זו הייתה עבודה קשה, אבל אף פעם לא ויתרתי.'],
+        ['Today I have a family, a home and a good business.', 'היום יש לי משפחה, בית ועסק טוב.'],
+        ['And now, I can tell my story in English!', 'ועכשיו, אני יכול לספר את הסיפור שלי באנגלית!'],
+        ['I\'m proud of myself.', 'אני גאה בעצמי.']
       ]
     }
   }

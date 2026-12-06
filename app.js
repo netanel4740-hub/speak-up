@@ -19,16 +19,26 @@
         return id;
       });
       LESSONS.push({ id: `u${un}-l${li + 1}`, unit: un, k: li + 1, kind: 'learn', cards: ids });
+      // היום השלישי בשבוע: 10 מילים חשובות, כל אחת עם משפט לדוגמה
+      if (li === 1 && u.words) {
+        const wids = u.words.map((w, wi) => {
+          const id = `${un}-v-${wi + 1}`;
+          CARDS[id] = { id, en: w[0], he: w[1], say: w[2], ex: w[3], exHe: w[4], unit: un, lesson: 'v', word: true };
+          return id;
+        });
+        LESSONS.push({ id: `u${un}-v`, unit: un, k: 0, kind: 'words', cards: wids });
+      }
     });
     LESSONS.push({ id: `u${un}-d`, unit: un, k: 5, kind: 'dialog' });
     LESSONS.push({ id: `u${un}-w`, unit: un, k: 6, kind: 'week' });
   });
-  const PER_UNIT = 6;
+  const PER_UNIT = 7;
   const unitCards = un => Object.values(CARDS).filter(c => c.unit === un).map(c => c.id);
   const lessonTitle = L => L.kind === 'dialog' ? `שיחה: ${COURSE[L.unit - 1].dialog.title}`
-    : L.kind === 'week' ? 'חזרה שבועית' : `שיעור ${L.k}`;
+    : L.kind === 'week' ? 'חזרה שבועית' : L.kind === 'words' ? 'מילים חשובות' : `שיעור ${L.k}`;
   const lessonSub = L => L.kind === 'dialog' ? 'משחק תפקידים בקול'
     : L.kind === 'week' ? '12 ביטויים מכל השבוע, הכל בקול'
+      : L.kind === 'words' ? L.cards.slice(0, 4).map(id => CARDS[id].en).join(' · ')
       : L.cards.slice(0, 2).map(id => CARDS[id].he.replace(/[.!?]$/, '')).join(' · ');
   // חלוקה לחודשים, לפי השבוע שבו כל חודש מתחיל
   const MONTHS = { 1: 'חודש 1 · היסודות', 5: 'חודש 2 · הבית, האוכל והקניות', 9: 'חודש 3 · יוצאים החוצה', 13: 'חודש 4 · חברים, טלפון וטיולים', 17: 'חודש 5 · לדבר על הכל', 22: 'חודש 6 · מדברים שוטף' };
@@ -85,7 +95,7 @@
   function streak() {
     let n = 0;
     let d = today();
-    if (!S.days[d]) d = addDays(d, -1);
+    if (!S.days[d] || !S.days[d].sessions) d = addDays(d, -1);
     while (S.days[d] && S.days[d].sessions) { n++; d = addDays(d, -1); }
     return n;
   }
@@ -131,15 +141,26 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     repeat: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
-    play: '<path d="M7 4.5v15l12-7.5z"/>'
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    pause: '<path d="M8 5v14M16 5v14"/>',
+    car: '<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2.5M19 16v2.5M4 11h16"/><circle cx="8" cy="13.5" r=".6"/><circle cx="16" cy="13.5" r=".6"/>',
+    next: '<path d="M6 5l9 7-9 7zM18 5v14"/>',
+    prev: '<path d="M18 5l-9 7 9 7zM6 5v14"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'
   };
   const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
   // ---------- קול: הקראה ----------
   const TTS = 'speechSynthesis' in window;
   let voices = [];
-  function loadVoices() { if (TTS) voices = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)); }
-  if (TTS) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (route().name === 'settings') render(); }; }
+  let heVoice = null;
+  function loadVoices() {
+    if (!TTS) return;
+    const all = speechSynthesis.getVoices();
+    voices = all.filter(v => /^en[-_]/i.test(v.lang));
+    heVoice = all.find(v => /^(he|iw)([-_]|$)/i.test(v.lang)) || null;
+  }
+  if (TTS) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (['settings', 'drive'].includes(route().name) && !DR.on) render(); }; }
   const PREFER = [/Google US English/i, /Aria.*Natural|Jenny.*Natural|Ava.*Natural|Andrew.*Natural/i, /Samantha/i, /Microsoft (Aria|Jenny|Zira)/i, /en[-_]US/i];
   function mainVoice() {
     if (S.settings.voice) { const v = voices.find(x => x.name === S.settings.voice); if (v) return v; }
@@ -366,10 +387,10 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (!player) render(); });
 
   function nav(active) {
-    const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
+    const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
     return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
@@ -382,7 +403,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { home: viewHome, path: viewPath, unit: viewUnit, words: viewWords, settings: viewSettings };
+    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, words: viewWords, settings: viewSettings };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -404,7 +425,13 @@
     const unit = L ? COURSE[L.unit - 1] : null;
 
     let hero;
-    if (!L) {
+    if (!S.placed && !Object.keys(S.done).length) {
+      hero = `<section class="hero"><span class="eyebrow">לפני שמתחילים</span>
+        <h2>מבחן רמה קצר</h2>
+        <p>5 דקות, בלי לחץ. שומעים וקוראים משפטים, ולפי מה שאתה כבר יודע האפליקציה קובעת מאיפה להתחיל.</p>
+        <button class="btn" data-placement>${icon('play')} מתחילים את המבחן</button>
+        <button class="link-btn hero-skip" data-zero>אני מתחיל מאפס, דלג על המבחן</button></section>`;
+    } else if (!L) {
       hero = `<section class="hero"><span class="eyebrow">סיימת את כל ${COURSE.length} השבועות</span>
         <h2>עכשיו מדברים חופשי</h2>
         <p>המשך עם חזרה יומית, ותרגל שיחה אמיתית עם המורה הפרטי למטה.</p>
@@ -417,7 +444,7 @@
     } else {
       hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>${esc(lessonTitle(L))}</h2>
-        <p>${L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
+        <p>${L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : L.kind === 'words' ? '10 מילים חשובות של יום-יום, כל אחת עם משפט קצר.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} מתחילים</button></section>`;
     }
 
@@ -462,6 +489,10 @@
         <p>עמודה צהובה = עמדת ביעד של ${goal} דקות.</p>
         <div class="week">${week.join('')}</div>
       </section>
+      <a class="item drive-link" href="#/drive">
+        <span class="badge now">${icon('headphones')}</span>
+        <span class="item__main"><b>האזנה בנסיעה</b><small>פודקאסט, ביטויים ושיחות ברמה שלך. לוחצים פעם אחת, וזה מתנגן לבד.</small></span>
+        ${icon('back')}</a>
       <section class="card">
         <h3>שיחה עם מורה פרטי</h3>
         <p>הכי טוב לתרגל שיחה אמיתית. לחץ, ואני מכין לך הנחיה מוכנה. פותחים את אפליקציית Claude, מדביקים, ולוחצים על כפתור הקול כדי לדבר.</p>
@@ -501,10 +532,10 @@ Start now with a simple question about the topic.`;
     }).join('');
     const all = LESSONS.filter(L => S.done[L.id]).length;
     return `
-      <header class="top"><div><small>${COURSE.length} שבועות · 6 ימים בשבוע · רבע שעה ביום</small><h1>המסלול שלך</h1></div></header>
+      <header class="top"><div><small>${COURSE.length} שבועות · כל יום · רבע שעה ביום</small><h1>המסלול שלך</h1></div></header>
       <section class="card">
         <h3>${all} מתוך ${LESSONS.length} שיעורים</h3>
-        <p>שיעור אחד ביום, שישה ימים בשבוע: 4 שיעורים של ביטויים חדשים, שיחה אחת, וחזרה שבועית. היום השביעי למנוחה, או לשיחה עם המורה הפרטי.</p>
+        <p>שיעור אחד ביום, 7 ימים בשבוע: 4 שיעורים של ביטויים, שיעור של 10 מילים חשובות, שיחה, וחזרה שבועית. מעבר לזה, מתי שבא לך: האזנה בנסיעה.</p>
         <div class="bar" style="margin-top:14px"><i style="width:${all / LESSONS.length * 100}%"></i></div>
       </section>
       <section class="tip">
@@ -517,7 +548,7 @@ Start now with a simple question about the topic.`;
       ${cards}
       <section class="tip">
         <h3>אחרי חצי שנה</h3>
-        <p>יש לך ${Object.keys(CARDS).length} ביטויים של יום-יום. ממשיכים עם חזרה יומית קצרה, שיחה עם המורה הפרטי, וסדרות עם כתוביות באנגלית. משם עוברים לשלב הבא.</p>
+        <p>יש לך ${Object.keys(CARDS).length} ביטויים ומילים של יום-יום, כמעט כל מה שצריך כדי לדבר באנגלית ביום-יום. ממשיכים עם חזרה יומית קצרה, שיחה עם המורה הפרטי, וסדרות עם כתוביות באנגלית. משם עוברים לשלב הבא.</p>
       </section>`;
   }
 
@@ -532,11 +563,13 @@ Start now with a simple question about the topic.`;
       const open = isOpen(L);
       const now = cur && cur.id === L.id;
       return `<button class="item ${open ? '' : 'locked'}" ${open ? `data-lesson="${L.id}"` : 'disabled'}>
-        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.kind === 'week' ? icon('repeat') : L.k) : icon('lock')}</span>
+        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.kind === 'week' ? icon('repeat') : L.kind === 'words' ? icon('book') : L.k) : icon('lock')}</span>
         <span class="item__main"><b>${esc(lessonTitle(L))}</b><small>${esc(lessonSub(L))}</small></span>
         ${open ? icon(done ? 'repeat' : 'play') : ''}</button>`;
     }).join('');
     const unlocked = isOpen(ls[0]);
+    const wordRows = unlocked ? unitCards(un).filter(id => CARDS[id].word).map(id => { const c = CARDS[id];
+      return `<div class="item"><span class="dot ${cardState(id)}"></span><span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)} · <bdi class="en">${esc(c.ex)}</bdi></small></span><button class="icon-btn" data-say="${esc(c.en + '. ' + c.ex)}" aria-label="השמע">${icon('speaker')}</button></div>`; }).join('') : '';
     const phrases = unlocked ? u.lessons.flat().map((p, i) => {
       const id = `${un}-${Math.floor(i / 6) + 1}-${i % 6 + 1}`;
       return `<div class="item"><span class="dot ${cardState(id)}"></span><span class="item__main"><span class="en">${esc(p[0])}</span><small>${esc(p[1])}</small></span><button class="icon-btn" data-say="${esc(p[0])}" aria-label="השמע">${icon('speaker')}</button></div>`;
@@ -546,7 +579,152 @@ Start now with a simple question about the topic.`;
       <section class="card"><h3>המטרה השבוע</h3><p>${esc(u.goal)}</p></section>
       <section class="tip"><h3>${mix(u.tip.title)}</h3><p>${mix(u.tip.body)}</p></section>
       <div class="list" style="margin-bottom:22px">${rows}</div>
-      ${unlocked ? `<h3 style="margin:0 0 10px">כל הביטויים של השבוע</h3><div class="list">${phrases}</div>` : `<div class="empty"><b>היחידה עוד נעולה</b>מסיימים את השיעורים הקודמים, והיא נפתחת לבד.</div>`}`;
+      ${unlocked ? `<h3 style="margin:0 0 10px">כל הביטויים של השבוע</h3><div class="list" style="margin-bottom:22px">${phrases}</div><h3 style="margin:0 0 10px">המילים של השבוע</h3><div class="list">${wordRows}</div>` : `<div class="empty"><b>היחידה עוד נעולה</b>מסיימים את השיעורים הקודמים, והיא נפתחת לבד.</div>`}`;
+  }
+
+  // ---------- מסך: האזנה בנסיעה ----------
+  // נגן שמדבר לבד, ברמה של השבוע שאתה נמצא בו. בלי לגעת במסך.
+  const DR = { prog: 'story', on: false, tok: 0, q: [], i: 0, he: true, slow: false, lock: null, t0: 0 };
+  const PROGS = {
+    story: ['פודקאסט', 'סיפורים קצרים ברמה שלך, משפט אחרי משפט, עם תרגום'],
+    phrases: ['ביטויים', 'שומעים בעברית, מנסים להגיד באנגלית, ושומעים את התשובה'],
+    dialog: ['שיחות', 'השיחות מהשיעורים, בשני קולות'],
+    mix: ['הכל ברצף', 'פודקאסט, ביטויים ושיחות לסירוגין, בלי סוף']
+  };
+  const curUnit = () => { const L = nextLesson(); return L ? L.unit : COURSE.length; };
+  const unitsDesc = () => { const c = curUnit(); return [c, ...shuffle(Array.from({ length: c - 1 }, (_, i) => i + 1))]; };
+  function qStory(un) {
+    const st = COURSE[un - 1].story;
+    return [{ k: 'title', he: `פודקאסט: ${st.title}`, en: st.title, sub: `שבוע ${un}` }, ...st.lines.map(l => ({ k: 'line', en: l[0], he: l[1] }))];
+  }
+  function qDialog(un) {
+    const d = COURSE[un - 1].dialog;
+    return [{ k: 'title', he: `שיחה: ${d.title}`, en: d.title, sub: `שבוע ${un}` }, ...d.lines.map(l => ({ k: 'dline', en: l[1], he: l[2], partner: l[0] === 'them', who: l[0] === 'them' ? d.partner : S.settings.name }))];
+  }
+  function qPhrases(n) {
+    const c = curUnit();
+    const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && CARDS[id].unit <= c);
+    const due = learned.filter(id => S.cards[id].due <= today());
+    const fresh = unitCards(c);
+    const ids = [...new Set([...shuffle(due), ...shuffle(learned), ...shuffle(fresh)])].slice(0, n);
+    return [{ k: 'title', he: 'ביטויים. נסה להגיד כל ביטוי באנגלית לפני שאתה שומע אותו.', en: 'Phrases', sub: `${ids.length} ביטויים` }, ...shuffle(ids).map(id => ({ k: 'card', en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he }))];
+  }
+  function buildQueue(prog) {
+    const us = unitsDesc();
+    if (prog === 'story') return us.flatMap(qStory);
+    if (prog === 'dialog') return us.flatMap(qDialog);
+    if (prog === 'phrases') return qPhrases(20);
+    return us.slice(0, 4).flatMap(u => [...qStory(u), ...qPhrases(6), ...qDialog(u)]);
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function utter(text, o = {}) {
+    if (!TTS) return wait(1500);
+    return new Promise(res => {
+      const u = new SpeechSynthesisUtterance(text);
+      if (o.he) { if (heVoice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = 1.05; }
+      else { const v = o.partner ? partnerVoice() : mainVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : 0.92; }
+      let done = false;
+      const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+      const t = setTimeout(fin, 2500 + text.length * 120); // גיבוי, למקרה שהדפדפן לא מודיע שסיים
+      u.onend = u.onerror = fin;
+      speechSynthesis.speak(u);
+    });
+  }
+  const heOn = () => DR.he && heVoice;
+  async function playItem(it, tok) {
+    const ok = () => DR.on && tok === DR.tok;
+    if (it.k === 'title') { await wait(400); if (!ok()) return; if (heOn()) await utter(it.he, { he: true }); else await utter(it.en); await wait(900); return; }
+    if (it.k === 'card') {
+      if (heOn()) { await utter(it.he, { he: true }); if (!ok()) return; await wait(3000); if (!ok()) return; }
+      await utter(it.en); if (!ok()) return; await wait(2600); if (!ok()) return;
+      await utter(it.en, { slow: true }); if (!ok()) return; await wait(1200); return;
+    }
+    await utter(it.en, { partner: it.partner }); if (!ok()) return; await wait(700); if (!ok()) return;
+    if (heOn()) { await utter(it.he, { he: true }); if (!ok()) return; await wait(600); if (!ok()) return; }
+    if (it.k === 'line' && heOn()) { await utter(it.en); if (!ok()) return; }
+    await wait(heOn() ? 900 : 1400);
+  }
+  function drawNow() {
+    const box = app.querySelector('[data-now]');
+    if (!box) return;
+    const it = DR.q[DR.i];
+    box.innerHTML = it ? (it.k === 'title'
+      ? `<small>${esc(it.sub || '')}</small><b class="now-title">${esc(it.he)}</b>`
+      : `${it.who ? `<small>${esc(it.who)}</small>` : it.k === 'card' ? '<small>תגיד בקול</small>' : ''}<span class="en">${esc(it.en)}</span><span class="now-he">${esc(it.he)}</span>`)
+      : '<small>לוחצים על הכפתור הגדול, וזה מתנגן לבד</small>';
+    const pb = app.querySelector('[data-play]');
+    if (pb) { pb.innerHTML = icon(DR.on ? 'pause' : 'play'); pb.setAttribute('aria-label', DR.on ? 'השהיה' : 'נגן'); }
+    const lm = app.querySelector('[data-listen-min]');
+    if (lm) lm.textContent = listenMin();
+  }
+  const listenMin = () => Math.round(((S.days[today()] || {}).listen || 0) / 60);
+  function logListen() {
+    if (!DR.t0) return;
+    const sec = (Date.now() - DR.t0) / 1000; DR.t0 = Date.now();
+    const d = S.days[today()] || (S.days[today()] = { sec: 0, xp: 0, sessions: 0 });
+    d.listen = (d.listen || 0) + sec; save();
+  }
+  async function driveLoop(tok) {
+    while (DR.on && tok === DR.tok) {
+      if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; }
+      drawNow();
+      await playItem(DR.q[DR.i], tok);
+      if (!DR.on || tok !== DR.tok) return;
+      DR.i++;
+      logListen();
+    }
+  }
+  async function keepAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !DR.lock) { DR.lock = await navigator.wakeLock.request('screen'); DR.lock.addEventListener('release', () => { DR.lock = null; }); }
+      if (!on && DR.lock) { await DR.lock.release(); DR.lock = null; }
+    } catch { /* המכשיר לא תומך, זה בסדר */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && DR.on) keepAwake(true); });
+  function driveStart() {
+    if (!TTS) { toast('הדפדפן הזה לא יודע להקריא. נסה ב-Chrome או ב-Safari.'); return; }
+    DR.on = true; DR.tok++; DR.t0 = Date.now();
+    speechSynthesis.cancel();
+    keepAwake(true);
+    driveLoop(DR.tok);
+    drawNow();
+  }
+  function driveStop() {
+    if (!DR.on) return;
+    logListen();
+    DR.on = false; DR.tok++; DR.t0 = 0;
+    if (TTS) speechSynthesis.cancel();
+    keepAwake(false);
+    drawNow();
+  }
+  function driveSkip(d) {
+    DR.i = Math.max(0, Math.min(DR.q.length, DR.i + d));
+    if (DR.on) { logListen(); DR.tok++; speechSynthesis.cancel(); driveLoop(DR.tok); } else drawNow();
+  }
+  function viewDrive() {
+    const c = curUnit();
+    return `
+      <header class="top"><div><small>מותאם לרמה שלך · שבוע ${c}: ${esc(COURSE[c - 1].title)}</small><h1>האזנה בנסיעה</h1></div></header>
+      <div class="progs" role="radiogroup" aria-label="מה לשמוע">${Object.entries(PROGS).map(([k, [t, d]]) => `<button class="prog ${DR.prog === k ? 'on' : ''}" data-prog="${k}" role="radio" aria-checked="${DR.prog === k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+      <section class="deck">
+        <div class="now" data-now aria-live="polite"></div>
+        <div class="deck__ctrl">
+          <button class="icon-btn" data-skip="-1" aria-label="הקודם">${icon('next')}</button>
+          <button class="play-big" data-play aria-label="נגן">${icon('play')}</button>
+          <button class="icon-btn" data-skip="1" aria-label="הבא">${icon('prev')}</button>
+        </div>
+        <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום</p>
+      </section>
+      <section class="card">
+        <label class="switch"><span><b>תרגום לעברית</b><br><small style="color:var(--muted)">${heVoice ? 'כל משפט מוקרא גם בעברית' : 'לא נמצא קול בעברית במכשיר, אז התרגום מופיע רק על המסך'}</small></span><input type="checkbox" data-dr-he ${DR.he ? 'checked' : ''} aria-label="תרגום לעברית"></label>
+        <label class="switch"><span><b>קצב איטי</b><br><small style="color:var(--muted)">טוב להתחלה, או כשיש רעש ברכב</small></span><input type="checkbox" data-dr-slow ${DR.slow ? 'checked' : ''} aria-label="קצב איטי"></label>
+      </section>
+      <section class="tip">
+        <h3>איך משתמשים בנסיעה</h3>
+        <p>מחברים את הטלפון לרכב (בלוטות' או כבל), שמים במתקן, ולוחצים על הכפתור הגדול. זה מתנגן לבד, בלי סוף, והמסך נשאר דלוק כל עוד זה מתנגן.</p>
+        <p>כשאתה שומע משפט, תגיד אותו בקול אחרי ההקראה. ככה הנסיעה הופכת לתרגול דיבור.</p>
+        <p><b>בזמן נהיגה לא נוגעים בטלפון.</b> בוחרים מה לשמוע לפני שיוצאים לדרך.</p>
+      </section>`;
   }
 
   // ---------- מסך: מילים ----------
@@ -582,7 +760,7 @@ Start now with a simple question about the topic.`;
     const count = f => { const keep = wordsFilter; wordsFilter = f; const n = Object.values(CARDS).filter(c => { const st = cardState(c.id); return f === 'all' || (f === 'seen' ? st !== 'new' : st === f); }).length; wordsFilter = keep; return n; };
     const chips = [['seen', 'שלמדתי'], ['learning', 'בלמידה'], ['known', 'יודע'], ['hard', 'קשים'], ['all', 'כל הקורס']];
     return `
-      <header class="top"><div><small>${Object.keys(CARDS).length} ביטויים בקורס</small><h1>המילים שלי</h1></div>
+      <header class="top"><div><small>${Object.keys(CARDS).length} ביטויים ומילים בקורס</small><h1>המילים שלי</h1></div>
         <button class="back" data-export aria-label="ייצוא לאקסל" title="ייצוא לאקסל">${icon('download')}</button></header>
       <label class="search"><span class="sr">חיפוש</span>${icon('search')}<input type="search" placeholder="חיפוש בעברית או באנגלית" value="${esc(wordsQuery)}" data-q></label>
       <div class="chips" role="tablist">${chips.map(([f, l]) => `<button class="chip ${wordsFilter === f ? 'on' : ''}" data-filter="${f}" role="tab" aria-selected="${wordsFilter === f}">${l}<small>${count(f)}</small></button>`).join('')}</div>
@@ -615,6 +793,11 @@ Start now with a simple question about the topic.`;
       <section class="card">
         <h3>מראה</h3>
         <div class="themes" style="margin-top:12px">${Object.entries(THEMES).map(([k, [l, a, b, c]]) => `<button class="theme-opt ${st.theme === k ? 'on' : ''}" data-theme-opt="${k}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${l}</button>`).join('')}</div>
+      </section>
+      <section class="card">
+        <h3>מבחן רמה</h3>
+        <p>${S.placed && S.placed.level ? `במבחן האחרון יצאת: ${esc(LEVELS[S.placed.level])}. ` : ''}אפשר לעשות את המבחן שוב בכל זמן. אם תצליח יותר, תדלג קדימה. ההתקדמות שלך לא נמחקת.</p>
+        <div class="row" style="margin-top:14px"><button class="btn ghost small" data-placement>${icon('star')} מבחן רמה</button></div>
       </section>
       <section class="card">
         <h3>ייצוא וגיבוי</h3>
@@ -662,12 +845,27 @@ Start now with a simple question about the topic.`;
     app.querySelectorAll('[data-go="review"]').forEach(b => b.addEventListener('click', startReview));
     app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say); }));
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
+    app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
+    app.querySelectorAll('[data-zero]').forEach(b => b.addEventListener('click', () => { S.placed = { date: today(), level: 0, unit: 1 }; save(); render(); }));
     const cp = app.querySelector('[data-copy-prompt]');
     if (cp) cp.addEventListener('click', async () => {
       const text = teacherPrompt();
       try { await navigator.clipboard.writeText(text); toast('ההנחיה הועתקה. פתח את Claude, הדבק, ולחץ על כפתור הקול.'); }
       catch { prompt('העתק את ההנחיה:', text); }
     });
+
+    if (view === 'drive') {
+      drawNow();
+      app.querySelector('[data-play]').addEventListener('click', () => (DR.on ? driveStop() : driveStart()));
+      app.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => driveSkip(+b.dataset.skip)));
+      app.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => {
+        const was = DR.on; driveStop(); DR.prog = b.dataset.prog; DR.q = []; DR.i = 0;
+        app.querySelectorAll('[data-prog]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        if (was) driveStart(); else drawNow();
+      }));
+      app.querySelector('[data-dr-he]').addEventListener('change', e => { DR.he = e.target.checked; });
+      app.querySelector('[data-dr-slow]').addEventListener('change', e => { DR.slow = e.target.checked; });
+    }
 
     if (view === 'words') {
       const q = app.querySelector('[data-q]');
@@ -720,6 +918,7 @@ Start now with a simple question about the topic.`;
   let player = null;
 
   function openPlayer(cfg) {
+    driveStop();
     player = { ...cfg, i: 0, correct: 0, answered: 0, start: Date.now(), wrongIds: new Set() };
     const el = document.createElement('div');
     el.className = 'player';
@@ -760,14 +959,17 @@ Start now with a simple question about the topic.`;
     if (L.kind === 'dialog') return startDialog(L);
     if (L.kind === 'week') return startWeek(L);
     const u = COURSE[L.unit - 1];
+    const isWords = L.kind === 'words';
     const warm = warmup(6, L.cards);
     // ערבוב: שני ביטויים ישנים (שלא בחימום) נכנסים לתרגול, כדי שהכל יתחבר
     const older = shuffle(Object.keys(S.cards).filter(x => CARDS[x] && S.cards[x].box > 0 && !L.cards.includes(x) && !warm.some(w => w.id === x))).slice(0, 2);
-    const kinds = ['listen', 'build', 'speak'];
+    const kinds = isWords ? ['listen', 'pick', 'speak'] : ['listen', 'build', 'speak'];
     const quiz = shuffle([...L.cards, ...older]).map((cid, i) => ({ t: 'quiz', id: cid, kind: kinds[i % 3] }));
     const steps = [
       ...(warm.length ? [warmIntro(warm.length), ...warm] : []),
-      { t: 'intro', html: L.k === 1
+      { t: 'intro', html: isWords
+        ? `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">10 מילים חשובות של יום-יום</h2><div class="card"><p>כל מילה מגיעה עם משפט קצר. שומעים את המילה ואת המשפט, ואומרים את המשפט בקול.</p></div>`
+        : L.k === 1
         ? `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">${esc(u.goal)}</h2><section class="tip"><h3>${mix(u.tip.title)}</h3><p>${mix(u.tip.body)}</p></section>`
         : `<p class="ask">שבוע ${L.unit}: ${esc(u.title)}</p><h2 class="he-big">שיעור ${L.k}: 6 ביטויים חדשים</h2><div class="card"><p>שומעים כל ביטוי, ואומרים אותו בקול. אל תדלג על הדיבור: הפה צריך להתרגל בדיוק כמו הראש.</p></div>` },
       ...L.cards.map(cid => ({ t: 'learn', id: cid })),
@@ -789,6 +991,97 @@ Start now with a simple question about the topic.`;
       { t: 'done' }
     ];
     openPlayer({ title: lessonTitle(L), steps, lesson: L, pool: unitCards(L.unit) });
+  }
+
+  // ---------- מבחן רמה ----------
+  // 6 שלבים, אחד לכל חודש בקורס. בכל שלב 5 שאלות. מי שעונה נכון על 4 עובר לשלב הבא.
+  const LEVELS = ['מתחיל מאפס', 'מתחיל', 'מתחיל מתקדם', 'בסיסי', 'בינוני', 'בינוני-טוב', 'טוב'];
+  const MONTH_STARTS = Object.keys(MONTHS).map(Number);
+  const monthUnits = m => { const a = MONTH_STARTS[m], b = MONTH_STARTS[m + 1] || COURSE.length + 1; return Array.from({ length: b - a }, (_, i) => a + i); };
+  function testStage(m) {
+    const units = monthUnits(m);
+    const ids = Object.keys(CARDS).filter(id => units.includes(CARDS[id].unit));
+    const phrases = shuffle(ids.filter(id => !CARDS[id].word && CARDS[id].en.split(' ').length >= 3)).slice(0, 3);
+    const words = shuffle(ids.filter(id => CARDS[id].word && !CARDS[id].en.includes(' '))).slice(0, 2);
+    return shuffle([...phrases, ...words]).map((id, i) => ({ id, kind: i % 2 ? 'read' : 'hear', ids }));
+  }
+  function startPlacement() {
+    openPlayer({ title: 'מבחן רמה', test: { m: 0, q: 0, ok: 0, qs: testStage(0) }, steps: [
+      { t: 'intro', html: `<p class="ask">מבחן רמה · כ-5 דקות</p><h2 class="he-big">בוא נראה מה אתה כבר יודע</h2>
+        <div class="card"><p>יש עד 6 שלבים, מהקל לקשה. בכל שאלה שומעים משפט ובוחרים מה הוא אומר, או קוראים בעברית ובוחרים באנגלית.</p>
+        <p style="margin-top:8px"><b>לא יודע? לחץ "לא יודע".</b> לא מנחשים. ככה המבחן מדויק, ואתה מתחיל בדיוק במקום הנכון.</p></div>` },
+      { t: 'ptest' }, { t: 'ptest' }
+    ] });
+  }
+  function stepTest() {
+    const p = player;
+    const T = p.test;
+    if (T.result != null) return testResult();
+    const q = T.qs[T.q];
+    const c = CARDS[q.id];
+    const others = shuffle(q.ids.filter(x => x !== q.id && !CARDS[x].word === !c.word && CARDS[x].he !== c.he)).slice(0, 3);
+    const opts = shuffle([q.id, ...others]);
+    const hear = q.kind === 'hear';
+    const done = T.m * 5 + T.q;
+    p.el.innerHTML = `
+      <div class="player__top"><button class="x" data-close aria-label="סגירה">${icon('x')}</button><div class="bar" role="progressbar" aria-valuenow="${Math.round(done / 30 * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(done / 30 * 100)}%"></i></div></div>
+      <div class="player__body">
+        <p class="ask">שלב ${T.m + 1} מתוך 6 · ${hear ? 'מה שמעת?' : 'איך אומרים באנגלית?'}</p>
+        ${hear ? `<div class="speak-row" style="margin:18px 0 26px"><button class="icon-btn big" data-say="${esc(c.en)}" aria-label="השמע שוב">${icon('speaker')}</button><button class="icon-btn" data-say="${esc(c.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button></div>`
+          : `<h2 class="he-big">${esc(c.he)}</h2>`}
+        <div class="options" ${hear ? '' : 'dir="ltr"'}>${opts.map(id => `<button class="opt ${hear ? '' : 'en'}" data-opt="${id}">${esc(hear ? CARDS[id].he : CARDS[id].en)}</button>`).join('')}</div>
+      </div>
+      <div class="player__foot"><button class="btn ghost block" data-opt="none">לא יודע</button></div>`;
+    p.el.querySelector('[data-close]').addEventListener('click', () => { if (confirm('לצאת מהמבחן? אפשר לעשות אותו שוב מההגדרות.')) closePlayer(); });
+    p.el.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => speak(b.dataset.say, { slow: b.hasAttribute('data-slow') })));
+    if (hear) speak(c.en);
+    p.el.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => {
+      p.el.querySelectorAll('[data-opt]').forEach(x => { x.disabled = true; });
+      b.classList.add('chosen');
+      if (b.dataset.opt === q.id) T.ok++;
+      setTimeout(() => {
+        T.q++;
+        if (T.q < T.qs.length) return stepTest();
+        const pass = T.ok >= 4;
+        if (pass && T.m < 5) { T.m++; T.q = 0; T.ok = 0; T.qs = testStage(T.m); return stepTest(); }
+        T.result = pass ? 6 : T.m;
+        stepTest();
+      }, 250);
+    }));
+  }
+  function testResult() {
+    const p = player;
+    const level = p.test.result;
+    const unit = level === 0 ? 1 : MONTH_STARTS[Math.min(level, 5)];
+    const nl = nextLesson();
+    const cur = nl ? nl.unit : COURSE.length;
+    const forward = unit > cur;
+    const msg = level === 0
+      ? 'מתחילים מההתחלה, משבוע 1. זה בדיוק המקום הנכון, וכל שבוע תרגיש את ההבדל.'
+      : !forward ? `אתה כבר בשבוע ${cur}, אז ממשיכים משם.`
+        : `מתחילים משבוע ${unit}: ${esc(COURSE[unit - 1].title)}. השבועות שלפני נפתחו לך, והביטויים שלהם יחזרו בחימום של כל שיעור, כדי לוודא שאתה באמת יודע אותם.`;
+    p.el.innerHTML = `
+      <div class="player__top"><span></span></div>
+      <div class="player__body">
+        <div class="done-hero"><div class="seal">${icon('star')}</div><p class="ask">הרמה שלך</p><h2>${esc(LEVELS[level])}</h2><p>${msg}</p></div>
+        ${level >= 6 ? '<div class="tip"><h3>רמה יפה!</h3><p>עברת את כל השלבים. תתחיל מהחודש האחרון, ותתרגל הרבה שיחה עם המורה הפרטי ובהאזנה בנסיעה.</p></div>' : ''}
+      </div>
+      <div class="player__foot"><button class="btn block" data-finish>${forward || level === 0 ? 'מתחילים' : 'סגירה'}</button></div>`;
+    beep(true);
+    p.el.querySelector('[data-finish]').addEventListener('click', () => { applyPlacement(level, unit); closePlayer(); });
+  }
+  function applyPlacement(level, unit) {
+    const nl = nextLesson();
+    const cur = nl ? nl.unit : COURSE.length;
+    S.placed = { date: today(), level, unit };
+    if (unit > cur) {
+      LESSONS.filter(L => L.unit < unit).forEach(L => { if (!S.done[L.id]) S.done[L.id] = 'placed'; });
+      // הביטויים של השבועות שדילגת עליהם נכנסים לחזרות, מפוזרים על פני הימים הבאים
+      const ids = shuffle(Object.keys(CARDS).filter(id => CARDS[id].unit < unit && !(S.cards[id] && S.cards[id].box)));
+      const per = Math.max(6, Math.ceil(ids.length / 60));
+      ids.forEach((id, k) => { S.cards[id] = { box: 2, right: 1, wrong: 0, due: addDays(today(), 1 + Math.floor(k / per)), last: today() }; });
+    }
+    save();
   }
 
   function startReview() {
@@ -843,7 +1136,8 @@ Start now with a simple question about the topic.`;
     p.el.querySelector('.player__body')?.scrollTo?.(0, 0);
     if (s.t === 'intro') { frame(s.html, nextBtn('יאללה')); wireNext(); return; }
     if (s.t === 'learn') return stepLearn(s);
-    if (s.t === 'quiz') return ({ listen: stepListen, build: stepBuild, speak: stepSpeak })[s.kind](s);
+    if (s.t === 'quiz') return ({ listen: stepListen, build: CARDS[s.id].word ? stepPick : stepBuild, pick: stepPick, speak: stepSpeak })[s.kind](s);
+    if (s.t === 'ptest') return stepTest();
     if (s.t === 'line') return stepLine(s);
     if (s.t === 'done') return stepDone();
   }
@@ -879,26 +1173,29 @@ Start now with a simple question about the topic.`;
   function stepLearn(s) {
     const c = CARDS[s.id];
     const n = player.lesson.cards.indexOf(s.id) + 1;
+    const target = c.word ? c.ex : c.en;
     frame(`
-      <p class="ask">ביטוי חדש ${n} מתוך 6</p>
+      <p class="ask">${c.word ? 'מילה חדשה' : 'ביטוי חדש'} ${n} מתוך ${player.lesson.cards.length}</p>
       <div class="phrase">
         <span class="en">${esc(c.en)}</span>
         ${S.settings.say ? `<div class="say">${esc(c.say)}</div>` : ''}
         <div class="he">${esc(c.he)}</div>
+        ${c.word ? `<div class="example"><button class="en" data-say="${esc(c.ex)}">${esc(c.ex)}</button><small>${esc(c.exHe)}</small></div>` : ''}
       </div>
       <div class="speak-row">
         <button class="icon-btn big" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button>
         <button class="icon-btn" data-say="${esc(c.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button>
       </div>
-      ${SR ? `<p class="ask center" style="margin-top:14px">עכשיו אתה:</p>${micBlock()}<div data-result></div>` : '<p class="card center">תגיד את המשפט בקול, פעמיים. זה הכי חשוב.</p>'}
+      ${SR ? `<p class="ask center" style="margin-top:14px">${c.word ? 'עכשיו אתה, תגיד את המשפט:' : 'עכשיו אתה:'}</p>${micBlock()}<div data-result></div>` : '<p class="card center">תגיד את המשפט בקול, פעמיים. זה הכי חשוב.</p>'}
     `, nextBtn('הבא'));
     wireNext();
-    speak(c.en);
+    const here = player.steps[player.i];
+    speak(c.en).then(() => { if (c.word && player && player.steps[player.i] === here && !rec) setTimeout(() => { if (player && player.steps[player.i] === here && !rec) speak(c.ex); }, 350); });
     const mic = $('[data-mic]');
-    if (mic) mic.addEventListener('click', () => runMic(c.en, res => {
-      $('[data-result]').innerHTML = resultHtml(c.en, res);
+    if (mic) mic.addEventListener('click', () => runMic(target, res => {
+      $('[data-result]').innerHTML = resultHtml(target, res);
       if (passed(res)) beep(true);
-      else setTimeout(() => speak(c.en, { slow: true }), 600);
+      else setTimeout(() => speak(target, { slow: true }), 600);
     }));
   }
 
@@ -928,8 +1225,9 @@ Start now with a simple question about the topic.`;
   // תרגיל: שומעים ובוחרים
   function stepListen(s) {
     const c = CARDS[s.id];
-    const pool = (player.pool || []).filter(x => x !== s.id && CARDS[x].he !== c.he);
-    const others = shuffle(pool.length >= 3 ? pool : Object.keys(CARDS).filter(x => x !== s.id && CARDS[x].unit === c.unit)).slice(0, 3);
+    const sameKind = x => !CARDS[x].word === !c.word;
+    const pool = (player.pool || []).filter(x => x !== s.id && CARDS[x].he !== c.he && sameKind(x));
+    const others = shuffle(pool.length >= 3 ? pool : Object.keys(CARDS).filter(x => x !== s.id && CARDS[x].unit === c.unit && sameKind(x))).slice(0, 3);
     const opts = shuffle([s.id, ...others]);
     frame(`
       <p class="ask">מה שמעת?</p>
@@ -945,6 +1243,27 @@ Start now with a simple question about the topic.`;
       player.el.querySelectorAll('[data-opt]').forEach(x => { x.disabled = true; if (x.dataset.opt === s.id) x.classList.add('right'); });
       if (!ok) b.classList.add('wrong');
       answer(s.id, ok);
+    }));
+  }
+
+  // תרגיל: רואים בעברית ובוחרים את המילה באנגלית
+  function stepPick(s) {
+    const c = CARDS[s.id];
+    const sameKind = x => !CARDS[x].word === !c.word;
+    const pool = (player.pool || []).filter(x => x !== s.id && sameKind(x) && CARDS[x].en !== c.en);
+    const others = shuffle(pool.length >= 3 ? pool : Object.keys(CARDS).filter(x => x !== s.id && CARDS[x].unit === c.unit && sameKind(x))).slice(0, 3);
+    const opts = shuffle([s.id, ...others]);
+    frame(`
+      <p class="ask">איך אומרים באנגלית?</p>
+      <h2 class="he-big">${esc(c.he)}</h2>
+      <div class="options" dir="ltr">${opts.map(id => `<button class="opt en" data-opt="${id}">${esc(CARDS[id].en)}</button>`).join('')}</div>
+    `, '');
+    player.el.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => {
+      const ok = b.dataset.opt === s.id;
+      player.el.querySelectorAll('[data-opt]').forEach(x => { x.disabled = true; if (x.dataset.opt === s.id) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      speak(c.word ? `${c.en}. ${c.ex}` : c.en);
+      answer(s.id, ok, c.word ? `<small class="en" dir="ltr">${esc(c.ex)}</small>` : '');
     }));
   }
 
