@@ -5,6 +5,7 @@
   'use strict';
   const KEY = 'speakup:v1';
   const COURSE = window.COURSE || [];
+  const GRAMMAR = window.GRAMMAR || [];
   const app = document.getElementById('app');
 
   // ---------- תוכנית הלימוד ----------
@@ -115,10 +116,60 @@
   // ---------- כלים ----------
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // טקסט עברי עם קטעים באנגלית: כל קטע אנגלי מבודד, כדי שהסדר לא יתבלגן
-  const mix = s => String(s).split(/([A-Za-z][A-Za-z'\-]*(?:[ ,]+[A-Za-z][A-Za-z'\-]*)*[?!.]?)/)
-    .map((p, i) => (i % 2 ? `<bdi class="en">${esc(p)}</bdi>` : esc(p))).join('');
+  // קטע אנגלי כולל גם סוגריים, לוכסנים ומספרים שבתוכו, כדי שלא יתפרק לחתיכות
+  const mix = s => String(s).split(/([A-Za-z][A-Za-z0-9'\-()]*(?:(?:[ ,]+|\s*\/\s*)[A-Za-z0-9(][A-Za-z0-9'\-()]*)*[?!.]?)/)
+    .map((p, i) => {
+      if (!(i % 2)) return esc(p);
+      // סוגר שנפתח בטקסט העברי נשאר מחוץ לקטע האנגלי
+      const m = (p.match(/\)/g) || []).length > (p.match(/\(/g) || []).length && p.match(/^(.*)(\)[?!.]?)$/);
+      return m ? `<bdi class="en">${esc(m[1])}</bdi>${esc(m[2])}` : `<bdi class="en">${esc(p)}</bdi>`;
+    }).join('');
   const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  // ---------- מילות קישור: למה ככה? ----------
+  function gramIn(en) {
+    const s = ' ' + String(en).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z' ]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    const out = [], skip = new Set();
+    for (const g of GRAMMAR) {
+      if (skip.has(g.w)) continue;
+      if (g.m.some(p => s.includes(' ' + p + ' '))) { out.push(g); (g.skip || []).forEach(x => skip.add(x)); }
+      if (out.length >= 3) break;
+    }
+    return out;
+  }
+  // כל דוגמה בשורה משלה: אנגלית למעלה, תרגום מתחת
+  const gramEx = ex => ex.split(/(?<=[.!?])\s+(?=[A-Za-z])/).map(part => {
+    const [en, he] = part.split(' = ');
+    return `<div class="gram__pair"><span class="en" dir="ltr">${esc(en)}</span>${he ? `<span>${esc(he)}</span>` : ''}</div>`;
+  }).join('');
+  const gramHtml = g => `<b>${mix(g.t)}</b><p>${mix(g.b)}</p><div class="gram__ex">${gramEx(g.ex)}</div>`;
+  const GRAM_HINT = '<small>לחץ על מילה כדי לראות למה היא שם ומתי משתמשים בה.</small>';
+  // open: לפתוח לבד הסבר של מילה שעוד לא ראית
+  function gramBlock(en, open = true) {
+    const gs = gramIn(en);
+    if (!gs.length) return '';
+    S.gram = S.gram || {};
+    const sel = open ? gs.findIndex(g => !S.gram[g.w]) : -1;
+    if (sel >= 0) { S.gram[gs[sel].w] = 1; save(); }
+    return `<section class="gram" data-gram>
+      <p class="gram__h">${icon('book')} למה ככה? המילים הקטנות במשפט</p>
+      <div class="gram__chips">${gs.map((g, i) => `<button class="gram__chip ${i === sel ? 'on' : ''}" data-gk="${GRAMMAR.indexOf(g)}" aria-expanded="${i === sel}">${esc(g.w)}</button>`).join('')}</div>
+      <div class="gram__body" data-gram-body aria-live="polite">${sel >= 0 ? gramHtml(gs[sel]) : GRAM_HINT}</div>
+    </section>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-gk]');
+    if (!b) return;
+    const box = b.closest('[data-gram]');
+    const g = GRAMMAR[+b.dataset.gk];
+    const was = b.classList.contains('on');
+    box.querySelectorAll('[data-gk]').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-expanded', 'false'); });
+    if (was) { box.querySelector('[data-gram-body]').innerHTML = GRAM_HINT; return; }
+    b.classList.add('on'); b.setAttribute('aria-expanded', 'true');
+    box.querySelector('[data-gram-body]').innerHTML = gramHtml(g);
+    S.gram = S.gram || {}; S.gram[g.w] = 1; save();
+  });
   let toastTimer;
   function toast(msg) {
     document.querySelector('.toast')?.remove();
@@ -755,7 +806,14 @@ Start now with a simple question about the topic.`;
       return true;
     });
   }
+  function gramItems() {
+    const q = wordsQuery.trim().toLowerCase();
+    const list = GRAMMAR.filter(g => !q || g.w.includes(q) || g.t.toLowerCase().includes(q) || g.b.includes(q));
+    if (!list.length) return '<div class="empty"><b>אין תוצאות</b>נסה מילה אחרת, למשל the, to או because.</div>';
+    return list.map(g => `<section class="card gram-item"><div class="gram-item__top"><span class="en">${esc(g.w)}</span><button class="icon-btn" data-say="${esc(g.ex.split(' = ')[0])}" aria-label="השמע דוגמה">${icon('speaker')}</button></div>${gramHtml(g)}</section>`).join('');
+  }
   function wordsItems() {
+    if (wordsFilter === 'gram') return gramItems();
     const list = wordsList();
     if (!list.length) {
       const msg = wordsQuery ? 'לא מצאתי ביטוי כזה. נסה מילה אחרת, בעברית או באנגלית.'
@@ -770,14 +828,15 @@ Start now with a simple question about the topic.`;
       <button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('');
   }
   function viewWords() {
-    const count = f => { const keep = wordsFilter; wordsFilter = f; const n = Object.values(CARDS).filter(c => { const st = cardState(c.id); return f === 'all' || (f === 'seen' ? st !== 'new' : st === f); }).length; wordsFilter = keep; return n; };
-    const chips = [['seen', 'שלמדתי'], ['learning', 'בלמידה'], ['known', 'יודע'], ['hard', 'קשים'], ['all', 'כל הקורס']];
+    const count = f => { if (f === 'gram') return GRAMMAR.length; const n = Object.values(CARDS).filter(c => { const st = cardState(c.id); return f === 'all' || (f === 'seen' ? st !== 'new' : st === f); }).length; return n; };
+    const chips = [['seen', 'שלמדתי'], ['learning', 'בלמידה'], ['known', 'יודע'], ['hard', 'קשים'], ['all', 'כל הקורס'], ['gram', 'מילות קישור']];
     return `
       <header class="top"><div><small>${Object.keys(CARDS).length} ביטויים ומילים בקורס</small><h1>המילים שלי</h1></div>
         <button class="back" data-export aria-label="ייצוא לאקסל" title="ייצוא לאקסל">${icon('download')}</button></header>
       <label class="search"><span class="sr">חיפוש</span>${icon('search')}<input type="search" placeholder="חיפוש בעברית או באנגלית" value="${esc(wordsQuery)}" data-q></label>
       <div class="chips" role="tablist">${chips.map(([f, l]) => `<button class="chip ${wordsFilter === f ? 'on' : ''}" data-filter="${f}" role="tab" aria-selected="${wordsFilter === f}">${l}<small>${count(f)}</small></button>`).join('')}</div>
-      <div class="list" data-words>${wordsItems()}</div>`;
+      ${wordsFilter === 'gram' ? '<p class="gram-intro">המילים הקטנות שמחברות משפט באנגלית, ומה שאין להן תמיד מקבילה בעברית. בכל שיעור, כשמשפט כולל אחת מהן, ההסבר מופיע ב"למה ככה?".</p>' : ''}
+      <div class="${wordsFilter === 'gram' ? 'gram-list' : 'list'}" data-words>${wordsItems()}</div>`;
   }
 
   // ---------- תזכורת יומית ----------
@@ -1264,6 +1323,7 @@ Start now with a simple question about the topic.`;
         <button class="icon-btn" data-say="${esc(c.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button>
       </div>
       ${SR ? `<p class="ask center" style="margin-top:14px">${c.word ? 'עכשיו אתה, תגיד את המשפט:' : 'עכשיו אתה:'}</p>${micBlock()}<div data-result></div>` : '<p class="card center">תגיד את המשפט בקול, פעמיים. זה הכי חשוב.</p>'}
+      ${gramBlock(target)}
     `, nextBtn('הבא'));
     wireNext();
     const here = player.steps[player.i];
@@ -1296,6 +1356,8 @@ Start now with a simple question about the topic.`;
     foot.className = 'player__foot ' + (ok ? 'ok' : 'bad');
     foot.innerHTML = `<div class="fb">${icon(ok ? 'check' : 'x')}<div><b>${ok ? praise : 'כמעט. ככה אומרים:'}</b><span class="en">${esc(c.en)}</span><small>${esc(c.he)}</small>${extraHtml}</div></div>${nextBtn(retry ? 'המשך (הביטוי יחזור בסוף)' : 'המשך')}`;
     wireNext();
+    const body = player.el.querySelector('.player__body');
+    if (body && !body.querySelector('[data-gram]')) body.insertAdjacentHTML('beforeend', gramBlock(c.word ? c.ex : c.en, !ok));
     foot.querySelector('[data-next]').focus();
     if (!ok) speak(c.en);
   }
@@ -1432,6 +1494,7 @@ Start now with a simple question about the topic.`;
         <div class="card"><p class="ask" style="margin-top:0">תורך. תגיד באנגלית:</p><h3>${esc(line[2])}</h3>
           <div data-hint>${p.hard ? '' : `<p class="en" style="color:var(--muted);text-align:left;margin-top:6px">${esc(line[1])}</p>`}</div>
         </div>
+        ${p.hard ? '' : gramBlock(line[1], false)}
         ${SR ? `${micBlock()}<div data-result></div>` : ''}
       ` : ''}
     `, isMe

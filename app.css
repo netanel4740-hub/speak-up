@@ -354,3 +354,25 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .remind__btns .btn { flex: 1 1 160px; }
 .remind__note { margin-top: 10px !important; font-size: 15px; }
 .field input[type="time"] { font-size: 22px; font-weight: 700; direction: ltr; text-align: center; }
+
+/* למה ככה? מילות קישור */
+.gram { margin-top: 18px; background: var(--surface); border-radius: var(--radius); box-shadow: inset 0 0 0 2px var(--line); padding: 14px 16px; }
+.gram__h { margin: 0 0 10px; font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.gram__h .i { width: 20px; height: 20px; }
+.gram__chips { display: flex; flex-wrap: wrap; gap: 8px; direction: ltr; justify-content: flex-end; }
+.gram__chip { min-height: 44px; padding: 0 16px; border-radius: 99px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); font: 700 17px 'Rubik', sans-serif; }
+.gram__chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.gram__body { margin-top: 10px; }
+.gram__body small { color: var(--muted); font-size: 15px; }
+.gram__body b, .gram-item b { display: block; font-size: 17px; margin-bottom: 4px; }
+.gram__body p, .gram-item p { margin: 0 0 6px; color: var(--ink); }
+.gram__ex { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 16px; }
+.gram-intro { color: var(--muted); margin: 0 0 14px; }
+.gram-list .card { margin-bottom: 12px; }
+.gram-item__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.gram-item__top .en { font: 800 24px 'Rubik', sans-serif; direction: ltr; }
+.player__foot .gram { display: none; }
+.gram__ex { display: grid; gap: 8px; }
+.gram__pair { display: grid; gap: 2px; }
+.gram__pair .en { font-weight: 700; text-align: left; }
+.gram__pair span:not(.en) { color: var(--muted); font-size: 15px; }
