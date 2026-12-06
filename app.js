@@ -32,22 +32,31 @@
     LESSONS.push({ id: `u${un}-d`, unit: un, k: 5, kind: 'dialog' });
     LESSONS.push({ id: `u${un}-w`, unit: un, k: 6, kind: 'week' });
   });
-  const PER_UNIT = 7;
-  const unitCards = un => Object.values(CARDS).filter(c => c.unit === un).map(c => c.id);
-  const lessonTitle = L => L.kind === 'dialog' ? `שיחה: ${COURSE[L.unit - 1].dialog.title}`
+    const unitCards = un => Object.values(CARDS).filter(c => c.unit === un).map(c => c.id);
+  const lessonTitle = L => L.kind === 'month' ? 'מבחן סוף חודש' : L.kind === 'dialog' ? `שיחה: ${COURSE[L.unit - 1].dialog.title}`
     : L.kind === 'week' ? 'חזרה שבועית' : L.kind === 'words' ? 'מילים חשובות' : `שיעור ${L.k}`;
-  const lessonSub = L => L.kind === 'dialog' ? 'משחק תפקידים בקול'
+  const lessonSub = L => L.kind === 'month' ? '20 שאלות על כל החודש, כולל דיבור' : L.kind === 'dialog' ? 'משחק תפקידים בקול'
     : L.kind === 'week' ? '12 ביטויים מכל השבוע, הכל בקול'
       : L.kind === 'words' ? L.cards.slice(0, 4).map(id => CARDS[id].en).join(' · ')
       : L.cards.slice(0, 2).map(id => CARDS[id].he.replace(/[.!?]$/, '')).join(' · ');
   // חלוקה לחודשים, לפי השבוע שבו כל חודש מתחיל
   const MONTHS = { 1: 'חודש 1 · היסודות', 5: 'חודש 2 · הבית, האוכל והקניות', 9: 'חודש 3 · יוצאים החוצה', 13: 'חודש 4 · חברים, טלפון וטיולים', 17: 'חודש 5 · לדבר על הכל', 22: 'חודש 6 · מדברים שוטף' };
+  const MONTH_STARTS = Object.keys(MONTHS).map(Number);
+  const monthUnits = m => { const a = MONTH_STARTS[m], b = MONTH_STARTS[m + 1] || COURSE.length + 1; return Array.from({ length: b - a }, (_, i) => a + i); };
+  // מבחן סוף חודש: אחרי החזרה השבועית של השבוע האחרון בכל חודש
+  MONTH_STARTS.forEach((_, m) => {
+    const units = monthUnits(m);
+    const last = units[units.length - 1];
+    const at = LESSONS.findIndex(L => L.id === `u${last}-w`);
+    LESSONS.splice(at + 1, 0, { id: `u${last}-m`, unit: last, k: 8, kind: 'month', month: m });
+  });
+  const perUnit = un => LESSONS.filter(L => L.unit === un).length;
 
   // ---------- שמירה ----------
   const today = () => ymd(new Date());
   function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   function addDays(s, n) { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
-  const DEFAULTS = { name: 'נתנאל', goal: 15, rate: 'normal', voice: '', say: true, theme: 'sunny' };
+  const DEFAULTS = { name: 'נתנאל', goal: 15, rate: 'normal', voice: '', say: true, theme: 'sunny', remind: '' };
 
   function load() {
     try {
@@ -444,7 +453,7 @@
     } else {
       hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>${esc(lessonTitle(L))}</h2>
-        <p>${L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : L.kind === 'words' ? '10 מילים חשובות של יום-יום, כל אחת עם משפט קצר.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
+        <p>${L.kind === 'month' ? `20 שאלות על כל מה שלמדת בחודש ${L.month + 1}: שמיעה, תרגום ודיבור. ככה רואים מה כבר חזק, ומה צריך עוד חזרה.` : L.kind === 'dialog' ? 'חימום קצר, ואז שיחה שלמה בקול עם כל מה שלמדת השבוע.' : L.kind === 'week' ? 'חזרה על כל השבוע, רובה בקול. אחרי זה נפתח השבוע הבא.' : L.kind === 'words' ? '10 מילים חשובות של יום-יום, כל אחת עם משפט קצר.' : due ? `חימום של ${Math.min(6, due)} ביטויים מהימים הקודמים, ואז 6 ביטויים חדשים.` : '6 ביטויים חדשים: שומעים, אומרים בקול ומתרגלים.'} בערך רבע שעה.</p>
         <button class="btn" data-lesson="${L.id}">${icon('play')} מתחילים</button></section>`;
     }
 
@@ -489,6 +498,7 @@
         <p>עמודה צהובה = עמדת ביעד של ${goal} דקות.</p>
         <div class="week">${week.join('')}</div>
       </section>
+      ${!S.settings.remind && S.placed ? remindCard(true) : ''}
       <a class="item drive-link" href="#/drive">
         <span class="badge now">${icon('headphones')}</span>
         <span class="item__main"><b>האזנה בנסיעה</b><small>פודקאסט, ביטויים ושיחות ברמה שלך. לוחצים פעם אחת, וזה מתנגן לבד.</small></span>
@@ -520,8 +530,11 @@ Start now with a simple question about the topic.`;
     const cur = nextLesson();
     const cards = COURSE.map((u, i) => {
       const un = i + 1;
-      const month = MONTHS[un] ? `<h2 class="month-h">${esc(MONTHS[un])}</h2>` : '';
+      const mi = MONTH_STARTS.indexOf(un);
+      const ex = mi >= 0 && S.exams && S.exams[mi];
+      const month = MONTHS[un] ? `<h2 class="month-h">${esc(MONTHS[un])}${ex ? ` <span class="exam-pill">מבחן: ${ex.score}%</span>` : ''}</h2>` : '';
       const done = unitDone(un);
+      const PER_UNIT = perUnit(un);
       const open = isOpen(LESSONS.find(L => L.unit === un));
       const isCur = cur && cur.unit === un;
       return `${month}<a class="unit-card ${open ? '' : 'locked'} ${isCur ? 'current' : ''}" href="#/unit/${un}">
@@ -563,7 +576,7 @@ Start now with a simple question about the topic.`;
       const open = isOpen(L);
       const now = cur && cur.id === L.id;
       return `<button class="item ${open ? '' : 'locked'}" ${open ? `data-lesson="${L.id}"` : 'disabled'}>
-        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.kind === 'week' ? icon('repeat') : L.kind === 'words' ? icon('book') : L.k) : icon('lock')}</span>
+        <span class="badge ${done ? 'done' : now ? 'now' : ''}">${done ? icon('check') : open ? (L.kind === 'dialog' ? icon('chat') : L.kind === 'week' ? icon('repeat') : L.kind === 'words' ? icon('book') : L.kind === 'month' ? icon('star') : L.k) : icon('lock')}</span>
         <span class="item__main"><b>${esc(lessonTitle(L))}</b><small>${esc(lessonSub(L))}</small></span>
         ${open ? icon(done ? 'repeat' : 'play') : ''}</button>`;
     }).join('');
@@ -767,6 +780,45 @@ Start now with a simple question about the topic.`;
       <div class="list" data-words>${wordsItems()}</div>`;
   }
 
+  // ---------- תזכורת יומית ----------
+  // אין שרת, אז התזכורת נכנסת ליומן של הטלפון: אירוע יומי עם התראה בשעה שבחרת.
+  const APP_URL = () => location.origin + location.pathname;
+  const REM_TITLE = 'רבע שעה אנגלית - Speak Up';
+  function remindStart(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    const d = new Date(); d.setHours(h, m, 0, 0);
+    if (d < new Date()) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  const icsTime = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+  function googleCalUrl(hhmm) {
+    const a = remindStart(hhmm), b = new Date(a.getTime() + 15 * 60000);
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: REM_TITLE, details: `השיעור היומי מחכה לך: ${APP_URL()}`, dates: `${icsTime(a)}/${icsTime(b)}`, ctz: 'Asia/Jerusalem', recur: 'RRULE:FREQ=DAILY' });
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+  function downloadIcs(hhmm) {
+    const a = remindStart(hhmm);
+    const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SpeakUp//HE', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      `UID:speakup-daily-${Date.now()}@speakup`, `DTSTAMP:${now}`, `DTSTART:${icsTime(a)}`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
+      `SUMMARY:${REM_TITLE}`, `DESCRIPTION:השיעור היומי מחכה לך: ${APP_URL()}`, `URL:${APP_URL()}`,
+      'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${REM_TITLE}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join(String.fromCharCode(13, 10));
+    download('תזכורת-אנגלית.ics', ics, 'text/calendar;charset=utf-8');
+  }
+  function remindCard(home) {
+    const t = S.settings.remind || '20:00';
+    return `<section class="card remind" ${home ? '' : 'id="remind"'}>
+      <h3>תזכורת יומית</h3>
+      <p>${S.settings.remind ? `התזכורת שלך: כל יום ב-${esc(S.settings.remind)}. אפשר לשנות שעה ולהוסיף שוב.` : 'בחר שעה קבועה, והטלפון יזכיר לך כל יום. שעה קבועה היא הסוד להתמדה.'}</p>
+      <label class="field" style="margin-top:12px"><span>באיזו שעה?</span><input type="time" data-remind value="${esc(t)}"></label>
+      <div class="row remind__btns">
+        <button class="btn small" data-remind-add="google">${icon('clock')} יומן גוגל (אנדרואיד)</button>
+        <button class="btn ghost small" data-remind-add="ics">${icon('clock')} יומן אייפון</button>
+      </div>
+      <p class="remind__note">נפתח אירוע של רבע שעה שחוזר כל יום, עם התראה. לוחצים "שמירה", וזהו.</p>
+    </section>`;
+  }
+
   // ---------- מסך: הגדרות ----------
   const THEMES = { sunny: ['צבעוני', '#FFF9EF', '#F9B914', '#141B4D'], night: ['כהה', '#0B0F2E', '#F9B914', '#F4F6FC'], clean: ['נקי', '#F4F6FC', '#141B4D', '#F9B914'] };
   function viewSettings() {
@@ -779,6 +831,7 @@ Start now with a simple question about the topic.`;
         <div class="field"><span>יעד יומי</span><div class="chips">${[10, 15, 20, 30].map(m => `<button class="chip ${st.goal === m ? 'on' : ''}" data-goal="${m}">${m} דקות</button>`).join('')}</div></div>
         <p>מומלץ 15 דקות: שיעור אחד וחזרה קצרה. זה מספיק כדי להתקדם, ולא מכביד.</p>
       </section>
+      ${remindCard(false)}
       <section class="card">
         <h3>קול ומיקרופון</h3>
         <label class="field" style="margin-top:12px"><span>הקול שמקריא</span><select data-voice>${vopts}</select></label>
@@ -846,6 +899,14 @@ Start now with a simple question about the topic.`;
     app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say); }));
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
+    app.querySelectorAll('[data-remind-add]').forEach(b => b.addEventListener('click', () => {
+      const t = app.querySelector('[data-remind]').value || '20:00';
+      S.settings.remind = t; save();
+      if (b.dataset.remindAdd === 'google') window.open(googleCalUrl(t), '_blank', 'noopener');
+      else downloadIcs(t);
+      toast(`התזכורת נקבעה ל-${t}. שמור את האירוע ביומן.`);
+      setTimeout(render, 400);
+    }));
     app.querySelectorAll('[data-zero]').forEach(b => b.addEventListener('click', () => { S.placed = { date: today(), level: 0, unit: 1 }; save(); render(); }));
     const cp = app.querySelector('[data-copy-prompt]');
     if (cp) cp.addEventListener('click', async () => {
@@ -958,6 +1019,7 @@ Start now with a simple question about the topic.`;
     if (!L || !isOpen(L)) return;
     if (L.kind === 'dialog') return startDialog(L);
     if (L.kind === 'week') return startWeek(L);
+    if (L.kind === 'month') return startMonthTest(L);
     const u = COURSE[L.unit - 1];
     const isWords = L.kind === 'words';
     const warm = warmup(6, L.cards);
@@ -981,6 +1043,23 @@ Start now with a simple question about the topic.`;
   }
 
   // חזרה שבועית: 12 ביטויים מכל השבוע, רובם בקול
+  // מבחן סוף חודש: 12 ביטויים ו-8 מילים מכל שבועות החודש, בלי רמזים ובלי ניסיון חוזר
+  function startMonthTest(L) {
+    const units = monthUnits(L.month);
+    const ids = Object.keys(CARDS).filter(id => units.includes(CARDS[id].unit));
+    const phrases = shuffle(ids.filter(id => !CARDS[id].word)).slice(0, 12);
+    const words = shuffle(ids.filter(id => CARDS[id].word)).slice(0, 8);
+    const pk = SR ? ['speak', 'build', 'listen', 'speak'] : ['build', 'listen', 'speak'];
+    const wk = SR ? ['pick', 'listen', 'speak'] : ['pick', 'listen'];
+    const qs = shuffle([...phrases.map((id, i) => ({ t: 'quiz', id, kind: pk[i % pk.length] })), ...words.map((id, i) => ({ t: 'quiz', id, kind: wk[i % wk.length] }))]);
+    const steps = [
+      { t: 'intro', html: `<p class="ask">${esc(MONTHS[MONTH_STARTS[L.month]])}</p><h2 class="he-big">מבחן סוף חודש</h2><div class="card"><p>20 שאלות על כל השבועות של החודש: ${units.map(u => esc(COURSE[u - 1].title)).join(', ')}.</p><p style="margin-top:8px">אין רמזים ואין ניסיון חוזר. מה שתטעה בו ייכנס לחזרות, ובסוף תראה ציון ואיזה נושא כדאי לחזק.</p></div>` },
+      ...qs,
+      { t: 'done' }
+    ];
+    openPlayer({ title: lessonTitle(L), steps, lesson: L, exam: { m: L.month, by: {} }, pool: ids });
+  }
+
   function startWeek(L) {
     const u = COURSE[L.unit - 1];
     const ids = shuffle(unitCards(L.unit)).slice(0, 12);
@@ -996,8 +1075,6 @@ Start now with a simple question about the topic.`;
   // ---------- מבחן רמה ----------
   // 6 שלבים, אחד לכל חודש בקורס. בכל שלב 5 שאלות. מי שעונה נכון על 4 עובר לשלב הבא.
   const LEVELS = ['מתחיל מאפס', 'מתחיל', 'מתחיל מתקדם', 'בסיסי', 'בינוני', 'בינוני-טוב', 'טוב'];
-  const MONTH_STARTS = Object.keys(MONTHS).map(Number);
-  const monthUnits = m => { const a = MONTH_STARTS[m], b = MONTH_STARTS[m + 1] || COURSE.length + 1; return Array.from({ length: b - a }, (_, i) => a + i); };
   function testStage(m) {
     const units = monthUnits(m);
     const ids = Object.keys(CARDS).filter(id => units.includes(CARDS[id].unit));
@@ -1205,7 +1282,8 @@ Start now with a simple question about the topic.`;
     // רק הניסיון הראשון בכל ביטוי נספר (לציון ולחזרות). ביטוי שטעית בו חוזר פעם אחת בסוף השיעור.
     const first = !p.wrongIds.has(id);
     if (first) { p.answered++; if (ok) p.correct++; grade(id, ok); }
-    const retry = !ok && first;
+    if (p.exam && first) { const b = p.exam.by[CARDS[id].unit] || (p.exam.by[CARDS[id].unit] = [0, 0]); b[1]++; if (ok) b[0]++; }
+    const retry = !ok && first && !p.exam;
     if (!ok) p.wrongIds.add(id);
     if (retry) {
       const s = p.steps[p.i];
@@ -1394,6 +1472,7 @@ Start now with a simple question about the topic.`;
     const mins = Math.max(1, Math.round(sec / 60));
     const total = p.answered;
     const nl = nextLesson();
+    if (p.exam) return examDone(mins);
     const title = p.review ? 'החזרה הושלמה!' : p.dialog ? 'ניהלת שיחה שלמה באנגלית!' : 'השיעור הושלם!';
     frame(`
       <div class="done-hero">
@@ -1412,6 +1491,34 @@ Start now with a simple question about the topic.`;
     $('[data-finish]').addEventListener('click', closePlayer);
     const h = $('[data-hard]');
     if (h) h.addEventListener('click', () => { const L = p.lesson; closePlayer(); startDialog(L, true); });
+  }
+
+  function examDone(mins) {
+    const p = player;
+    const score = p.answered ? Math.round(p.correct / p.answered * 100) : 0;
+    S.exams = S.exams || {};
+    const prev = S.exams[p.exam.m];
+    S.exams[p.exam.m] = { score: Math.max(score, prev ? prev.score : 0), last: score, date: today() };
+    save();
+    const verdict = score >= 85 ? ['מעולה!', 'אתה שולט בחודש הזה. ממשיכים קדימה.']
+      : score >= 65 ? ['יפה מאוד!', 'רוב החומר כבר אצלך. מה שטעית בו ייכנס לחזרות של הימים הקרובים.']
+        : ['כדאי עוד חיזוק', 'זה בסדר גמור. לפני שממשיכים, כדאי לעשות שוב את החזרות השבועיות של הנושאים החלשים, ואז לנסות את המבחן שוב.'];
+    const rows = Object.entries(p.exam.by).sort((a, b) => a[0] - b[0]).map(([un, [ok, n]]) => {
+      const pct = Math.round(ok / n * 100);
+      return `<div class="exam-row"><span>שבוע ${un}: ${esc(COURSE[un - 1].title)}</span><b class="${pct >= 75 ? 'good' : pct >= 50 ? 'mid' : 'weak'}">${ok}/${n}</b></div>`;
+    }).join('');
+    frame(`
+      <div class="done-hero">
+        <div class="seal">${icon('star')}</div>
+        <p class="ask">הציון שלך</p>
+        <h2 class="exam-score">${score}%</h2>
+        <p><b>${verdict[0]}</b> ${verdict[1]}</p>
+      </div>
+      <section class="card" style="margin-top:18px"><h3>לפי נושא</h3><div class="exam-rows">${rows}</div></section>
+      <p class="center" style="color:var(--muted)">${p.correct} מתוך ${p.answered} נכון · ${mins === 1 ? 'דקה אחת' : `${mins} דקות`}. אפשר לעשות את המבחן שוב מתי שתרצה, מתוך המסלול.</p>
+    `, `<button class="btn block" data-finish>סיום</button>`);
+    beep(true);
+    $('[data-finish]').addEventListener('click', closePlayer);
   }
 
   document.addEventListener('keydown', e => {

@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v3';
+const CACHE = 'speakup-v4';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
@@ -13,11 +13,14 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // קודם הרשת, ואם אין קליטה, מהזיכרון
-  e.respondWith(fetch(e.request).then(res => {
+  const same = new URL(e.request.url).origin === location.origin;
+  // קבצי האפליקציה תמיד נבדקים מול השרת, כדי שעדכונים יגיעו מיד
+  const req = same && e.request.mode !== 'navigate' ? new Request(e.request, { cache: 'no-cache' }) : e.request;
+  e.respondWith(fetch(req).then(res => {
     if (new URL(e.request.url).origin === location.origin) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
     }
     return res;
-  }).catch(() => caches.match(e.request)));
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

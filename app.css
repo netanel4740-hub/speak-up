@@ -337,3 +337,20 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 [data-theme="clean"] .play-big { background: var(--accent); color: #141B4D; }
 .deck__min { margin: 8px 0 0; font-size: 16px; opacity: .8; }
 .card .switch + .switch { margin-top: 8px; }
+
+/* מבחן סוף חודש */
+.exam-pill { display: inline-block; font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); margin-inline-start: 6px; vertical-align: middle; }
+.exam-score { font-size: 56px !important; line-height: 1.1; }
+.exam-rows { display: grid; gap: 8px; margin-top: 10px; }
+.exam-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.exam-row:last-child { border-bottom: 0; }
+.exam-row b { font-size: 18px; min-width: 46px; text-align: center; border-radius: 10px; padding: 2px 8px; }
+.exam-row .good { background: var(--ok-bg); color: var(--ok); }
+.exam-row .mid { background: var(--surface-2); color: var(--ink); }
+.exam-row .weak { background: var(--bad-bg); color: var(--bad); }
+
+/* תזכורת */
+.remind__btns { flex-wrap: wrap; }
+.remind__btns .btn { flex: 1 1 160px; }
+.remind__note { margin-top: 10px !important; font-size: 15px; }
+.field input[type="time"] { font-size: 22px; font-weight: 700; direction: ltr; text-align: center; }
