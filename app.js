@@ -132,6 +132,43 @@
   // כמה שיעורים ביום צריך כדי לסיים עד התאריך. מה שכבר עשית היום נספר להיום.
   const rateFor = target => (LESSONS.length - doneCount() + doneTodayCount()) / Math.max(1, dayDiff(today(), target) + 1);
   const lessonsWord = n => n === 1 ? 'שיעור אחד' : `${n} שיעורים`;
+  const fmtMonth = d => new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+  const spanWord = d => d < 14 ? (d === 1 ? 'יום אחד' : `${d} ימים`) : d < 60 ? `${Math.round(d / 7)} שבועות` : `${Math.round(d / 30.4)} חודשים`;
+  // תחזית: לפי הקצב האמיתי שלך בשבועיים האחרונים (או מאז שהתחלת, אם זה פחות), מתי תסיים את הקורס.
+  // היום נספר רק אם כבר עשית בו שיעור, כדי שבוקר בלי שיעור עוד לא יוריד את הקצב
+  function forecastInfo() {
+    const left = LESSONS.length - doneCount();
+    if (!left) return null;
+    const dates = Object.values(S.done).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+    const last = doneTodayCount() ? today() : addDays(today(), -1);
+    const N = dates.length ? Math.min(14, dayDiff(dates[0], last) + 1) : 0;
+    if (N < 3) return { early: true };
+    const n = dates.filter(d => d >= addDays(last, -(N - 1)) && d <= last).length;
+    if (!n) return { stalled: true };
+    const pace = n / N;
+    const end = addDays(today(), Math.ceil(left / pace) - (doneTodayCount() ? 1 : 0));
+    const P = S.settings.plan;
+    return { N, n, pace, perWeek: Math.round(pace * 7), end, left,
+      diff: P ? dayDiff(P.target, end) : null, need: P ? Math.ceil(rateFor(P.target) * 7) : null };
+  }
+  function forecastHtml() {
+    const F = forecastInfo();
+    if (!F) return '';
+    if (F.early) return `<section class="card fc"><h3>התחזית שלך</h3><p>עוד מוקדם לתחזית. כמה ימים אחרי השיעור הראשון אראה לך מתי תסיים את הקורס בקצב שלך.</p></section>`;
+    if (F.stalled) return `<section class="card fc"><h3>התחזית שלך</h3><p>בשבועיים האחרונים לא עשית שיעורים, אז אין לפי מה לחשב. שיעור אחד היום, והתחזית חוזרת.</p></section>`;
+    const P = S.settings.plan;
+    const span = F.N >= 14 ? 'בשבועיים האחרונים' : `ב-${F.N} הימים האחרונים`;
+    const verdict = F.diff == null ? ''
+      : F.diff <= 0 ? `<p class="fc__v good"><b>${F.diff === 0 ? 'בדיוק ביעד שלך.' : `${spanWord(-F.diff)} לפני היעד שלך.`}</b> ככה ממשיכים.</p>`
+        : `<p class="fc__v late"><b>${spanWord(F.diff)} אחרי היעד שלך.</b> כדי להגיע בזמן צריך בערך ${F.need} שיעורים בשבוע, ואתה עושה ${F.perWeek}.</p>`;
+    const weak = memInfo().weak ? '<p class="fc__note">הזיכרון שלך חלש עכשיו, אז התוכנית מאטה לשיעור אחד ביום עד שהוא יתחזק. זה דוחה קצת את הסיום, אבל שומר על מה שלמדת.</p>' : '';
+    return `<section class="card fc"><h3>התחזית שלך</h3>
+        <p class="fc__big">בקצב שלך תסיים בערך ב${fmtMonth(F.end)}</p>
+        <p>${span} עשית ${lessonsWord(F.n)}, כלומר בערך ${F.perWeek === 1 ? 'שיעור אחד' : `${F.perWeek} שיעורים`} בשבוע. נשארו ${lessonsWord(F.left)}.</p>
+        ${P ? `<div class="fc__rows"><div><span>היעד שלך</span><b>${fmtDate(P.target)}</b></div><div><span>בקצב שלך</span><b>${fmtDate(F.end)}</b></div></div>` : ''}
+        ${verdict}${weak}
+      </section>`;
+  }
   function planInfo() {
     const P = S.settings.plan;
     if (!P) return null;
@@ -717,9 +754,10 @@
         <span class="badge now">${icon('mic')}</span>
         <span class="item__main"><b>${Y.title}: ${Y.ids.length} משפטים</b><small>דקה או שתיים. תגיד כל אחד לבד מעברית, לפני שיעור חדש.</small></span>
         ${icon('back')}</button>` : '';
+    const FC = forecastInfo();
     const planStrip = PI ? `<a class="item" href="#/plan">
         <span class="badge ${PI.behind > 0 || (PI.left && PI.mem.weak) ? 'late' : 'done'}">${icon('flag')}</span>
-        <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${PI.left ? `${PI.perWeek} שיעורים בשבוע` : 'הקורס הושלם'}</small></span>
+        <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${!PI.left ? 'הקורס הושלם' : FC && FC.end ? `בקצב שלך: ${fmtMonth(FC.end)}` : `${PI.perWeek} שיעורים בשבוע`}</small></span>
         ${icon('back')}</a>` : '';
     const quick = learnedCount() ? `<button class="item" data-quick>
         <span class="badge now">${icon('clock')}</span>
@@ -771,7 +809,7 @@
         <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
         <a href="#/say"><span class="badge now">${icon('speaker')}</span><b>ההגייה שלי</b><small>${hardSay().length ? `${hardSay().length} מילים לחזק` : firstTry().pct != null ? `הטלפון מבין אותך ב-${firstTry().pct}%` : 'מה הטלפון מבין, ומה לחזק'}</small></a>
         <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
-        ${PI ? '' : `<a href="#/plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>קובעים תאריך יעד, ומסיימים מהר יותר</small></a>`}
+        ${PI ? '' : `<a href="#/plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>`}
       </div>`;
   }
 
@@ -926,6 +964,7 @@
         <div class="bar"><i style="width:${Math.round(dc / total * 100)}%"></i></div></section>` : `<section class="card">
         <h3>מסיימים מהר יותר</h3>
         <p>בוחרים עד מתי לסיים את כל הקורס, והאפליקציה מחשבת כמה שיעורים ביום צריך. כל יום היא מראה אם אתה בקצב, מאחור או לפני הלוח.</p></section>`}
+      ${forecastHtml()}
       ${(() => { const M = memInfo(); return M.learned ? `<section class="card mem">
         <h3>הזיכרון שלך</h3>
         <div class="plan-calc">
@@ -989,7 +1028,8 @@
       L ? `עכשיו בשבוע ${L.unit} מתוך ${COURSE.length}: ${COURSE[L.unit - 1].title}` : 'סיימתי את כל הקורס!',
       `רצף: ${streak()} ימים`,
       firstTry().pct != null ? `הטלפון הבין אותי בניסיון הראשון: ${firstTry().pct}%` : '',
-      planInfo() ? `התוכנית: ${planInfo().status[0]} (יעד: ${fmtDate(planInfo().target)})` : ''
+      planInfo() ? `התוכנית: ${planInfo().status[0]} (יעד: ${fmtDate(planInfo().target)})` : '',
+      forecastInfo() && forecastInfo().end ? `בקצב שלי אסיים בערך ב${fmtMonth(forecastInfo().end)}` : ''
     ].filter(Boolean).join('\n');
   }
   function viewReport() {
