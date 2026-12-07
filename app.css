@@ -476,3 +476,10 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .phrase mark { background: var(--accent); color: var(--ink); border-radius: 6px; padding: 0 4px; }
 .meter-done { display: grid; gap: 4px; text-decoration: none; color: var(--ink); margin-top: 14px; }
 .meter-done small { color: var(--muted); font-size: 15px; }
+
+/* פרק של 20 דקות */
+.deck .ep { margin-bottom: 8px; }
+.ep__row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.ep__row span { opacity: .8; }
+.ep__bar { height: 8px; border-radius: 99px; background: rgb(0 0 0 / .1); margin-top: 8px; overflow: hidden; }
+.ep__bar i { display: block; height: 100%; background: currentColor; border-radius: 99px; transition: width .6s ease; }

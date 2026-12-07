@@ -1036,7 +1036,7 @@
   // נגן שמדבר לבד, ברמה של השבוע שאתה נמצא בו. בלי לגעת במסך.
   const DR = { prog: 'story', on: false, tok: 0, q: [], i: 0, he: true, slow: false, lock: null, t0: 0 };
   const PROGS = {
-    story: ['פודקאסט', 'סיפורים קצרים ברמה שלך, משפט אחרי משפט, עם תרגום'],
+    story: ['פודקאסט', 'פרקים של 20 דקות, רק ממה שכבר למדת'],
     phrases: ['ביטויים', 'שומעים בעברית, מנסים להגיד באנגלית, ושומעים את התשובה'],
     dialog: ['שיחות', 'השיחות מהשיעורים, בשני קולות'],
     repeat: ['שמע וחזור', 'שומעים משפט, אומרים אותו בקול בהפסקה, ושומעים שוב'],
@@ -1046,7 +1046,11 @@
   const unitsDesc = () => { const c = curUnit(); return [c, ...shuffle(Array.from({ length: c - 1 }, (_, i) => i + 1))]; };
   function qStory(un) {
     const st = COURSE[un - 1].story;
-    return [{ k: 'title', he: `פודקאסט: ${st.title}`, en: st.title, sub: `שבוע ${un}` }, ...st.lines.map(l => ({ k: 'line', en: l[0], he: l[1] }))];
+    // רק משפטים שכל המילים בהם כבר נלמדו
+    const V = knownVocab(learnedIds());
+    const lines = st.lines.filter(l => allKnown(l[0], V));
+    if (lines.length < 3) return [];
+    return [{ k: 'title', he: `משפטים מהסיפור: ${st.title}`, en: st.title, sub: `שבוע ${un}` }, ...lines.map(l => ({ k: 'line', en: l[0], he: l[1] }))];
   }
   function qDialog(un) {
     const d = COURSE[un - 1].dialog;
@@ -1068,6 +1072,68 @@
     const ids = [...new Set([...mine, ...shuffle(learned.filter(id => S.cards[id].due <= today())), ...shuffle(learned), ...shuffle(unitCards(c))])].slice(0, n);
     return [{ k: 'title', he: 'שמע וחזור. אחרי כל משפט יש הפסקה. תגיד אותו בקול, בדיוק כמו ששמעת.', en: 'Listen and repeat', sub: `${ids.length} משפטים` },
       ...shuffle(ids).map(id => ({ k: 'rep', en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he }))];
+  }
+  // ---------- פרק של 20 דקות ----------
+  // רק ממה שכבר למדת: ביטויים ומילים שלמדת, ומשפטים מהסיפורים והשיחות שכל המילים בהם מוכרות לך.
+  // קודם השבוע שאתה נמצא בו ו-3 השבועות שלפניו, ואחר כך שבועות קודמים. לא יותר מתקדם.
+  // הפרק נבנה קטע אחרי קטע, וממשיך עד שעברו 20 דקות של האזנה אמיתית (הפסקות לא נספרות).
+  const EP_MIN = 20;
+  const EPT = (he, en, sub = '') => ({ k: 'title', he, en, sub });
+  const cardItem = (id, k) => ({ k, en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he });
+  const learnedIds = () => Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && CARDS[id].unit > 0);
+  const stem = w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w;
+  // שמות של אנשים ומקומות (מילה עם אות גדולה באמצע משפט) לא נחשבים מילה חדשה
+  let NAMES = null;
+  function names() {
+    if (NAMES) return NAMES;
+    NAMES = new Set();
+    COURSE.forEach(u => [...u.story.lines.map(l => l[0]), ...u.dialog.lines.map(l => l[1])].forEach(line =>
+      line.split(/\s+/).slice(1).forEach(w => { if (/^[A-Z][a-z]/.test(w)) tokens(w).forEach(t => NAMES.add(t)); })));
+    return NAMES;
+  }
+  function knownVocab(ids) {
+    const V = new Set(['i']);
+    ids.forEach(id => { const c = CARDS[id]; [c.en, c.ex].forEach(x => { if (x) tokens(x).forEach(w => { V.add(w); V.add(stem(w)); }); }); });
+    return V;
+  }
+  const allKnown = (line, V) => tokens(line).every(w => V.has(w) || V.has(stem(w)) || names().has(w));
+  function epSegments(u, E) {
+    const st = COURSE[u - 1].story, d = COURSE[u - 1].dialog;
+    const ids = shuffle(E.pool.filter(id => CARDS[id].unit === u));
+    const tag = `שבוע ${u}`;
+    const half = Math.ceil(ids.length / 2);
+    const segs = [];
+    if (ids.length) segs.push([EPT(`ביטויים שלמדת בשבוע ${u}. נסה להגיד כל אחד באנגלית, לפני שאתה שומע אותו.`, 'Phrases', tag), ...ids.slice(0, 14).map(id => cardItem(id, 'card'))]);
+    const sl = st.lines.filter(l => allKnown(l[0], E.V));
+    if (sl.length >= 3) segs.push([EPT(`משפטים מהסיפור: ${st.title}`, st.title, tag), ...sl.map(l => ({ k: 'line', en: l[0], he: l[1] }))]);
+    const dl = d.lines.filter(l => allKnown(l[1], E.V));
+    if (dl.length >= 3) segs.push([EPT(`שיחה: ${d.title}`, d.title, tag), ...dl.map(l => ({ k: 'dline', en: l[1], he: l[2], partner: l[0] === 'them', who: l[0] === 'them' ? d.partner : S.settings.name }))]);
+    if (ids.length) segs.push([EPT('שמע וחזור. אחרי כל משפט, תגיד אותו בקול.', 'Listen and repeat', tag), ...shuffle(ids).slice(0, 8).map(id => cardItem(id, 'rep'))]);
+    if (ids.length >= 4) segs.push([EPT('עכשיו רק באנגלית. נסה להבין כל משפט לבד.', 'English only', tag), ...shuffle(ids).slice(0, Math.max(6, half)).slice(0, 12).map(id => ({ ...cardItem(id, 'line'), enOnly: true }))]);
+    return segs;
+  }
+  function epStart() {
+    const pool = learnedIds();
+    if (!pool.length) return [];
+    S.podcast = S.podcast || { n: 0 };
+    S.podcast.n++; save();
+    const c = curUnit();
+    const have = [...new Set(pool.map(id => CARDS[id].unit))].sort((x, y) => y - x);
+    // קודם השבועות הקרובים לרמה שלך, ואחריהם הקודמים
+    const order = [...have.filter(u => u >= c - 3), ...have.filter(u => u < c - 3)];
+    DR.ep = { n: S.podcast.n, sec: 0, pool, V: knownVocab(pool), order, k: 0, segs: [], top: order[0] };
+    return [EPT(`פרק ${S.podcast.n}. עשרים דקות של אנגלית, רק ממה שכבר למדת.`, `Episode ${S.podcast.n}`, `פרק ${S.podcast.n}`)];
+  }
+  function epNext() {
+    const E = DR.ep;
+    if (!E) return epStart();
+    if (E.sec >= EP_MIN * 60) {
+      DR.ep = null;
+      return [EPT('סוף הפרק. כל הכבוד, הקשבת עשרים דקות באנגלית! מתחילים פרק חדש.', 'End of the episode. Well done!', 'סוף הפרק'), ...epStart()];
+    }
+    let guard = 0;
+    while (!E.segs.length && guard++ < E.order.length + 1) { E.segs = epSegments(E.order[E.k % E.order.length], E); E.k++; }
+    return E.segs.shift() || [];
   }
   function buildQueue(prog) {
     const us = unitsDesc();
@@ -1107,6 +1173,7 @@
       await utter(it.en); if (!ok()) return; await wait(2600); if (!ok()) return;
       await utter(it.en, { slow: true }); if (!ok()) return; await wait(1200); return;
     }
+    if (it.enOnly) { await utter(it.en); if (!ok()) return; await wait(1300); return; }
     await utter(it.en, { partner: it.partner }); if (!ok()) return; await wait(700); if (!ok()) return;
     if (heOn()) { await utter(it.he, { he: true }); if (!ok()) return; await wait(600); if (!ok()) return; }
     if (it.k === 'line' && heOn()) { await utter(it.en); if (!ok()) return; }
@@ -1120,6 +1187,15 @@
       ? `<small>${esc(it.sub || '')}</small><b class="now-title">${esc(it.he)}</b>`
       : `${it.who ? `<small>${esc(it.who)}</small>` : it.k === 'card' ? '<small>תגיד בקול</small>' : it.k === 'rep' ? '<small>שמע, ואז תגיד בקול</small>' : ''}<span class="en">${esc(it.en)}</span><span class="now-he">${esc(it.he)}</span>`)
       : '<small>לוחצים על הכפתור הגדול, וזה מתנגן לבד</small>';
+    const ep = app.querySelector('[data-ep]');
+    if (ep) {
+      if (DR.prog !== 'story') ep.innerHTML = '';
+      else if (!DR.ep) ep.innerHTML = `<div class="ep__row"><b>פרק של ${EP_MIN} דקות</b><span>רק ממה שלמדת</span></div>`;
+      else {
+        const m = Math.min(EP_MIN, Math.floor(DR.ep.sec / 60));
+        ep.innerHTML = `<div class="ep__row"><b>פרק ${DR.ep.n} · ${DR.ep.pool.length} ביטויים שלמדת</b><span>דקה ${m} מתוך ${EP_MIN}</span></div><div class="ep__bar"><i style="width:${Math.min(100, DR.ep.sec / (EP_MIN * 60) * 100)}%"></i></div>`;
+      }
+    }
     const pb = app.querySelector('[data-play]');
     if (pb) { pb.innerHTML = icon(DR.on ? 'pause' : 'play'); pb.setAttribute('aria-label', DR.on ? 'השהיה' : 'נגן'); }
     const lm = app.querySelector('[data-listen-min]');
@@ -1129,12 +1205,14 @@
   function logListen() {
     if (!DR.t0) return;
     const sec = (Date.now() - DR.t0) / 1000; DR.t0 = Date.now();
+    if (DR.ep && DR.prog === 'story') DR.ep.sec += sec;
     const d = S.days[today()] || (S.days[today()] = { sec: 0, xp: 0, sessions: 0 });
     d.listen = (d.listen || 0) + sec; save();
   }
   async function driveLoop(tok) {
     while (DR.on && tok === DR.tok) {
-      if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; }
+      if (DR.prog === 'story') { let guard = 0; while (DR.i >= DR.q.length && guard++ < 20) DR.q.push(...epNext()); if (DR.i >= DR.q.length) { driveStop(); return; } }
+      else if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; }
       drawNow();
       await playItem(DR.q[DR.i], tok);
       if (!DR.on || tok !== DR.tok) return;
@@ -1151,6 +1229,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && DR.on) keepAwake(true); });
   function driveStart() {
     if (!TTS) { toast('הדפדפן הזה לא יודע להקריא. נסה ב-Chrome או ב-Safari.'); return; }
+    if (DR.prog === 'story' && !learnedIds().length) { toast('הפודקאסט בנוי רק ממה שכבר למדת. תעשה את השיעור הראשון, והפרקים יתחילו להתמלא.'); return; }
     DR.on = true; DR.tok++; DR.t0 = Date.now();
     speechSynthesis.cancel();
     keepAwake(true);
@@ -1166,6 +1245,7 @@
     drawNow();
   }
   function driveSkip(d) {
+    if (DR.prog === 'story' && d > 0) while (DR.i + d >= DR.q.length) { const more = epNext(); if (!more.length) break; DR.q.push(...more); }
     DR.i = Math.max(0, Math.min(DR.q.length, DR.i + d));
     if (DR.on) { logListen(); DR.tok++; speechSynthesis.cancel(); driveLoop(DR.tok); } else drawNow();
   }
@@ -1175,6 +1255,7 @@
       <header class="top"><div><small>מותאם לרמה שלך · שבוע ${c}: ${esc(COURSE[c - 1].title)}</small><h1>האזנה בנסיעה</h1></div></header>
       <div class="progs" role="radiogroup" aria-label="מה לשמוע">${Object.entries(PROGS).map(([k, [t, d]]) => `<button class="prog ${DR.prog === k ? 'on' : ''}" data-prog="${k}" role="radio" aria-checked="${DR.prog === k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
       <section class="deck">
+        <div class="ep" data-ep></div>
         <div class="now" data-now aria-live="polite"></div>
         <div class="deck__ctrl">
           <button class="icon-btn" data-skip="-1" aria-label="הקודם">${icon('next')}</button>
@@ -1191,6 +1272,7 @@
         <h3>איך משתמשים בנסיעה</h3>
         <p>מחברים את הטלפון לרכב (בלוטות' או כבל), שמים במתקן, ולוחצים על הכפתור הגדול. זה מתנגן לבד, בלי סוף, והמסך נשאר דלוק כל עוד זה מתנגן.</p>
         <p>כשאתה שומע משפט, תגיד אותו בקול אחרי ההקראה. ככה הנסיעה הופכת לתרגול דיבור.</p>
+        <p><b>הפודקאסט:</b> כל פרק הוא 20 דקות, ובנוי רק מביטויים ומילים שכבר למדת: קודם מהשבועות האחרונים, ואחר כך מהקודמים. כל שיעור שתסיים מוסיף חומר לפרקים.</p>
         <p><b>בזמן נהיגה לא נוגעים בטלפון.</b> בוחרים מה לשמוע לפני שיוצאים לדרך.</p>
       </section>`;
   }
@@ -1480,7 +1562,7 @@
       app.querySelector('[data-play]').addEventListener('click', () => (DR.on ? driveStop() : driveStart()));
       app.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => driveSkip(+b.dataset.skip)));
       app.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => {
-        const was = DR.on; driveStop(); DR.prog = b.dataset.prog; DR.q = []; DR.i = 0;
+        const was = DR.on; driveStop(); DR.prog = b.dataset.prog; DR.q = []; DR.i = 0; DR.ep = null;
         app.querySelectorAll('[data-prog]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
         if (was) driveStart(); else drawNow();
       }));
