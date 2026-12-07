@@ -101,6 +101,8 @@
     if (c.wrong >= 2 && c.box < 3) return 'hard';
     return c.box >= 4 ? 'known' : 'learning';
   };
+  // "יודע להגיד" = בפעם האחרונה אמרת את הביטוי לבד מעברית, בלי רמז. "מבין" = למדת, אבל עוד לא אמרת לבד
+  const sayState = id => { const c = S.cards[id]; if (!c || !c.box) return 'new'; return c.say === 'ok' ? 'say' : 'get'; };
   const dueCards = () => Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box && S.cards[id].due <= today());
 
   // ---------- התקדמות ----------
@@ -671,6 +673,11 @@
         <span class="item__main"><b>חזרה: ${due} ביטויים מחכים לך</b><small>כ-${Math.max(2, Math.round(due * 0.4))} דקות. ככה הם נשארים בזיכרון.</small></span>
         ${icon('back')}</button>` : '';
 
+    const Y = S.yday !== today() ? ydayInfo() : null;
+    const yday = Y ? `<button class="item yday" data-yday>
+        <span class="badge now">${icon('mic')}</span>
+        <span class="item__main"><b>${Y.title}: ${Y.ids.length} משפטים</b><small>דקה או שתיים. תגיד כל אחד לבד מעברית, לפני שיעור חדש.</small></span>
+        ${icon('back')}</button>` : '';
     const planStrip = PI ? `<a class="item" href="#/plan">
         <span class="badge ${PI.behind > 0 ? 'late' : 'done'}">${icon('flag')}</span>
         <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${PI.left ? `${PI.perWeek} שיעורים בשבוע` : 'הקורס הושלם'}</small></span>
@@ -702,7 +709,7 @@
     return `
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
-      ${planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${planStrip}${review}${quick}</div>` : ''}
+      ${yday || planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${yday}${planStrip}${review}${quick}</div>` : ''}
       ${S.placed || doneCount() ? rulerHtml() : ''}
       ${phraseDay}
       <div class="tiles">
@@ -1328,6 +1335,7 @@
       if (wordsFilter === 'learning' && st !== 'learning') return false;
       if (wordsFilter === 'known' && st !== 'known') return false;
       if (wordsFilter === 'hard' && st !== 'hard') return false;
+      if ((wordsFilter === 'say' || wordsFilter === 'get') && sayState(c.id) !== wordsFilter) return false;
       if (q && !c.en.toLowerCase().includes(q) && !c.he.includes(q)) return false;
       return true;
     });
@@ -1345,22 +1353,25 @@
       const msg = wordsQuery ? 'לא מצאתי ביטוי כזה. נסה מילה אחרת, בעברית או באנגלית.'
         : wordsFilter === 'seen' ? 'כאן יופיעו כל הביטויים שלמדת. השיעור הראשון מחכה לך במסך "היום".'
           : wordsFilter === 'hard' ? 'אין ביטויים קשים כרגע. כל הכבוד!'
+            : wordsFilter === 'say' ? 'עוד אין ביטויים שאמרת לבד. בחזרות, כשתגיד ביטוי מעברית בלי רמז, הוא יעבור לכאן.'
+              : wordsFilter === 'get' ? 'אין ביטויים שאתה רק מבין. כל מה שלמדת, אתה יודע להגיד. כל הכבוד!'
             : 'עוד אין כאן ביטויים. הם יגיעו עם השיעורים והחזרות.';
       return `<div class="empty"><b>${wordsQuery ? 'אין תוצאות' : 'עוד ריק כאן'}</b>${msg}${!wordsQuery && wordsFilter === 'seen' ? '<div style="margin-top:16px"><a class="btn small" href="#/home">למסך היום</a></div>' : ''}</div>`;
     }
     const label = { new: 'עוד לא נלמד', learning: 'בלמידה', known: 'יודע', hard: 'קשה' };
     return list.map(c => `<div class="item"><span class="dot ${cardState(c.id)}" title="${label[cardState(c.id)]}"></span>
-      <span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}${S.settings.say && c.say ? ' · ' + esc(c.say) : ''}</small></span>
+      <span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}${S.settings.say && c.say ? ' · ' + esc(c.say) : ''}</small>${sayState(c.id) !== 'new' ? `<span class="say-tag ${sayState(c.id)}">${sayState(c.id) === 'say' ? 'יודע להגיד' : 'מבין'}</span>` : ''}</span>
       <button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('');
   }
   function viewWords() {
-    const count = f => { if (f === 'gram') return GRAMMAR.length; const n = Object.values(CARDS).filter(c => { const st = cardState(c.id); return f === 'all' || (f === 'seen' ? st !== 'new' : st === f); }).length; return n; };
-    const chips = [['seen', 'שלמדתי'], ['learning', 'בלמידה'], ['known', 'יודע'], ['hard', 'קשים'], ['all', 'כל הקורס'], ['gram', 'מילות קישור']];
+    const count = f => { if (f === 'gram') return GRAMMAR.length; if (f === 'say' || f === 'get') return Object.keys(CARDS).filter(id => sayState(id) === f).length; const n = Object.values(CARDS).filter(c => { const st = cardState(c.id); return f === 'all' || (f === 'seen' ? st !== 'new' : st === f); }).length; return n; };
+    const chips = [['seen', 'שלמדתי'], ['say', 'יודע להגיד'], ['get', 'רק מבין'], ['learning', 'בלמידה'], ['known', 'יודע'], ['hard', 'קשים'], ['all', 'כל הקורס'], ['gram', 'מילות קישור']];
     return `
       <header class="top"><div><small>${Object.keys(CARDS).length} ביטויים ומילים בקורס</small><h1>המילים שלי</h1></div>
         <button class="back" data-export aria-label="ייצוא לאקסל" title="ייצוא לאקסל">${icon('download')}</button></header>
       <label class="search"><span class="sr">חיפוש</span>${icon('search')}<input type="search" placeholder="חיפוש בעברית או באנגלית" value="${esc(wordsQuery)}" data-q></label>
       <div class="chips" role="tablist">${chips.map(([f, l]) => `<button class="chip ${wordsFilter === f ? 'on' : ''}" data-filter="${f}" role="tab" aria-selected="${wordsFilter === f}">${l}<small>${count(f)}</small></button>`).join('')}</div>
+      ${['seen', 'say', 'get'].includes(wordsFilter) ? '<p class="gram-intro"><b>יודע להגיד:</b> בפעם האחרונה אמרת את הביטוי לבד מעברית, בלי רמז. <b>מבין:</b> למדת אותו, אבל עוד לא אמרת אותו לבד. החזרות הופכות "מבין" ל"יודע להגיד".</p>' : ''}
       ${wordsFilter === 'gram' ? '<p class="gram-intro">המילים הקטנות שמחברות משפט באנגלית, ומה שאין להן תמיד מקבילה בעברית. בכל שיעור, כשמשפט כולל אחת מהן, ההסבר מופיע ב"למה ככה?".</p>' : ''}
       <div class="${wordsFilter === 'gram' ? 'gram-list' : 'list'}" data-words>${wordsItems()}</div>`;
   }
@@ -1490,6 +1501,7 @@
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
+    app.querySelectorAll('[data-yday]').forEach(b => b.addEventListener('click', startYday));
     app.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => startSound(b.dataset.sound)));
     app.querySelectorAll('[data-say-slow]').forEach(b => b.addEventListener('click', () => speak(b.dataset.saySlow, { slow: true })));
     app.querySelectorAll('[data-pron-drill]').forEach(b => b.addEventListener('click', startPronDrill));
@@ -1859,6 +1871,26 @@
       { t: 'done' }
     ];
     openPlayer({ title: 'חזרה', steps, review: true, pool: poolFor(due) });
+  }
+
+  // המשפטים מיום הלימוד האחרון: אומרים כל אחד לבד מעברית, לפני שיעור חדש
+  function ydayInfo() {
+    const dates = Object.values(S.done).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today()).sort();
+    const d = dates[dates.length - 1];
+    if (!d || dayDiff(d, today()) > 3) return null;
+    const ids = [...new Set(LESSONS.filter(L => S.done[L.id] === d && L.cards).flatMap(L => L.cards))].filter(id => CARDS[id] && S.cards[id] && S.cards[id].box > 0);
+    if (!ids.length) return null;
+    return { ids, title: d === addDays(today(), -1) ? 'המשפטים של אתמול' : 'המשפטים מהשיעור הקודם' };
+  }
+  function startYday() {
+    const Y = ydayInfo();
+    if (!Y) return;
+    const ids = shuffle(Y.ids).slice(0, 12);
+    openPlayer({ title: Y.title, steps: [
+      { t: 'intro', html: `<p class="ask">${Y.title}</p><h2 class="he-big">${ids.length} משפטים, דקה או שתיים</h2><div class="card"><p>רואים את המשפט בעברית, ואומרים אותו באנגלית לבד. נתקעת? לחץ על "רמז". זה בדיוק התרגול שהופך "מבין" ל"יודע להגיד".</p></div>` },
+      ...ids.map(id => ({ t: 'quiz', id, kind: 'speak' })),
+      { t: 'done' }
+    ], review: true, yday: true, doneTitle: 'חיזקת את המשפטים מהשיעור הקודם!', pool: poolFor(ids) });
   }
 
   // חזרה של 2 דקות: 5 ביטויים, קודם מה שמחכה לחזרה ומה שקשה
@@ -2258,6 +2290,7 @@
     const kind = (p.steps[p.i] || {}).kind;
     const how = ok && p.hintFor === id ? 'hint' : kind && kind !== 'speak' ? 'passive' : '';
     if (first) { p.answered++; if (ok) p.correct++; grade(id, ok, how); }
+    if (first && kind === 'speak' && S.cards[id]) { S.cards[id].say = how === 'hint' ? 'hint' : ok ? 'ok' : 'fail'; save(); }
     if (p.exam && first) { const b = p.exam.by[CARDS[id].unit] || (p.exam.by[CARDS[id].unit] = [0, 0]); b[1]++; if (ok) b[0]++; }
     const retry = !ok && first && !p.exam;
     if (!ok) p.wrongIds.add(id);
@@ -2469,6 +2502,7 @@
     const sec = (Date.now() - p.start) / 1000;
     if (!p.logged) {
       if (p.lesson && !S.done[p.lesson.id]) S.done[p.lesson.id] = today();
+      if (p.yday) S.yday = today();
       if (p.snd) { S.sounds = S.sounds || {}; S.sounds[p.snd] = Math.max(p.answered ? Math.round(p.correct / p.answered * 100) : 0, S.sounds[p.snd] || 0); }
       logDay(sec, p.correct);
       p.logged = true;
