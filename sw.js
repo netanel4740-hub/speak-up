@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v19';
+const CACHE = 'speakup-v20';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {

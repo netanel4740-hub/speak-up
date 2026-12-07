@@ -181,6 +181,16 @@
     const sum = ids.reduce((t, id) => t + cardStrength(S.cards[id]), 0);
     return Math.round(sum / ids.length * 100);
   }
+  function sayHtml() {
+    const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0);
+    if (!learned.length) return '';
+    const n = learned.filter(id => sayState(id) === 'say').length;
+    const pct = Math.round(n / learned.length * 100);
+    return `<a class="ruler__say" href="#/words" data-words-get>
+        <div class="ruler__say-row"><b>יודע להגיד: ${pct}%</b><span>${n} מתוך ${learned.length} ביטויים שלמדת</span></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <small>${n === learned.length ? 'כל מה שלמדת, אתה יודע להגיד בעצמך. מצוין!' : `עוד ${learned.length - n} שאתה רק מבין. לחץ כדי לתרגל אותם.`}</small></a>`;
+  }
   function rulerHtml() {
     const total = LESSONS.length, dc = doneCount();
     const now = Math.round(dc / total * 100);
@@ -216,6 +226,7 @@
         <p class="ruler__now">${dc >= total ? '<b>עברת את כל הקורס!</b> מכאן ממשיכים עם שיחות, סדרות וחזרות, עד שגם "אתה יודע" יגיע ל-100%.'
           : `<b>עכשיו: ${esc(cur.long)}.</b> ${nxt ? `עוד ${lessonsWord(nxt.at - dc)} לרמה הבאה: ${esc(nxt.long)}.` : `עוד ${lessonsWord(total - dc)} ליעד.`}`}</p>
         ${gap}
+        ${sayHtml()}
         <p class="ruler__goal"><b>היעד:</b> לדבר על כל נושא של יום-יום, לספר, להסביר ולהגיד דעה, בביטחון.</p>
         <div class="ruler__legend">
           <span><i class="lg-know"></i><span class="lg-t"><b>אתה יודע (${know}%):</b> כמה מהביטויים והמילים בקורס אתה זוכר עכשיו, לפי החזרות. יורד כששוכחים.</span></span>
@@ -1373,6 +1384,7 @@
       <div class="chips" role="tablist">${chips.map(([f, l]) => `<button class="chip ${wordsFilter === f ? 'on' : ''}" data-filter="${f}" role="tab" aria-selected="${wordsFilter === f}">${l}<small>${count(f)}</small></button>`).join('')}</div>
       ${['seen', 'say', 'get'].includes(wordsFilter) ? '<p class="gram-intro"><b>יודע להגיד:</b> בפעם האחרונה אמרת את הביטוי לבד מעברית, בלי רמז. <b>מבין:</b> למדת אותו, אבל עוד לא אמרת אותו לבד. החזרות הופכות "מבין" ל"יודע להגיד".</p>' : ''}
       ${wordsFilter === 'gram' ? '<p class="gram-intro">המילים הקטנות שמחברות משפט באנגלית, ומה שאין להן תמיד מקבילה בעברית. בכל שיעור, כשמשפט כולל אחת מהן, ההסבר מופיע ב"למה ככה?".</p>' : ''}
+      ${['seen', 'get'].includes(wordsFilter) && getIds().length ? `<button class="btn block get-drill" data-get-drill>${icon('mic')} תרגל את מה שאני רק מבין (${getIds().length})</button>` : ''}
       <div class="${wordsFilter === 'gram' ? 'gram-list' : 'list'}" data-words>${wordsItems()}</div>`;
   }
 
@@ -1502,6 +1514,8 @@
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
     app.querySelectorAll('[data-yday]').forEach(b => b.addEventListener('click', startYday));
+    app.querySelectorAll('[data-get-drill]').forEach(b => b.addEventListener('click', startGetDrill));
+    app.querySelectorAll('[data-words-get]').forEach(a => a.addEventListener('click', () => { wordsFilter = 'get'; wordsQuery = ''; }));
     app.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => startSound(b.dataset.sound)));
     app.querySelectorAll('[data-say-slow]').forEach(b => b.addEventListener('click', () => speak(b.dataset.saySlow, { slow: true })));
     app.querySelectorAll('[data-pron-drill]').forEach(b => b.addEventListener('click', startPronDrill));
@@ -1891,6 +1905,20 @@
       ...ids.map(id => ({ t: 'quiz', id, kind: 'speak' })),
       { t: 'done' }
     ], review: true, yday: true, doneTitle: 'חיזקת את המשפטים מהשיעור הקודם!', pool: poolFor(ids) });
+  }
+
+  // תרגול: רק ביטויים שאתה מבין אבל עוד לא אמרת לבד. קודם מה שנכשלת בו, אחר כך עם רמז, ואז השאר
+  const getIds = () => Object.keys(S.cards).filter(id => CARDS[id] && sayState(id) === 'get');
+  function startGetDrill() {
+    const all = getIds();
+    if (!all.length) { toast('אין ביטויים שאתה רק מבין. כל הכבוד!'); return; }
+    const rank = id => ({ fail: 0, hint: 1 })[S.cards[id].say] ?? 2;
+    const ids = shuffle(all).sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+    openPlayer({ title: 'מה שאני רק מבין', steps: [
+      { t: 'intro', html: `<p class="ask">מבין → יודע להגיד</p><h2 class="he-big">${ids.length} ביטויים שאתה מבין, אבל עוד לא אמרת לבד</h2><div class="card"><p>רואים בעברית, ואומרים באנגלית לבד. נתקעת? יש רמז. כל ביטוי שתגיד לבד, בלי רמז, יעבור ל"יודע להגיד".</p></div>` },
+      ...ids.map(id => ({ t: 'quiz', id, kind: 'speak' })),
+      { t: 'done' }
+    ], review: true, getIds: ids, doneTitle: 'תרגלת את מה שאתה רק מבין!', pool: poolFor(ids) });
   }
 
   // חזרה של 2 דקות: 5 ביטויים, קודם מה שמחכה לחזרה ומה שקשה
@@ -2522,6 +2550,7 @@
         <div class="tile t3">${icon('book')}<div><b>${learnedCount()}</b><br><span>ביטויים שלמדת</span></div></div>
         <div class="tile t2">${icon('clock')}<div><b>${minutesToday()}</b><br><span>דקות היום</span></div></div>
       </div>
+      ${p.getIds ? (() => { const n = p.getIds.filter(id => sayState(id) === 'say').length; return `<div class="card meter-done"><b>${n} מתוך ${p.getIds.length} עברו ל"יודע להגיד"</b><small>${n === p.getIds.length ? 'כולם! מעולה.' : 'מה שלא עבר יחכה לתרגול הבא.'}${getIds().length ? ` ${getIds().length === 1 ? 'נשאר ביטוי אחד' : `נשארו ${getIds().length} ביטויים`} שאתה רק מבין.` : ''}</small></div>`; })() : ''}
       ${p.mic1 && p.mic1[0] >= 2 ? `<a class="card meter-done" href="#/say" data-finish-say><b>הטלפון הבין אותך בניסיון הראשון: ${p.mic1[1]} מתוך ${p.mic1[0]}</b><small>${p.mic1[1] === p.mic1[0] ? 'הגייה מצוינת!' : 'לחץ כדי לראות אילו מילים כדאי לחזק'}</small></a>` : ''}
       ${p.dialog ? `<div class="card"><h3>רוצה להתאמן עוד?</h3><p>${p.hard ? 'עשית את זה בלי רמזים. זו שליטה אמיתית!' : 'נסה את אותה שיחה שוב, הפעם בלי לראות את האנגלית.'}</p>${p.hard ? '' : '<div class="row" style="margin-top:12px"><button class="btn accent" data-hard>שוב, בלי רמזים</button></div>'}</div>` : ''}
       ${!p.review && nl && nl.unit !== (p.lesson && p.lesson.unit) ? `<div class="tip"><h3>סיימת את שבוע ${p.lesson.unit}!</h3><p>בשבוע הבא: ${esc(COURSE[nl.unit - 1].title)}.</p></div>` : ''}
