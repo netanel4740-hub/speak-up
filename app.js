@@ -148,7 +148,46 @@
         : behind > 0 ? [`מאחור ב${behind === 1 ? 'שיעור אחד' : `-${behind} שיעורים`}`, 'אפשר להשלים היום או בימים הקרובים. גם שיעור נוסף אחד עוזר.']
           : ahead >= 2 ? [`לפני הלוח ב-${ahead} שיעורים`, 'מעולה! ככה תגיע ליעד ואפילו לפניו.']
             : ['בקצב!', 'ככה מגיעים ליעד. להמשיך בדיוק ככה.'];
-    return { target: P.target, total, dc, left, daysLeft, perDay, perWeek, rate, behind, status };
+    return { target: P.target, total, dc, left, daysLeft, perDay, perWeek, rate, behind, status, expected: expAt(passed + 1) };
+  }
+
+  // ---------- סרגל הדרך: מאיפה התחלת, איפה אתה, ולאן מגיעים ----------
+  // הרמות לפי השבוע שבו כל אחת מתחילה. האחוז = כמה מהשיעורים בדרך ליעד כבר מאחוריך.
+  const LEVEL_STOPS = [
+    [1, 'מתחיל', 'מתחיל: מילים ומשפטים ראשונים'],
+    [5, 'בסיסי', 'בסיסי: מסתדר במצבים פשוטים'],
+    [13, 'מסתדר', 'מסתדר ביום-יום: קניות, טלפון, טיולים'],
+    [22, 'שוטף', 'מדבר שוטף על נושאים מוכרים'],
+    [27, 'בינוני', 'בינוני: סיפורים, דעות ועבודה']
+  ];
+  const unitPos = un => { const i = LESSONS.findIndex(L => L.unit === un); return i < 0 ? 100 : i / LESSONS.length * 100; };
+  function rulerHtml() {
+    const total = LESSONS.length, dc = doneCount();
+    const now = Math.round(dc / total * 100);
+    const stops = LEVEL_STOPS.map(([un, short, long]) => ({ un, short, long, pos: unitPos(un), at: LESSONS.findIndex(L => L.unit === un) }));
+    const cur = [...stops].reverse().find(x => dc >= x.at) || stops[0];
+    const nxt = stops.find(x => x.at > dc);
+    const startU = S.placed && S.placed.unit > 1 ? S.placed.unit : 1;
+    const start = Math.round(unitPos(startU));
+    const PI = planInfo();
+    const exp = PI && PI.left ? Math.min(100, Math.round(PI.expected / total * 100)) : null;
+    const edge = x => x < 6 ? 'edge-s' : x > 94 ? 'edge-e' : '';
+    const labels = [...stops.map(x => [x.pos, x.short, x === cur]), [100, 'היעד', !nxt && dc >= total]];
+    return `<section class="card ruler" aria-label="הדרך שלך: ${now} אחוז">
+        <div class="ruler__head"><div><h3>הדרך שלך</h3><small>מהיום הראשון ועד היעד</small></div><b class="ruler__pct">${now}%</b></div>
+        <div class="ruler__track">
+          <i class="ruler__fill" style="width:${now}%"></i>
+          ${stops.slice(1).map(x => `<span class="ruler__tick ${dc >= x.at ? 'on' : ''}" style="inset-inline-start:${x.pos}%"></span>`).join('')}
+          ${start > 0 ? `<span class="ruler__start" style="inset-inline-start:${start}%" title="כאן התחלת"></span>` : ''}
+          ${exp != null ? `<span class="ruler__plan" style="inset-inline-start:${exp}%" title="לפי התוכנית"></span>` : ''}
+          <span class="ruler__me" style="inset-inline-start:${now}%"></span>
+        </div>
+        <div class="ruler__labels">${labels.map(([pos, t, on], i) => `<span class="${i % 2 ? 'low' : ''} ${on ? 'cur' : ''} ${edge(pos)}" style="inset-inline-start:${pos}%">${t}</span>`).join('')}</div>
+        <p class="ruler__now">${dc >= total ? '<b>הגעת ליעד!</b> סיימת את כל הקורס. מכאן ממשיכים עם שיחות, סדרות וחזרות.'
+          : `<b>עכשיו: ${esc(cur.long)}.</b> ${nxt ? `עוד ${lessonsWord(nxt.at - dc)} לרמה הבאה: ${esc(nxt.long)}.` : `עוד ${lessonsWord(total - dc)} ליעד.`}`}</p>
+        <p class="ruler__goal"><b>היעד:</b> לדבר על כל נושא של יום-יום, לספר, להסביר ולהגיד דעה, בביטחון.</p>
+        ${start > 0 || exp != null ? `<div class="ruler__legend">${start > 0 ? `<span><i class="lg-start"></i>כאן התחלת (${start}%)</span>` : ''}${exp != null ? `<span><i class="lg-plan"></i>לפי התוכנית היית אמור להיות ב-${exp}%</span>` : ''}</div>` : ''}
+      </section>`;
   }
 
   const minutesToday = () => Math.round(((S.days[today()] || {}).sec || 0) / 60);
@@ -593,6 +632,7 @@
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
       ${planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${planStrip}${review}${quick}</div>` : ''}
+      ${S.placed || doneCount() ? rulerHtml() : ''}
       ${phraseDay}
       <div class="tiles">
         <div class="tile t1">${icon('flame')}<div><b>${st}</b><br><span>${st === 1 ? 'יום ברצף' : 'ימים ברצף'}</span></div></div>
@@ -905,9 +945,9 @@
       <header class="top"><div><small>${COURSE.length} שבועות · ${planInfo() && planInfo().left ? `${planInfo().perWeek} שיעורים בשבוע, לפי התוכנית שלך` : 'כל יום · רבע שעה ביום'}</small><h1>המסלול שלך</h1></div></header>
       <section class="card">
         <h3>${all} מתוך ${LESSONS.length} שיעורים</h3>
-        <p>שיעור אחד ביום, 7 ימים בשבוע: 4 שיעורים של ביטויים, שיעור של 10 מילים חשובות, שיחה, וחזרה שבועית. מעבר לזה, מתי שבא לך: האזנה בנסיעה.</p>
-        <div class="bar" style="margin-top:14px"><i style="width:${all / LESSONS.length * 100}%"></i></div>
+        <p>בכל שבוע: 4 שיעורים של ביטויים, שיעור של 10 מילים חשובות, שיחה, וחזרה שבועית. מעבר לזה, מתי שבא לך: האזנה בנסיעה.</p>
       </section>
+      ${rulerHtml()}
       <section class="tip">
         <h3>איך זה נחרט בראש</h3>
         <p><b>כל יום, באותה שעה.</b> רבע שעה כל יום עדיף על שעתיים פעם בשבוע.</p>

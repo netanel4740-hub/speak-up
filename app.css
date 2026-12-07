@@ -428,3 +428,28 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .warn { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--bad-bg); color: var(--bad); font-weight: 500; }
 .warn.soft { background: var(--surface-2); color: var(--ink); }
 .badge.late { background: var(--bad-bg); color: var(--bad); }
+
+/* סרגל הדרך */
+.ruler__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ruler__head small { color: var(--muted); font-size: 14px; }
+.ruler__pct { font: 900 36px/1 'Rubik', sans-serif; color: var(--ink); }
+.ruler__track { position: relative; height: 16px; border-radius: 99px; background: var(--surface-2); margin: 18px 10px 0; }
+.ruler__fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 99px; background: var(--accent); min-width: 16px; transition: width .5s ease; }
+.ruler__tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-inline-start: -1px; background: var(--line); border-radius: 2px; }
+.ruler__tick.on { background: var(--ink); opacity: .35; }
+.ruler__me { position: absolute; top: 50%; width: 26px; height: 26px; margin-inline-start: -13px; transform: translateY(-50%); border-radius: 50%; background: var(--surface); border: 5px solid var(--ink); box-shadow: var(--shadow); }
+.ruler__start { position: absolute; top: -7px; bottom: -7px; width: 4px; margin-inline-start: -2px; background: var(--ok); border-radius: 2px; }
+.ruler__plan { position: absolute; top: -9px; width: 0; height: 0; margin-inline-start: -7px; border: 7px solid transparent; border-top: 9px solid var(--bad); border-bottom: 0; }
+.ruler__labels { position: relative; height: 44px; margin: 8px 10px 4px; font-size: 13px; color: var(--muted); }
+.ruler__labels span { position: absolute; top: 0; transform: translateX(50%); white-space: nowrap; }
+.ruler__labels span.low { top: 20px; }
+.ruler__labels span.edge-s { transform: none; }
+.ruler__labels span.edge-e { inset-inline-start: auto !important; inset-inline-end: 0; transform: none; }
+.ruler__labels span.cur { color: var(--ink); font-weight: 800; }
+.ruler__now { margin-top: 8px; }
+.ruler__goal { margin-top: 6px; color: var(--muted); font-size: 15px; }
+.ruler__legend { display: grid; gap: 4px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.ruler__legend span { display: flex; align-items: center; gap: 8px; }
+.ruler__legend i { display: inline-block; flex: none; }
+.lg-start { width: 4px; height: 16px; background: var(--ok); border-radius: 2px; }
+.lg-plan { width: 0; height: 0; border: 6px solid transparent; border-top: 8px solid var(--bad); border-bottom: 0; }
