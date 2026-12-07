@@ -147,13 +147,17 @@
     const behind = expAt(passed) - dc; // חיובי = מאחור, גם אחרי מה שעשית היום
     const ahead = dc - expAt(passed + 1); // חיובי = עשית יותר מהמכסה של היום
     // המכסה של היום: מה שצריך כדי להיות בקצב בסוף היום (לפחות 1, ולא יותר משיעור מעל הקצב הרגיל)
-    const perDay = left ? Math.min(Math.max(1, expAt(passed + 1) - (dc - doneTodayCount())), Math.ceil(rate) + 1) : 0;
-    const status = !left ? ['סיימת את כל הקורס!', 'כל הכבוד. עכשיו ממשיכים עם חזרות, שיחות וסדרות באנגלית.']
+    const M = memInfo();
+    let perDay = left ? Math.min(Math.max(1, expAt(passed + 1) - (dc - doneTodayCount())), Math.ceil(rate) + 1) : 0;
+    if (left && M.weak) perDay = 1;
+    const status = left && M.brake ? ['קודם חזרה, אחר כך שיעור חדש', `${M.why} כדאי לרענן לפני שממשיכים, ורק אחר כך שיעור אחד.`]
+      : left && M.weak ? ['היום: חזרה ושיעור אחד', 'עשית חזרה, יפה. הזיכרון עוד מתחזק, אז היום מספיק שיעור אחד. כשהזיכרון יחזור, חוזרים לקצב הרגיל.']
+      : !left ? ['סיימת את כל הקורס!', 'כל הכבוד. עכשיו ממשיכים עם חזרות, שיחות וסדרות באנגלית.']
       : daysLeft < 1 ? ['תאריך היעד עבר', `נשארו ${lessonsWord(left)}. כדאי לקבוע תאריך חדש.`]
         : behind > 0 ? [`מאחור ב${behind === 1 ? 'שיעור אחד' : `-${behind} שיעורים`}`, 'אפשר להשלים היום או בימים הקרובים. גם שיעור נוסף אחד עוזר.']
           : ahead >= 2 ? [`לפני הלוח ב-${ahead} שיעורים`, 'מעולה! ככה תגיע ליעד ואפילו לפניו.']
             : ['בקצב!', 'ככה מגיעים ליעד. להמשיך בדיוק ככה.'];
-    return { target: P.target, total, dc, left, daysLeft, perDay, perWeek, rate, behind, status, expected: expAt(passed + 1) };
+    return { target: P.target, total, dc, left, daysLeft, perDay, perWeek, rate, behind, status, expected: expAt(passed + 1), mem: M };
   }
 
   // ---------- סרגל הדרך: מאיפה התחלת, איפה אתה, ולאן מגיעים ----------
@@ -169,11 +173,28 @@
   // כמה מהקורס אתה באמת יודע עכשיו: כל ביטוי ומילה נספרים לפי הקופסה שלהם בחזרות,
   // וביטוי שעבר הרבה זמן מאז שהיה צריך לחזור עליו נחלש בהדרגה (כנראה נשכח)
   const BOX_W = [0, 0.35, 0.55, 0.75, 0.9, 1];
-  function cardStrength(c) {
-    if (!c || !c.box) return 0;
+  // כמה הביטוי עוד טרי: 1 = בזמן. כל יום שעובר אחרי מועד החזרה מחליש אותו, ומהר יותר בביטוי חדש
+  function cardFresh(c) {
     const I = IV[c.box] || 1;
     const od = c.due ? Math.max(0, dayDiff(c.due, today())) : 0;
-    return BOX_W[c.box] * (I / (I + od));
+    return I / (I + od);
+  }
+  function cardStrength(c) {
+    if (!c || !c.box) return 0;
+    return BOX_W[c.box] * cardFresh(c);
+  }
+  // הזיכרון שלך: כמה ממה שלמדת אתה עוד זוכר, כמה חזרות מחכות, וכמה אתה יודע להגיד לבד.
+  // כשהזיכרון נחלש, התוכנית מבקשת קודם חזרה ומורידה את המכסה של היום לשיעור אחד
+  const MEM_KEEP = 70, MEM_DUE = 25;
+  function memInfo() {
+    const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0);
+    const keep = learned.length ? Math.round(learned.reduce((t, id) => t + cardFresh(S.cards[id]), 0) / learned.length * 100) : 100;
+    const due = dueCards().length;
+    const sayPct = learned.length ? Math.round(learned.filter(id => sayState(id) === 'say').length / learned.length * 100) : 0;
+    const revToday = !!(S.days[today()] || {}).rev;
+    const weak = doneCount() >= 4 && due > 0 && (keep < MEM_KEEP || due >= MEM_DUE);
+    const why = [keep < MEM_KEEP ? `אתה זוכר בערך ${keep}% ממה שלמדת.` : '', due >= MEM_DUE ? `מחכות לך ${due} חזרות.` : ''].filter(Boolean).join(' ');
+    return { learned: learned.length, keep, due, sayPct, revToday, weak, brake: weak && !revToday, why };
   }
   function knowPct() {
     const ids = Object.keys(CARDS).filter(id => CARDS[id].unit > 0);
@@ -205,12 +226,12 @@
     const edge = x => x < 6 ? 'edge-s' : x > 94 ? 'edge-e' : '';
     const labels = [...stops.map(x => [x.pos, x.short, x === cur]), [100, 'היעד', !nxt && dc >= total]];
     // פער: עברת הרבה יותר ממה שאתה זוכר
-    const keep = now ? Math.round(know / now * 100) : 0;
-    const due = dueCards().length;
-    const gap = !dc ? '' : keep < 60
-      ? `<div class="ruler__gap"><p><b>עברת יותר ממה שאתה זוכר.</b> אתה זוכר בערך ${keep}% ממה שעברת. ביטויים שלא חוזרים עליהם בזמן מתחילים להישכח, וחזרה קצרה מעלה את האחוז.</p>
+    const M = memInfo();
+    const keep = M.keep, due = M.due;
+    const gap = !dc || !M.learned ? '' : keep < MEM_KEEP
+      ? `<div class="ruler__gap"><p><b>חלק ממה שלמדת מתחיל להישכח.</b> אתה זוכר בערך ${keep}% ממה שלמדת. ביטויים שלא חוזרים עליהם בזמן מתחילים להישכח, וחזרה קצרה מעלה את האחוז.</p>
           ${due ? `<button class="btn small" data-go="review">${icon('repeat')} חזרה של היום (${due})</button>` : `<button class="btn small" data-quick>${icon('repeat')} חזרה של 2 דקות</button>`}</div>`
-      : `<p class="ruler__gap ok"><b>אתה זוכר טוב את מה שלמדת</b> (בערך ${keep}% ממה שעברת). ככה ממשיכים.</p>`;
+      : `<p class="ruler__gap ok"><b>אתה זוכר טוב את מה שלמדת</b> (בערך ${keep}%). ככה ממשיכים.</p>`;
     return `<section class="card ruler" aria-label="הדרך שלך: אתה יודע ${know} אחוז, עברת ${now} אחוז">
         <div class="ruler__head"><div><h3>הדרך שלך</h3><small>מהיום הראשון ועד היעד</small></div>
           <div class="ruler__pcts"><div class="ruler__stat"><b class="ruler__pct">${know}%</b><small>אתה יודע</small></div><div class="ruler__stat pass"><b>${now}%</b><small>עברת</small></div></div></div>
@@ -666,6 +687,13 @@
         <h2>עכשיו מדברים חופשי</h2>
         <p>המשך עם חזרה יומית, ותרגל שיחה אמיתית עם המורה הפרטי למטה.</p>
         <button class="btn" data-go="review" ${due ? '' : 'disabled'}>${icon('repeat')} חזרה של היום</button></section>`;
+    } else if (PI && PI.mem.brake && PI.left) {
+      const rn = Math.min(20, due);
+      hero = `<section class="hero"><span class="eyebrow">התוכנית שלך · קודם זיכרון</span>
+        <h2>קודם חזרה, אחר כך שיעור חדש</h2>
+        <p>${esc(PI.mem.why)} ביטויים שלא חוזרים עליהם הולכים לאיבוד, אז לפני שממשיכים קדימה כדאי לרענן. ${rn} ביטויים, כ-${Math.max(2, Math.round(rn * 0.4))} דקות.</p>
+        <button class="btn" data-go="review">${icon('repeat')} חזרה של היום</button>
+        <button class="link-btn hero-skip" data-lesson="${L.id}">דלג, ותתחיל את השיעור הבא</button></section>`;
     } else if (doneToday) {
       hero = `<section class="hero"><span class="eyebrow">שבוע ${L.unit} מתוך ${COURSE.length} · ${esc(unit.title)}</span>
         <h2>כל הכבוד, ${esc(S.settings.name)}!</h2>
@@ -679,7 +707,7 @@
     }
 
     // החזרות נכנסות לחימום של השיעור. כפתור נפרד רק כשיש הרבה, או אחרי שסיימת להיום
-    const review = (due && (doneToday || due > 6 || !L)) ? `<button class="item" data-go="review">
+    const review = (due && (doneToday || due > 6 || !L) && !(PI && PI.mem.brake && PI.left && L)) ? `<button class="item" data-go="review">
         <span class="badge now">${icon('repeat')}</span>
         <span class="item__main"><b>חזרה: ${due} ביטויים מחכים לך</b><small>כ-${Math.max(2, Math.round(due * 0.4))} דקות. ככה הם נשארים בזיכרון.</small></span>
         ${icon('back')}</button>` : '';
@@ -690,7 +718,7 @@
         <span class="item__main"><b>${Y.title}: ${Y.ids.length} משפטים</b><small>דקה או שתיים. תגיד כל אחד לבד מעברית, לפני שיעור חדש.</small></span>
         ${icon('back')}</button>` : '';
     const planStrip = PI ? `<a class="item" href="#/plan">
-        <span class="badge ${PI.behind > 0 ? 'late' : 'done'}">${icon('flag')}</span>
+        <span class="badge ${PI.behind > 0 || (PI.left && PI.mem.weak) ? 'late' : 'done'}">${icon('flag')}</span>
         <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${PI.left ? `${PI.perWeek} שיעורים בשבוע` : 'הקורס הושלם'}</small></span>
         ${icon('back')}</a>` : '';
     const quick = learnedCount() ? `<button class="item" data-quick>
@@ -898,6 +926,16 @@
         <div class="bar"><i style="width:${Math.round(dc / total * 100)}%"></i></div></section>` : `<section class="card">
         <h3>מסיימים מהר יותר</h3>
         <p>בוחרים עד מתי לסיים את כל הקורס, והאפליקציה מחשבת כמה שיעורים ביום צריך. כל יום היא מראה אם אתה בקצב, מאחור או לפני הלוח.</p></section>`}
+      ${(() => { const M = memInfo(); return M.learned ? `<section class="card mem">
+        <h3>הזיכרון שלך</h3>
+        <div class="plan-calc">
+          <div class="${M.keep < MEM_KEEP ? 'low' : ''}"><b>${M.keep}%</b><span>זוכר ממה שלמדת</span></div>
+          <div><b>${M.sayPct}%</b><span>יודע להגיד</span></div>
+          <div class="${M.due >= MEM_DUE ? 'low' : ''}"><b>${M.due}</b><span>חזרות מחכות</span></div>
+        </div>
+        <p>התוכנית בודקת את זה כל יום. אם אתה זוכר פחות מ-${MEM_KEEP}% ממה שלמדת, או שמחכות ${MEM_DUE} חזרות או יותר, היא מבקשת קודם חזרה, ומורידה את המכסה של היום לשיעור אחד. כשהזיכרון חוזר, חוזרים לקצב הרגיל.</p>
+        ${M.brake ? `<button class="btn block" data-go="review" style="margin-top:12px">${icon('repeat')} חזרה של היום (${Math.min(20, M.due)})</button>` : ''}
+      </section>` : ''; })()}
       <section class="card">
         <h3>${PI ? 'לשנות את תאריך היעד' : 'עד מתי לסיים?'}</h3>
         <p>הקורס כולל ${COURSE.length} שבועות: שלב 1 (יסודות של יום-יום) ושלב 2 (רמה בינונית). סך הכל ${total} שיעורים, ועשית ${dc}.</p>
@@ -1884,7 +1922,7 @@
       ...due.map(id => ({ t: 'quiz', id, kind: (S.cards[id].box || 0) <= 2 ? 'speak' : pick(kinds) })),
       { t: 'done' }
     ];
-    openPlayer({ title: 'חזרה', steps, review: true, pool: poolFor(due) });
+    openPlayer({ title: 'חזרה', steps, review: true, daily: true, pool: poolFor(due) });
   }
 
   // המשפטים מיום הלימוד האחרון: אומרים כל אחד לבד מעברית, לפני שיעור חדש
@@ -2531,6 +2569,7 @@
     if (!p.logged) {
       if (p.lesson && !S.done[p.lesson.id]) S.done[p.lesson.id] = today();
       if (p.yday) S.yday = today();
+      if (p.daily) (S.days[today()] || (S.days[today()] = { sec: 0, xp: 0, sessions: 0 })).rev = 1;
       if (p.snd) { S.sounds = S.sounds || {}; S.sounds[p.snd] = Math.max(p.answered ? Math.round(p.correct / p.answered * 100) : 0, S.sounds[p.snd] || 0); }
       logDay(sec, p.correct);
       p.logged = true;

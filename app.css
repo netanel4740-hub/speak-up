@@ -524,3 +524,8 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .ruler__say small { color: var(--muted); font-size: 14px; }
 .get-drill { margin-bottom: 14px; }
 .ruler__say .bar { background: var(--surface); }
+
+/* הזיכרון שלך: מסך התוכנית */
+.mem p { margin-top: 12px; }
+.plan-calc div.low { background: var(--bad-bg); }
+.plan-calc div.low b { color: var(--bad); }
