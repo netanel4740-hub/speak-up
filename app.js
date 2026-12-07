@@ -406,7 +406,28 @@
     for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[m][n];
   }
-  const same = (a, b) => a === b || a + 's' === b || b + 's' === a || (a.length >= 4 && lev(a, b) <= 1) || (a.length >= 7 && lev(a, b) <= 2);
+  // מילים שנשמעות אותו דבר. הזיהוי לא יכול לדעת איזו מהן אמרת, אז כולן נכונות
+  const HOMO = {};
+  [['their', 'there', 'theyre'], ['to', 'too', 'two'], ['for', 'four', 'fore'], ['here', 'hear'], ['no', 'know'], ['right', 'write'],
+    ['by', 'buy', 'bye'], ['then', 'than'], ['our', 'hour'], ['one', 'won'], ['see', 'sea'], ['meet', 'meat'], ['week', 'weak'],
+    ['wait', 'weight'], ['wear', 'where'], ['weather', 'whether'], ['son', 'sun'], ['new', 'knew'], ['whole', 'hole'], ['red', 'read'],
+    ['eight', 'ate'], ['hi', 'high'], ['i', 'eye'], ['would', 'wood'], ['which', 'witch'], ['through', 'threw'], ['him', 'hymn'],
+    ['your', 'youre', 'yore'], ['whose', 'whos'], ['piece', 'peace'], ['sale', 'sail'], ['pair', 'pear'], ['fair', 'fare'],
+    ['dear', 'deer'], ['flour', 'flower'], ['knows', 'nose'], ['so', 'sew'], ['road', 'rode'], ['made', 'maid'], ['not', 'knot']].forEach(g => g.forEach(w => { if (!HOMO[w]) HOMO[w] = g[0]; }));
+  const homo = w => HOMO[w] || w;
+  // צורה "שמיעתית" של מילה: בלי ה׳ בהתחלה (her = er), TH כמו D (them = dem), בלי אותיות כפולות ובלי e בסוף
+  const phon = w => w.replace(/^wh/, 'w').replace(/^h(?=.)/, '').replace(/th/g, 'd').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1/g, '$1').replace(/(?<=..)e$/, '');
+  const EXACT = new Set(['am', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'not', 'a', 'an', 'the']);
+  const same = (a, b) => {
+    if (a === b || a + 's' === b || b + 's' === a) return true;
+    if (homo(a) === homo(b)) return true;
+    if (EXACT.has(a) || EXACT.has(b)) return false;
+    const pa = phon(a), pb = phon(b);
+    return pa === pb || (a.length >= 4 && lev(a, b) <= 1) || (a.length >= 7 && lev(a, b) <= 2);
+  };
+  // הזיהוי כותב they're כשאמרת their, ו-you're כשאמרת your. בודקים גם את הגרסה הזו
+  const ALT_FORMS = [[/\bthey(?:'re| are)\b/gi, 'their'], [/\byou(?:'re| are)\b/gi, 'your'], [/\bwho(?:'s| is)\b/gi, 'whose']];
+  const withForms = alts => [...alts, ...alts.flatMap(a => ALT_FORMS.map(([r, w]) => a.replace(r, w)).filter(x => x !== a))];
   // מחזיר אילו מילים במשפט היעד נאמרו (לפי הסדר)
   function matchWords(target, heard) {
     const T = tokens(target), H = tokens(heard);
@@ -437,7 +458,7 @@
   }
   function scoreSpeech(target, alts) {
     let best = { score: 0, hit: [], ops: [], T: tokens(target), H: [], heard: alts[0] || '' };
-    for (const a of alts) {
+    for (const a of withForms(alts)) {
       const r = matchWords(target, a);
       const score = r.T.length ? r.hit.filter(Boolean).length / r.T.length : 0;
       if (score > best.score || !best.H.length) best = { ...r, score, heard: a };
@@ -495,14 +516,29 @@
   const STRICT = new Set([...BE, 'do', 'does', 'did', 'to', 'not']);
   const passed = (res, mark = 0.75) => res.score >= mark && !res.ops.some(o => (o.op === 'del' || o.op === 'sub') && STRICT.has(o.t));
   // התוצאה המלאה אחרי שדיברת: המילים, מה שמעתי, ומה לתקן
+  const TH_VOICED = new Set(['the', 'this', 'that', 'these', 'those', 'they', 'them', 'their', 'theirs', 'there', 'then', 'than', 'though', 'with',
+    'other', 'mother', 'father', 'brother', 'weather', 'together', 'either', 'neither', 'rather', 'without', 'clothes', 'breathe', 'further', 'whether', 'themselves', 'another']);
+  function mouthTip(res) {
+    const miss = res.ops.filter(o => o.op === 'del' || o.op === 'sub').map(o => o.t);
+    for (const w of miss) {
+      if (/th/.test(w)) return [w, TH_VOICED.has(w)
+        ? 'יש כאן TH עם קול. מוציאים את קצה הלשון קצת בין השיניים, ומפעילים קול. שים יד על הגרון ותרגיש רטט. לא ד׳.'
+        : 'יש כאן TH בלי קול. מוציאים את קצה הלשון קצת בין השיניים, ונושפים אוויר. לא ס׳ ולא ט׳.', true];
+      if (/^wh?[aeiouy]/.test(w) && !/^who/.test(w)) return [w, 'ה-W בהתחלה נעשית עם שפתיים עגולות, כמו לנשיקה, בלי לגעת בשיניים. כמו "אוּ" קצר, ולא ו׳.', true];
+      if (/^h[aeiouy]/.test(w) && !/^hour|^honest/.test(w)) return [w, 'יש כאן H בהתחלה. נושפים אוויר כמו ה׳ ברורה, ולא בולעים אותה. אומרים her ולא er, ואומרים him ולא im.', false];
+    }
+    return null;
+  }
   function resultHtml(target, res, passMark = 0.75) {
     const tips = res.score >= 0.95 ? [] : corrections(target, res);
     const ok = passed(res, passMark);
+    const mt = ok ? null : mouthTip(res);
     return `<div class="score">${scoreHtml(target, res)}</div>
       <p class="score-note">${scoreNote(res, passMark)}</p>
       ${!ok || tips.length ? `<div class="fix">
         <p><b>שמעתי:</b> <bdi class="en">${esc(res.heard)}</bdi></p>
         ${tips.map(t => `<p>${mix(t)}</p>`).join('')}
+        ${mt ? `<div class="fix__mouth"><b>איך אומרים <bdi class="en">${esc(mt[0])}</bdi></b><p>${esc(mt[1])}</p>${mt[2] ? '<small>יש תרגול מלא של הצליל הזה במסך "צלילים קשים".</small>' : ''}</div>` : ''}
         ${!ok ? '<p class="fix__how">הקשב לגרסה הנכונה, ותגיד שוב.</p>' : ''}
       </div>` : ''}`;
   }
@@ -1772,7 +1808,7 @@
         <button class="icon-btn big" data-say="${esc(s.en)}" aria-label="השמע">${icon('speaker')}</button>
         <button class="icon-btn" data-say="${esc(s.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button>
       </div>
-      ${SR ? `${micBlock()}<div data-result></div>` : '<p class="card center">הקשב, ותגיד את המשפט בקול פעמיים.</p>'}
+      ${SR ? `${micBlock(undefined, s.en)}<div data-result></div>` : '<p class="card center">הקשב, ותגיד את המשפט בקול פעמיים.</p>'}
     `, nextBtn('הבא'));
     wireNext();
     speak(s.en);
@@ -1783,7 +1819,7 @@
       beep(ok);
       $('[data-result]').innerHTML = resultHtml(s.en, res, 0.7);
       if (!ok) setTimeout(() => speak(s.en, { slow: true }), 600);
-    }));
+    }, 0.7));
   }
 
   function startDialog(L, hard = false) {
@@ -1835,13 +1871,86 @@
   }
 
   // כפתור מיקרופון משותף
-  function micBlock(label = 'לחץ ותגיד בקול') {
-    return `<button class="mic" data-mic><span class="ring">${icon('mic')}</span><span data-mic-label>${label}</span></button><p class="heard" data-heard aria-live="polite"></p>`;
+  const CAN_REC = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function micBlock(label = 'לחץ ותגיד בקול', recTarget = '') {
+    return `<button class="mic" data-mic><span class="ring">${icon('mic')}</span><span data-mic-label>${label}</span></button><p class="heard" data-heard aria-live="polite"></p>
+      ${recTarget && CAN_REC ? `<button class="rec-btn" data-rec="${esc(recTarget)}">${icon('headphones')}<span data-rec-label>הקלט ושמע את עצמך מול הדובר</span></button>` : ''}`;
   }
-  async function runMic(target, onDone) {
+  // מקליטים אותך, משמיעים לך את ההקלטה, ומיד אחריה את הדובר. ככה שומעים לבד מה שונה
+  let recSelf = null;
+  async function recordSelf(b) {
+    const lbl = b.querySelector('[data-rec-label]');
+    if (recSelf) { recSelf.stop(); return; }
+    stopListening();
+    if (TTS) speechSynthesis.cancel();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { lbl.textContent = 'צריך לאשר גישה למיקרופון'; return; }
+    const mr = new MediaRecorder(stream);
+    const chunks = [];
+    let cancelled = false;
+    mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const timer = setTimeout(() => recSelf && recSelf.stop(), 8000);
+    recSelf = { stop: () => { if (mr.state === 'recording') mr.stop(); }, cancel: () => { cancelled = true; if (mr.state === 'recording') mr.stop(); } };
+    b.classList.add('on');
+    lbl.textContent = 'מקליט... תגיד את המשפט ולחץ כשסיימת';
+    mr.onstop = () => {
+      clearTimeout(timer);
+      recSelf = null;
+      stream.getTracks().forEach(t => t.stop());
+      b.classList.remove('on');
+      if (cancelled || !b.isConnected) return;
+      if (!chunks.length) { lbl.textContent = 'לא הוקלט כלום. לחץ ונסה שוב'; return; }
+      const url = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }));
+      const a = new Audio(url);
+      b.classList.add('play');
+      lbl.textContent = 'ככה אתה נשמע...';
+      let went = false;
+      const after = () => {
+        if (went) return; went = true;
+        URL.revokeObjectURL(url);
+        if (!b.isConnected) return;
+        lbl.textContent = 'וככה הדובר...';
+        setTimeout(() => speak(b.dataset.rec).then(() => { b.classList.remove('play'); if (b.isConnected) lbl.textContent = 'הקלט שוב והשווה'; }), 300);
+      };
+      a.onended = after;
+      a.onerror = after;
+      a.play().catch(after);
+    };
+    mr.start();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-rec]'); if (b) recordSelf(b); });
+
+  // אחרי 3 ניסיונות שלא זוהו: אפשר להגיד "אמרתי נכון" ולהמשיך. המשפט נכנס לחזרה של מחר
+  function markHard(target) {
+    Object.keys(CARDS).filter(id => CARDS[id].en === target || CARDS[id].ex === target).forEach(id => {
+      const c = S.cards[id] || (S.cards[id] = { box: 1, right: 0, wrong: 0, due: today(), last: today() });
+      if (!c.box) c.box = 1;
+      c.wrong = Math.max(2, c.wrong || 0);
+      c.due = addDays(today(), 1);
+    });
+    save();
+  }
+  function trustBlock(btn, target, res, mark) {
+    if (passed(res, mark)) return;
+    btn.dataset.fails = (+btn.dataset.fails || 0) + 1;
+    if (+btn.dataset.fails < 3) return;
+    const box = $('[data-result]');
+    if (!box || box.querySelector('[data-trust]')) return;
+    box.insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת כמו הדובר, אפשר להמשיך.</p>
+      <button class="btn ghost block" data-trust>${icon('check')} אמרתי נכון, ממשיכים</button><small>המשפט ייכנס לחזרה של מחר, כדי שתתרגל אותו שוב.</small></div>`);
+    box.querySelector('[data-trust]').addEventListener('click', () => {
+      markHard(target);
+      toast('נכנס לחזרה של מחר');
+      const nb = $('[data-next]');
+      if (nb) nb.click();
+    });
+  }
+  async function runMic(target, onDone, trustMark = 0) {
     const btn = $('[data-mic]');
     const heardEl = $('[data-heard]');
     const lbl = $('[data-mic-label]');
+    if (recSelf) recSelf.cancel();
     if (rec) { stopListening(); return; }
     btn.classList.add('on');
     lbl.textContent = 'מקשיב...';
@@ -1853,6 +1962,7 @@
       if (!alts.length) { heardEl.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
       const res = scoreSpeech(target, alts);
       onDone(res);
+      if (trustMark) trustBlock(btn, target, res, trustMark);
     } catch (err) {
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
@@ -1879,7 +1989,7 @@
         <button class="icon-btn big" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button>
         <button class="icon-btn" data-say="${esc(c.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button>
       </div>
-      ${SR ? `<p class="ask center" style="margin-top:14px">${c.word ? 'עכשיו אתה, תגיד את המשפט:' : 'עכשיו אתה:'}</p>${micBlock()}<div data-result></div>` : '<p class="card center">תגיד את המשפט בקול, פעמיים. זה הכי חשוב.</p>'}
+      ${SR ? `<p class="ask center" style="margin-top:14px">${c.word ? 'עכשיו אתה, תגיד את המשפט:' : 'עכשיו אתה:'}</p>${micBlock(undefined, target)}<div data-result></div>` : '<p class="card center">תגיד את המשפט בקול, פעמיים. זה הכי חשוב.</p>'}
       ${gramBlock(target)}
     `, nextBtn('הבא'));
     wireNext();
@@ -1890,7 +2000,7 @@
       $('[data-result]').innerHTML = resultHtml(target, res);
       if (passed(res)) beep(true);
       else setTimeout(() => speak(target, { slow: true }), 600);
-    }));
+    }, 0.75));
   }
 
   // תוצאה של תרגיל
@@ -2052,7 +2162,7 @@
           <div data-hint>${p.hard ? '' : `<p class="en" style="color:var(--muted);text-align:left;margin-top:6px">${esc(line[1])}</p>`}</div>
         </div>
         ${p.hard ? '' : gramBlock(line[1], false)}
-        ${SR ? `${micBlock()}<div data-result></div>` : ''}
+        ${SR ? `${micBlock(undefined, p.hard ? '' : line[1])}<div data-result></div>` : ''}
       ` : ''}
     `, isMe
       ? `<div class="row">${p.hard ? '<button class="btn ghost" data-hint-btn>רמז</button>' : ''}<button class="btn" data-next>${SR ? 'דלג' : 'אמרתי, הבא'}</button></div>`
@@ -2073,7 +2183,7 @@
       const nb = $('[data-next]');
       nb.textContent = ok ? 'הבא' : 'המשך בכל זאת';
       if (!ok) speak(line[1], { slow: true });
-    }));
+    }, 0.7));
   }
   function bubble(l, current, showHe) {
     const who = l[0] === 'me' ? S.settings.name : player.dialog.partner;
