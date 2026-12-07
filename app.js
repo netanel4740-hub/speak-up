@@ -84,9 +84,12 @@
   // ---------- חזרות חכמות (שיטת הקופסאות) ----------
   // קופסה 1: חוזר מחר. 2: בעוד 3 ימים. 3: שבוע. 4: שבועיים וחצי. 5: חודש.
   const IV = [0, 1, 3, 7, 16, 35];
-  function grade(id, ok) {
+  // how: 'hint' = נזכרת רק עם רמז (נשאר באותה קופסה, וחוזר מחר)
+  //      'passive' = זיהית בשמיעה או בסידור מילים. זה מעלה רק עד קופסה 3: "יודע" (4-5) רק כשאמרת לבד מעברית
+  function grade(id, ok, how = '') {
     const c = S.cards[id] || (S.cards[id] = { box: 0, right: 0, wrong: 0 });
-    if (ok) { c.right++; c.box = Math.min(5, (c.box || 0) + 1); }
+    if (ok && how === 'hint') { c.box = Math.max(1, c.box || 0); c.due = addDays(today(), 1); c.last = today(); save(); return; }
+    if (ok) { c.right++; const b = c.box || 0; c.box = how === 'passive' && b >= 3 ? b : Math.min(5, b + 1); }
     else { c.wrong++; c.box = 1; }
     c.due = addDays(today(), IV[c.box]);
     c.last = today();
@@ -1851,8 +1854,8 @@
     if (!due.length) { toast('אין חזרות שמחכות כרגע'); return; }
     const kinds = SR ? ['speak', 'speak', 'listen', 'build'] : ['listen', 'build', 'speak'];
     const steps = [
-      { t: 'intro', html: `<h2 class="he-big">חזרה: ${due.length} ביטויים</h2><div class="card"><p>ביטויים שלמדת וכדאי לרענן עכשיו, לפני שהם נשכחים. מה שתדע יחזור רק בעוד כמה ימים, ומה שקשה יחזור כבר מחר.</p></div>` },
-      ...due.map(id => ({ t: 'quiz', id, kind: pick(kinds) })),
+      { t: 'intro', html: `<h2 class="he-big">חזרה: ${due.length} ביטויים</h2><div class="card"><p>ביטויים שלמדת וכדאי לרענן עכשיו, לפני שהם נשכחים. מה שתדע יחזור רק בעוד כמה ימים, ומה שקשה יחזור כבר מחר.</p><p>ביטויים חדשים תמיד תגיד בעצמך מעברית. נתקעת? יש כפתור רמז.</p></div>` },
+      ...due.map(id => ({ t: 'quiz', id, kind: (S.cards[id].box || 0) <= 2 ? 'speak' : pick(kinds) })),
       { t: 'done' }
     ];
     openPlayer({ title: 'חזרה', steps, review: true, pool: poolFor(due) });
@@ -1865,7 +1868,7 @@
     const hard = learned.filter(id => cardState(id) === 'hard');
     const ids = [...new Set([...shuffle(dueCards()), ...shuffle(hard), ...shuffle(learned)])].slice(0, 5);
     const kinds = SR ? ['speak', 'listen', 'speak', 'build', 'listen'] : ['listen', 'build', 'listen', 'build', 'speak'];
-    openPlayer({ title: 'חזרה של 2 דקות', steps: [...ids.map((id, i) => ({ t: 'quiz', id, kind: kinds[i] })), { t: 'done' }], review: true, doneTitle: 'עוד 2 דקות של אנגלית!', pool: poolFor(ids) });
+    openPlayer({ title: 'חזרה של 2 דקות', steps: [...ids.map((id, i) => ({ t: 'quiz', id, kind: (S.cards[id].box || 0) <= 2 ? 'speak' : kinds[i] })), { t: 'done' }], review: true, doneTitle: 'עוד 2 דקות של אנגלית!', pool: poolFor(ids) });
   }
 
   // המשפטים שלי: משפטים חדשים נלמדים, ואז תרגול על הכל
@@ -2252,7 +2255,9 @@
     const p = player;
     // רק הניסיון הראשון בכל ביטוי נספר (לציון ולחזרות). ביטוי שטעית בו חוזר פעם אחת בסוף השיעור.
     const first = !p.wrongIds.has(id);
-    if (first) { p.answered++; if (ok) p.correct++; grade(id, ok); }
+    const kind = (p.steps[p.i] || {}).kind;
+    const how = ok && p.hintFor === id ? 'hint' : kind && kind !== 'speak' ? 'passive' : '';
+    if (first) { p.answered++; if (ok) p.correct++; grade(id, ok, how); }
     if (p.exam && first) { const b = p.exam.by[CARDS[id].unit] || (p.exam.by[CARDS[id].unit] = [0, 0]); b[1]++; if (ok) b[0]++; }
     const retry = !ok && first && !p.exam;
     if (!ok) p.wrongIds.add(id);
@@ -2360,21 +2365,45 @@
   }
 
   // תרגיל: אומרים בקול
+  // רמז: המילה הראשונה, ובמקום כל השאר קווים (במילה אחת: האות הראשונה)
+  function hintLine(en) {
+    const w = en.split(/\s+/);
+    const blank = x => x.replace(/[A-Za-z]/g, '_');
+    return w.length === 1 ? w[0][0] + blank(w[0].slice(1)) : [w[0], ...w.slice(1).map(blank)].join(' ');
+  }
   function stepSpeak(s) {
     const c = CARDS[s.id];
     let tries = 0;
+    player.hintFor = null;
+    const canHint = !player.exam;
     frame(`
       <p class="ask">איך אומרים באנגלית?</p>
       <h2 class="he-big">${esc(c.he)}</h2>
       ${SR ? `${micBlock('לחץ ותגיד באנגלית')}<div data-result></div>` : '<div class="card center"><p>תגיד את זה בקול באנגלית, ואז לחץ "הצג תשובה".</p></div>'}
       <div data-reveal></div>
-    `, SR ? `<button class="link-btn" data-giveup style="width:100%">לא יודע, תראה לי</button>`
-      : `<button class="btn block" data-show>הצג תשובה</button>`);
+    `, SR ? `${canHint ? `<button class="btn ghost block" data-hint>${icon('slow')} רמז</button>` : ''}<button class="link-btn" data-giveup style="width:100%">לא יודע, תראה לי</button>`
+      : `${canHint ? `<button class="btn ghost block" data-hint>${icon('slow')} רמז</button>` : ''}<button class="btn block" data-show>הצג תשובה</button>`);
+    const hb = $('[data-hint]');
+    let hints = 0;
+    if (hb) hb.addEventListener('click', () => {
+      hints++;
+      player.hintFor = s.id;
+      const line = `<p class="hint-line" dir="ltr">${esc(hintLine(c.en))}</p>`;
+      if (hints === 1) {
+        $('[data-reveal]').innerHTML = `${line}<small class="hint-note">רמז: המילה הראשונה. נסה להשלים לבד.</small>`;
+        hb.innerHTML = `${icon('speaker')} רמז נוסף: שמע את המשפט`;
+      } else {
+        $('[data-reveal]').innerHTML = `${line}<small class="hint-note">עכשיו שמעת. תגיד את המשפט בעצמך.</small>`;
+        hb.innerHTML = `${icon('speaker')} שמע שוב`;
+        speak(c.en, { slow: true });
+      }
+    });
+    const hintMsg = () => player.hintFor === s.id ? '<small>נזכרת עם רמז. הביטוי יחזור מחר, כדי שתגיד אותו לבד.</small>' : '';
     if (SR) {
       $('[data-mic]').addEventListener('click', () => runMic(c.en, res => {
         tries++;
         $('[data-result]').innerHTML = resultHtml(c.en, res);
-        if (passed(res)) { answer(s.id, true, res.score < 0.95 ? '<small>כמעט מושלם. הקשב לגרסה המלאה.</small>' : ''); speak(c.en); }
+        if (passed(res)) { answer(s.id, true, hintMsg() || (res.score < 0.95 ? '<small>כמעט מושלם. הקשב לגרסה המלאה.</small>' : '')); speak(c.en); }
         else if (tries >= 3) answer(s.id, false, '<small>תגיד את זה בקול עכשיו, יחד עם ההקראה. הביטוי יחזור בסוף.</small>');
         else {
           $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`;
@@ -2386,8 +2415,8 @@
       $('[data-show]').addEventListener('click', () => {
         speak(c.en);
         $('[data-reveal]').innerHTML = `<div class="phrase"><span class="en">${esc(c.en)}</span>${S.settings.say ? `<div class="say">${esc(c.say)}</div>` : ''}</div>`;
-        $('.player__foot').innerHTML = `<div class="row"><button class="btn" data-self="1">${icon('check')} ידעתי</button><button class="btn ghost" data-self="0">לא ידעתי</button></div>`;
-        player.el.querySelectorAll('[data-self]').forEach(b => b.addEventListener('click', () => answer(s.id, b.dataset.self === '1')));
+        $('.player__foot').innerHTML = `<div class="row"><button class="btn" data-self="1">${icon('check')} ${player.hintFor === s.id ? 'נזכרתי עם הרמז' : 'ידעתי'}</button><button class="btn ghost" data-self="0">לא ידעתי</button></div>`;
+        player.el.querySelectorAll('[data-self]').forEach(b => b.addEventListener('click', () => answer(s.id, b.dataset.self === '1', b.dataset.self === '1' ? hintMsg() : '')));
       });
     }
   }

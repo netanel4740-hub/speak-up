@@ -504,3 +504,8 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .lg-pass { opacity: .35; }
 .ruler__legend span { align-items: flex-start; }
 .ruler__legend .lg-t { display: block; }
+
+/* רמזים בתרגיל "איך אומרים" */
+.hint-line { font: 800 24px/1.4 'Rubik', sans-serif; letter-spacing: 1px; text-align: center; direction: ltr; margin: 14px 0 4px; color: var(--ink); word-break: break-word; }
+.hint-note { display: block; text-align: center; color: var(--muted); font-size: 15px; }
+.player__foot [data-hint] { margin-bottom: 4px; }
