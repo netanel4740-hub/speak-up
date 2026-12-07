@@ -465,3 +465,14 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .trust { margin-top: 12px; display: grid; gap: 8px; text-align: center; }
 .trust p { margin: 0; color: var(--muted); }
 .trust small { color: var(--muted); font-size: 14px; }
+
+/* ההגייה שלי */
+.meter__row { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 10px; flex-wrap: wrap; }
+.meter__pct { font: 900 36px/1 'Rubik', sans-serif; color: var(--ink); }
+.meter__row span { color: var(--muted); font-size: 15px; }
+.meter__cmp { margin-top: 10px; }
+.hardsay { margin-top: 10px; }
+.player .chips { flex-wrap: wrap; justify-content: center; }
+.phrase mark { background: var(--accent); color: var(--ink); border-radius: 6px; padding: 0 4px; }
+.meter-done { display: grid; gap: 4px; text-decoration: none; color: var(--ink); margin-top: 14px; }
+.meter-done small { color: var(--muted); font-size: 15px; }

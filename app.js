@@ -518,15 +518,17 @@
   // התוצאה המלאה אחרי שדיברת: המילים, מה שמעתי, ומה לתקן
   const TH_VOICED = new Set(['the', 'this', 'that', 'these', 'those', 'they', 'them', 'their', 'theirs', 'there', 'then', 'than', 'though', 'with',
     'other', 'mother', 'father', 'brother', 'weather', 'together', 'either', 'neither', 'rather', 'without', 'clothes', 'breathe', 'further', 'whether', 'themselves', 'another']);
+  function wordTip(w) {
+    if (/th/.test(w)) return [TH_VOICED.has(w)
+      ? 'יש כאן TH עם קול. מוציאים את קצה הלשון קצת בין השיניים, ומפעילים קול. שים יד על הגרון ותרגיש רטט. לא ד׳.'
+      : 'יש כאן TH בלי קול. מוציאים את קצה הלשון קצת בין השיניים, ונושפים אוויר. לא ס׳ ולא ט׳.', true];
+    if (/^wh?[aeiouy]/.test(w) && !/^who/.test(w)) return ['ה-W בהתחלה נעשית עם שפתיים עגולות, כמו לנשיקה, בלי לגעת בשיניים. כמו "אוּ" קצר, ולא ו׳.', true];
+    if (/^h[aeiouy]/.test(w) && !/^hour|^honest/.test(w)) return ['יש כאן H בהתחלה. נושפים אוויר כמו ה׳ ברורה, ולא בולעים אותה. אומרים her ולא er, ואומרים him ולא im.', false];
+    return null;
+  }
   function mouthTip(res) {
     const miss = res.ops.filter(o => o.op === 'del' || o.op === 'sub').map(o => o.t);
-    for (const w of miss) {
-      if (/th/.test(w)) return [w, TH_VOICED.has(w)
-        ? 'יש כאן TH עם קול. מוציאים את קצה הלשון קצת בין השיניים, ומפעילים קול. שים יד על הגרון ותרגיש רטט. לא ד׳.'
-        : 'יש כאן TH בלי קול. מוציאים את קצה הלשון קצת בין השיניים, ונושפים אוויר. לא ס׳ ולא ט׳.', true];
-      if (/^wh?[aeiouy]/.test(w) && !/^who/.test(w)) return [w, 'ה-W בהתחלה נעשית עם שפתיים עגולות, כמו לנשיקה, בלי לגעת בשיניים. כמו "אוּ" קצר, ולא ו׳.', true];
-      if (/^h[aeiouy]/.test(w) && !/^hour|^honest/.test(w)) return [w, 'יש כאן H בהתחלה. נושפים אוויר כמו ה׳ ברורה, ולא בולעים אותה. אומרים her ולא er, ואומרים him ולא im.', false];
-    }
+    for (const w of miss) { const t = wordTip(w); if (t) return [w, ...t]; }
     return null;
   }
   function resultHtml(target, res, passMark = 0.75) {
@@ -571,7 +573,7 @@
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan'].includes(active) && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say'].includes(active) && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -583,7 +585,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, plan: viewPlan, words: viewWords, settings: viewSettings };
+    const views = { home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -688,6 +690,7 @@
         <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>מדברים בקול, והמורה מתקן אותך</small></a>
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
         <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
+        <a href="#/say"><span class="badge now">${icon('speaker')}</span><b>ההגייה שלי</b><small>${hardSay().length ? `${hardSay().length} מילים לחזק` : firstTry().pct != null ? `הטלפון מבין אותך ב-${firstTry().pct}%` : 'מה הטלפון מבין, ומה לחזק'}</small></a>
         <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
         ${PI ? '' : `<a href="#/plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>קובעים תאריך יעד, ומסיימים מהר יותר</small></a>`}
       </div>`;
@@ -896,6 +899,7 @@
       `סך הכל: ${learnedCount()} ביטויים ומילים, ${knownCount()} בעל פה`,
       L ? `עכשיו בשבוע ${L.unit} מתוך ${COURSE.length}: ${COURSE[L.unit - 1].title}` : 'סיימתי את כל הקורס!',
       `רצף: ${streak()} ימים`,
+      firstTry().pct != null ? `הטלפון הבין אותי בניסיון הראשון: ${firstTry().pct}%` : '',
       planInfo() ? `התוכנית: ${planInfo().status[0]} (יעד: ${fmtDate(planInfo().target)})` : ''
     ].filter(Boolean).join('\n');
   }
@@ -1365,6 +1369,9 @@
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
     app.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => startSound(b.dataset.sound)));
+    app.querySelectorAll('[data-say-slow]').forEach(b => b.addEventListener('click', () => speak(b.dataset.saySlow, { slow: true })));
+    app.querySelectorAll('[data-pron-drill]').forEach(b => b.addEventListener('click', startPronDrill));
+    app.querySelectorAll('[data-short-drill]').forEach(b => b.addEventListener('click', startShortDrill));
     if (view === 'plan') {
       app.querySelectorAll('[data-plan-days]').forEach(b => b.addEventListener('click', () => { PL.target = addDays(today(), +b.dataset.planDays); render(); }));
       app.querySelector('[data-plan-date]').addEventListener('change', e => { if (e.target.value) { PL.target = e.target.value; render(); } });
@@ -1753,6 +1760,96 @@
     openPlayer({ title: 'המשפטים שלי', steps, review: true, learnList: fresh, doneTitle: 'תרגלת את המשפטים שלך!', pool: [...new Set([...ids, ...unitCards(curUnit())])] });
   }
 
+  // ---------- ההגייה שלי ----------
+  // מילה "קשה" = לא זוהתה לפחות פעמיים, ויותר משליש מהפעמים. כשמצליחים בה כמה פעמים, היא יוצאת מהרשימה
+  const hardSay = () => Object.entries(S.pron || {}).filter(([w, [m, ok]]) => m >= 2 && m * 2 > ok)
+    .sort((a, b) => (b[1][0] * 2 - b[1][1]) - (a[1][0] * 2 - a[1][1])).slice(0, 12).map(([w, r]) => ({ w, miss: r[0], ok: r[1] }));
+  function firstTry(weeksAgo = 0) {
+    let t = 0, ok = 0;
+    for (let i = 0; i < 7; i++) { const x = (S.pronDays || {})[addDays(today(), -(i + 7 * weeksAgo))]; if (x) { t += x[0]; ok += x[1]; } }
+    return { t, ok, pct: t ? Math.round(ok / t * 100) : null };
+  }
+  const wordHe = w => { const c = Object.values(CARDS).find(c => c.word && c.en.toLowerCase() === w); return c ? c.he : ''; };
+  // משפט קצר שיש בו את המילה, עדיף מהשבועות שכבר למדת
+  function sentenceFor(w) {
+    const lim = curUnit();
+    const all = [];
+    Object.values(CARDS).forEach(c => {
+      if (c.mine) return;
+      [[c.en, c.he], c.word ? [c.ex, c.exHe] : null].forEach(x => {
+        if (!x || !x[0]) return;
+        const T = tokens(x[0]);
+        if (T.includes(w) && T.length >= 2 && T.length <= 8) all.push({ en: x[0], he: x[1], n: T.length, old: c.unit && c.unit <= lim });
+      });
+    });
+    const pool = all.filter(x => x.old).length ? all.filter(x => x.old) : all;
+    pool.sort((a, b) => a.n - b.n);
+    return pick(pool.slice(0, 6)) || null;
+  }
+  const markWord = (en, w) => en.split(/(\s+)/).map(x => tokens(x).includes(w) ? `<mark>${esc(x)}</mark>` : esc(x)).join('');
+  function startPronDrill() {
+    const words = hardSay().slice(0, 6);
+    const steps = words.map(x => { const sn = sentenceFor(x.w); return sn ? { t: 'sndsay', en: sn.en, he: sn.he, focus: x.w } : null; }).filter(Boolean);
+    if (!steps.length) { toast('עוד אין מילים קשות. כל הכבוד!'); return; }
+    openPlayer({ title: 'המילים הקשות שלי', steps: [
+      { t: 'intro', html: `<p class="ask">2 דקות</p><h2 class="he-big">המילים שהכי קשה לך להגיד</h2><div class="card"><p>כל מילה בתוך משפט קצר. קודם תקשיב, אחר כך תגיד לאט, ותשים לב למילה המודגשת. אם הטלפון לא מבין, הקלט את עצמך והשווה לדובר.</p></div>
+        <div class="chips">${words.map(x => `<button class="chip" data-say="${esc(x.w)}"><bdi class="en">${esc(x.w)}</bdi></button>`).join('')}</div>` },
+      ...steps, { t: 'done' }
+    ], review: true, doneTitle: 'תרגלת את המילים הקשות!' });
+  }
+  const SHORT_SAY = [
+    ['Tell her I said hi.', 'תגיד לה שאמרתי שלום.', 'her'],
+    ['I saw him yesterday.', 'ראיתי אותו אתמול.', 'him'],
+    ['Give them the keys.', 'תן להם את המפתחות.', 'them'],
+    ['Their car is outside.', 'האוטו שלהם בחוץ.', 'their'],
+    ['His phone is off.', 'הטלפון שלו כבוי.', 'his'],
+    ['They live here.', 'הם גרים פה.', 'they'],
+    ['Is this yours?', 'זה שלך?', 'this'],
+    ['I like that one.', 'אני אוהב את ההוא.', 'that'],
+    ['Come with me.', 'בוא איתי.', 'with'],
+    ['Where is she?', 'איפה היא?', 'where'],
+    ['I called her and she called them.', 'התקשרתי אליה, והיא התקשרה אליהם.', 'her'],
+    ['We will help him.', 'אנחנו נעזור לו.', 'him']
+  ];
+  function startShortDrill() {
+    const list = shuffle(SHORT_SAY).slice(0, 8);
+    openPlayer({ title: 'מילים קצרות', steps: [
+      { t: 'intro', html: `<p class="ask">מילים קצרות</p><h2 class="he-big">her, him, them, their</h2><div class="card"><p>המילים הקטנות האלה נמצאות כמעט בכל משפט, ויש בהן שני צלילים שקשים לדוברי עברית:</p>
+        <p><b>צליל H בהתחלה</b>, כמו ב-<bdi class="en">her, him, his</bdi>: נשיפה ברורה, כמו ה׳ שלא בולעים.</p><p><b>צליל TH</b>, כמו ב-<bdi class="en">them, their, this</bdi>: קצה הלשון בין השיניים.</p>
+        <p>אל תגיד מילה אחת לבד. תגיד את כל המשפט, ככה הטלפון מבין הכי טוב.</p></div>` },
+      ...list.map(([en, he, w]) => ({ t: 'sndsay', en, he, focus: w })),
+      { t: 'done' }
+    ], review: true, doneTitle: 'תרגלת מילים קצרות!' });
+  }
+  function viewSay() {
+    const now = firstTry(0), prev = firstTry(1), hard = hardSay();
+    const diff = now.pct != null && prev.pct != null ? now.pct - prev.pct : null;
+    return `
+      <header class="top"><div><small>מה הטלפון מבין, ומה עוד לחזק</small><h1>ההגייה שלי</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      <section class="card meter">
+        <h3>הטלפון הבין אותך בניסיון הראשון</h3>
+        ${now.pct == null ? '<p>עוד אין נתונים. תעשה שיעור עם המיקרופון, והמדד יתחיל להתמלא.</p>' : `
+        <div class="meter__row"><b class="meter__pct">${now.pct}%</b><span>${now.ok} מתוך ${now.t} משפטים, ב-7 הימים האחרונים</span></div>
+        <div class="bar"><i style="width:${now.pct}%"></i></div>
+        <p class="meter__cmp">${diff == null ? 'בשבוע הבא תראה כאן השוואה לשבוע הזה.' : diff > 0 ? `<b>עלייה של ${diff}%</b> מהשבוע שעבר (${prev.pct}%). ההגייה שלך משתפרת!` : diff < 0 ? `ירידה של ${-diff}% מהשבוע שעבר (${prev.pct}%). זה קורה כשהחומר נהיה קשה יותר. תמשיך לתרגל.` : `כמו בשבוע שעבר (${prev.pct}%).`}</p>`}
+      </section>
+      <section class="card">
+        <h3>המילים שהכי קשה לי להגיד</h3>
+        ${hard.length ? `<p>מילים שהטלפון לא זיהה כמה פעמים. לחץ על מילה כדי לשמוע אותה לאט.</p>
+        <div class="list hardsay">${hard.map(x => `<button class="item" data-say-slow="${esc(x.w)}">
+          <span class="badge">${icon('speaker')}</span>
+          <span class="item__main"><b class="en">${esc(x.w)}</b><small>${wordHe(x.w) ? `${esc(wordHe(x.w))} · ` : ''}לא זוהתה ${x.miss} מתוך ${x.miss + x.ok}</small></span></button>`).join('')}</div>
+        <button class="btn block" data-pron-drill style="margin-top:12px">${icon('mic')} תרגול 2 דקות על המילים</button>`
+        : '<p>עוד אין מילים כאלה. כשהטלפון לא יזהה מילה כמה פעמים, היא תופיע כאן, ותוכל לתרגל אותה.</p>'}
+      </section>
+      <section class="card">
+        <h3>מילים קצרות</h3>
+        <p>מילים קטנות כמו <bdi class="en">her, him, them</bdi> מופיעות כמעט בכל משפט, ויש בהן צלילים שקשים לדוברי עברית.</p>
+        <button class="btn ghost block" data-short-drill style="margin-top:12px">${icon('mic')} תרגול מילים קצרות</button>
+      </section>
+      <section class="tip"><h3>טיפ</h3><p>בכל תרגול יש כפתור "הקלט ושמע את עצמך מול הדובר". זו הדרך הכי טובה לשמוע מה שונה, גם כשהטלפון לא מבין אותך.</p></section>`;
+  }
+
   // צלילים: הסבר, הבחנה בין זוגות מילים, ומשפטים בקול
   function startSound(key) {
     const x = SOUNDS.find(o => o.key === key);
@@ -1803,7 +1900,8 @@
     let first = true;
     frame(`
       <p class="ask">תגיד בקול</p>
-      <div class="phrase"><span class="en">${esc(s.en)}</span><div class="he">${esc(s.he)}</div></div>
+      <div class="phrase"><span class="en">${s.focus ? markWord(s.en, s.focus) : esc(s.en)}</span><div class="he">${esc(s.he)}</div></div>
+      ${s.focus && wordTip(s.focus) ? `<div class="fix__mouth" style="margin-top:12px"><b>איך אומרים <bdi class="en">${esc(s.focus)}</bdi></b><p>${esc(wordTip(s.focus)[0])}</p></div>` : ''}
       <div class="speak-row">
         <button class="icon-btn big" data-say="${esc(s.en)}" aria-label="השמע">${icon('speaker')}</button>
         <button class="icon-btn" data-say="${esc(s.en)}" data-slow aria-label="השמע לאט">${icon('slow')}</button>
@@ -1946,6 +2044,26 @@
       if (nb) nb.click();
     });
   }
+  // רק כשהמשפט מוצג על המסך (לא בתרגיל "איך אומרים" ולא בשיחה בלי רמזים), כי שם טעות היא בהגייה ולא בזיכרון
+  function trackPron(btn, res, mark) {
+    S.pron = S.pron || {};
+    const missed = new Set(res.ops.filter(o => o.op === 'del' || o.op === 'sub').map(o => o.t));
+    if (res.score >= 0.3) res.T.forEach((w, k) => {
+      if (IGNORE.has(w) || w === 'a') return;
+      if (!res.hit[k] && !missed.has(w)) return;
+      const r = S.pron[w] || (S.pron[w] = [0, 0, '']);
+      if (res.hit[k]) r[1]++; else { r[0]++; r[2] = today(); }
+    });
+    if (!btn.dataset.tried) {
+      btn.dataset.tried = '1';
+      const ok = passed(res, mark);
+      const d = S.pronDays = S.pronDays || {};
+      const x = d[today()] || (d[today()] = [0, 0]);
+      x[0]++; if (ok) x[1]++;
+      if (player) { player.mic1 = player.mic1 || [0, 0]; player.mic1[0]++; if (ok) player.mic1[1]++; }
+    }
+    save();
+  }
   async function runMic(target, onDone, trustMark = 0) {
     const btn = $('[data-mic]');
     const heardEl = $('[data-heard]');
@@ -1961,6 +2079,7 @@
       lbl.textContent = 'לחץ ונסה שוב';
       if (!alts.length) { heardEl.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
       const res = scoreSpeech(target, alts);
+      if (trustMark && !(player && player.hard)) trackPron(btn, res, trustMark);
       onDone(res);
       if (trustMark) trustBlock(btn, target, res, trustMark);
     } catch (err) {
@@ -2215,11 +2334,14 @@
         <div class="tile t3">${icon('book')}<div><b>${learnedCount()}</b><br><span>ביטויים שלמדת</span></div></div>
         <div class="tile t2">${icon('clock')}<div><b>${minutesToday()}</b><br><span>דקות היום</span></div></div>
       </div>
+      ${p.mic1 && p.mic1[0] >= 2 ? `<a class="card meter-done" href="#/say" data-finish-say><b>הטלפון הבין אותך בניסיון הראשון: ${p.mic1[1]} מתוך ${p.mic1[0]}</b><small>${p.mic1[1] === p.mic1[0] ? 'הגייה מצוינת!' : 'לחץ כדי לראות אילו מילים כדאי לחזק'}</small></a>` : ''}
       ${p.dialog ? `<div class="card"><h3>רוצה להתאמן עוד?</h3><p>${p.hard ? 'עשית את זה בלי רמזים. זו שליטה אמיתית!' : 'נסה את אותה שיחה שוב, הפעם בלי לראות את האנגלית.'}</p>${p.hard ? '' : '<div class="row" style="margin-top:12px"><button class="btn accent" data-hard>שוב, בלי רמזים</button></div>'}</div>` : ''}
       ${!p.review && nl && nl.unit !== (p.lesson && p.lesson.unit) ? `<div class="tip"><h3>סיימת את שבוע ${p.lesson.unit}!</h3><p>בשבוע הבא: ${esc(COURSE[nl.unit - 1].title)}.</p></div>` : ''}
     `, `<button class="btn block" data-finish>סיום</button>`);
     beep(true);
     $('[data-finish]').addEventListener('click', closePlayer);
+    const fs = $('[data-finish-say]');
+    if (fs) fs.addEventListener('click', e => { e.preventDefault(); closePlayer(); location.hash = '#/say'; });
     const h = $('[data-hard]');
     if (h) h.addEventListener('click', () => { const L = p.lesson; closePlayer(); startDialog(L, true); });
   }
