@@ -490,3 +490,17 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .eplen__opts { display: flex; gap: 8px; }
 .eplen__opts button { min-height: 44px; min-width: 64px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .eplen__opts button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* סרגל: אתה יודע מול עברת */
+.ruler__pcts { display: flex; align-items: flex-end; gap: 14px; }
+.ruler__stat { display: grid; justify-items: center; gap: 2px; }
+.ruler__stat small { color: var(--muted); font-size: 13px; font-weight: 700; }
+.ruler__stat.pass b { font: 800 22px/1 'Rubik', sans-serif; color: var(--muted); }
+.ruler__fill.pass { background: var(--accent); opacity: .35; }
+.ruler__gap { margin-top: 10px; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); display: grid; gap: 10px; justify-items: start; }
+.ruler__gap p { margin: 0; }
+.ruler__gap.ok { background: none; padding: 0; display: block; }
+.lg-know, .lg-pass { width: 18px; height: 10px; border-radius: 99px; background: var(--accent); margin-top: 6px; }
+.lg-pass { opacity: .35; }
+.ruler__legend span { align-items: flex-start; }
+.ruler__legend .lg-t { display: block; }

@@ -161,9 +161,25 @@
     [27, 'בינוני', 'בינוני: סיפורים, דעות ועבודה']
   ];
   const unitPos = un => { const i = LESSONS.findIndex(L => L.unit === un); return i < 0 ? 100 : i / LESSONS.length * 100; };
+  // כמה מהקורס אתה באמת יודע עכשיו: כל ביטוי ומילה נספרים לפי הקופסה שלהם בחזרות,
+  // וביטוי שעבר הרבה זמן מאז שהיה צריך לחזור עליו נחלש בהדרגה (כנראה נשכח)
+  const BOX_W = [0, 0.35, 0.55, 0.75, 0.9, 1];
+  function cardStrength(c) {
+    if (!c || !c.box) return 0;
+    const I = IV[c.box] || 1;
+    const od = c.due ? Math.max(0, dayDiff(c.due, today())) : 0;
+    return BOX_W[c.box] * (I / (I + od));
+  }
+  function knowPct() {
+    const ids = Object.keys(CARDS).filter(id => CARDS[id].unit > 0);
+    if (!ids.length) return 0;
+    const sum = ids.reduce((t, id) => t + cardStrength(S.cards[id]), 0);
+    return Math.round(sum / ids.length * 100);
+  }
   function rulerHtml() {
     const total = LESSONS.length, dc = doneCount();
     const now = Math.round(dc / total * 100);
+    const know = Math.min(now || 100, knowPct());
     const stops = LEVEL_STOPS.map(([un, short, long]) => ({ un, short, long, pos: unitPos(un), at: LESSONS.findIndex(L => L.unit === un) }));
     const cur = [...stops].reverse().find(x => dc >= x.at) || stops[0];
     const nxt = stops.find(x => x.at > dc);
@@ -173,20 +189,34 @@
     const exp = PI && PI.left ? Math.min(100, Math.round(PI.expected / total * 100)) : null;
     const edge = x => x < 6 ? 'edge-s' : x > 94 ? 'edge-e' : '';
     const labels = [...stops.map(x => [x.pos, x.short, x === cur]), [100, 'היעד', !nxt && dc >= total]];
-    return `<section class="card ruler" aria-label="הדרך שלך: ${now} אחוז">
-        <div class="ruler__head"><div><h3>הדרך שלך</h3><small>מהיום הראשון ועד היעד</small></div><b class="ruler__pct">${now}%</b></div>
+    // פער: עברת הרבה יותר ממה שאתה זוכר
+    const keep = now ? Math.round(know / now * 100) : 0;
+    const due = dueCards().length;
+    const gap = !dc ? '' : keep < 60
+      ? `<div class="ruler__gap"><p><b>עברת יותר ממה שאתה זוכר.</b> אתה זוכר בערך ${keep}% ממה שעברת. ביטויים שלא חוזרים עליהם בזמן מתחילים להישכח, וחזרה קצרה מעלה את האחוז.</p>
+          ${due ? `<button class="btn small" data-go="review">${icon('repeat')} חזרה של היום (${due})</button>` : `<button class="btn small" data-quick>${icon('repeat')} חזרה של 2 דקות</button>`}</div>`
+      : `<p class="ruler__gap ok"><b>אתה זוכר טוב את מה שלמדת</b> (בערך ${keep}% ממה שעברת). ככה ממשיכים.</p>`;
+    return `<section class="card ruler" aria-label="הדרך שלך: אתה יודע ${know} אחוז, עברת ${now} אחוז">
+        <div class="ruler__head"><div><h3>הדרך שלך</h3><small>מהיום הראשון ועד היעד</small></div>
+          <div class="ruler__pcts"><div class="ruler__stat"><b class="ruler__pct">${know}%</b><small>אתה יודע</small></div><div class="ruler__stat pass"><b>${now}%</b><small>עברת</small></div></div></div>
         <div class="ruler__track">
-          <i class="ruler__fill" style="width:${now}%"></i>
+          <i class="ruler__fill pass" style="width:${now}%"></i>
+          ${know ? `<i class="ruler__fill" style="width:${know}%"></i>` : ''}
           ${stops.slice(1).map(x => `<span class="ruler__tick ${dc >= x.at ? 'on' : ''}" style="inset-inline-start:${x.pos}%"></span>`).join('')}
           ${start > 0 ? `<span class="ruler__start" style="inset-inline-start:${start}%" title="כאן התחלת"></span>` : ''}
           ${exp != null ? `<span class="ruler__plan" style="inset-inline-start:${exp}%" title="לפי התוכנית"></span>` : ''}
           <span class="ruler__me" style="inset-inline-start:${now}%"></span>
         </div>
         <div class="ruler__labels">${labels.map(([pos, t, on], i) => `<span class="${i % 2 ? 'low' : ''} ${on ? 'cur' : ''} ${edge(pos)}" style="inset-inline-start:${pos}%">${t}</span>`).join('')}</div>
-        <p class="ruler__now">${dc >= total ? '<b>הגעת ליעד!</b> סיימת את כל הקורס. מכאן ממשיכים עם שיחות, סדרות וחזרות.'
+        <p class="ruler__now">${dc >= total ? '<b>עברת את כל הקורס!</b> מכאן ממשיכים עם שיחות, סדרות וחזרות, עד שגם "אתה יודע" יגיע ל-100%.'
           : `<b>עכשיו: ${esc(cur.long)}.</b> ${nxt ? `עוד ${lessonsWord(nxt.at - dc)} לרמה הבאה: ${esc(nxt.long)}.` : `עוד ${lessonsWord(total - dc)} ליעד.`}`}</p>
+        ${gap}
         <p class="ruler__goal"><b>היעד:</b> לדבר על כל נושא של יום-יום, לספר, להסביר ולהגיד דעה, בביטחון.</p>
-        ${start > 0 || exp != null ? `<div class="ruler__legend">${start > 0 ? `<span><i class="lg-start"></i>כאן התחלת (${start}%)</span>` : ''}${exp != null ? `<span><i class="lg-plan"></i>לפי התוכנית היית אמור להיות ב-${exp}%</span>` : ''}</div>` : ''}
+        <div class="ruler__legend">
+          <span><i class="lg-know"></i><span class="lg-t"><b>אתה יודע (${know}%):</b> כמה מהביטויים והמילים בקורס אתה זוכר עכשיו, לפי החזרות. יורד כששוכחים.</span></span>
+          <span><i class="lg-pass"></i><span class="lg-t"><b>עברת (${now}%):</b> כמה שיעורים סיימת.</span></span>
+          ${start > 0 ? `<span><i class="lg-start"></i>כאן התחלת (${start}%)</span>` : ''}${exp != null ? `<span><i class="lg-plan"></i>לפי התוכנית היית אמור להיות ב-${exp}%</span>` : ''}
+        </div>
       </section>`;
   }
 
