@@ -483,3 +483,10 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .ep__row span { opacity: .8; }
 .ep__bar { height: 8px; border-radius: 99px; background: rgb(0 0 0 / .1); margin-top: 8px; overflow: hidden; }
 .ep__bar i { display: block; height: 100%; background: currentColor; border-radius: 99px; transition: width .6s ease; }
+
+/* אורך פרק */
+.eplen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-weight: 700; }
+.eplen[hidden] { display: none; }
+.eplen__opts { display: flex; gap: 8px; }
+.eplen__opts button { min-height: 44px; min-width: 64px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.eplen__opts button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }

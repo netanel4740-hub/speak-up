@@ -1036,10 +1036,10 @@
   // נגן שמדבר לבד, ברמה של השבוע שאתה נמצא בו. בלי לגעת במסך.
   const DR = { prog: 'story', on: false, tok: 0, q: [], i: 0, he: true, slow: false, lock: null, t0: 0 };
   const PROGS = {
-    story: ['פודקאסט', 'פרקים של 20 דקות, רק ממה שכבר למדת'],
-    phrases: ['ביטויים', 'שומעים בעברית, מנסים להגיד באנגלית, ושומעים את התשובה'],
+    story: ['פודקאסט', 'פרקים של 10 עד 30 דקות, רק ממה שכבר למדת'],
+    phrases: ['ביטויים', 'ביטויים שלמדת: שומעים בעברית, מנסים להגיד באנגלית, ושומעים את התשובה'],
     dialog: ['שיחות', 'השיחות מהשיעורים, בשני קולות'],
-    repeat: ['שמע וחזור', 'שומעים משפט, אומרים אותו בקול בהפסקה, ושומעים שוב'],
+    repeat: ['שמע וחזור', 'משפטים שלמדת: שומעים, אומרים בקול בהפסקה, ושומעים שוב'],
     mix: ['הכל ברצף', 'פודקאסט, ביטויים, שמע וחזור ושיחות, בלי סוף']
   };
   const curUnit = () => { const L = nextLesson(); return L ? L.unit : COURSE.length; };
@@ -1060,8 +1060,10 @@
     const c = curUnit();
     const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && CARDS[id].unit <= c);
     const due = learned.filter(id => S.cards[id].due <= today());
-    const fresh = unitCards(c);
-    const ids = [...new Set([...shuffle(due), ...shuffle(learned), ...shuffle(fresh)])].slice(0, n);
+    // קודם מה שמחכה לחזרה, אחר כך מהשבועות האחרונים, ואז השאר. רק ממה שכבר למדת
+    const recent = learned.filter(id => CARDS[id].unit >= c - 3);
+    const ids = [...new Set([...shuffle(due), ...shuffle(recent), ...shuffle(learned)])].slice(0, n);
+    if (!ids.length) return [];
     return [{ k: 'title', he: 'ביטויים. נסה להגיד כל ביטוי באנגלית לפני שאתה שומע אותו.', en: 'Phrases', sub: `${ids.length} ביטויים` }, ...shuffle(ids).map(id => ({ k: 'card', en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he }))];
   }
   // שמע וחזור: קודם המשפטים שלך, אחר כך מה שמחכה לחזרה, מה שלמדת, והשבוע הנוכחי
@@ -1069,7 +1071,9 @@
     const c = curUnit();
     const mine = shuffle((S.mine || []).map(m => m.id).filter(id => CARDS[id])).slice(0, 4);
     const learned = Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && !CARDS[id].mine);
-    const ids = [...new Set([...mine, ...shuffle(learned.filter(id => S.cards[id].due <= today())), ...shuffle(learned), ...shuffle(unitCards(c))])].slice(0, n);
+    const recent = learned.filter(id => CARDS[id].unit >= c - 3);
+    const ids = [...new Set([...mine, ...shuffle(learned.filter(id => S.cards[id].due <= today())), ...shuffle(recent), ...shuffle(learned)])].slice(0, n);
+    if (!ids.length) return [];
     return [{ k: 'title', he: 'שמע וחזור. אחרי כל משפט יש הפסקה. תגיד אותו בקול, בדיוק כמו ששמעת.', en: 'Listen and repeat', sub: `${ids.length} משפטים` },
       ...shuffle(ids).map(id => ({ k: 'rep', en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he }))];
   }
@@ -1077,7 +1081,9 @@
   // רק ממה שכבר למדת: ביטויים ומילים שלמדת, ומשפטים מהסיפורים והשיחות שכל המילים בהם מוכרות לך.
   // קודם השבוע שאתה נמצא בו ו-3 השבועות שלפניו, ואחר כך שבועות קודמים. לא יותר מתקדם.
   // הפרק נבנה קטע אחרי קטע, וממשיך עד שעברו 20 דקות של האזנה אמיתית (הפסקות לא נספרות).
-  const EP_MIN = 20;
+  const EP_LENS = [10, 20, 30];
+  const EP_WORD = { 10: 'עשר', 20: 'עשרים', 30: 'שלושים' };
+  const epMin = () => EP_LENS.includes(S.settings.epMin) ? S.settings.epMin : 20;
   const EPT = (he, en, sub = '') => ({ k: 'title', he, en, sub });
   const cardItem = (id, k) => ({ k, en: CARDS[id].word ? CARDS[id].ex : CARDS[id].en, he: CARDS[id].word ? CARDS[id].exHe : CARDS[id].he });
   const learnedIds = () => Object.keys(S.cards).filter(id => CARDS[id] && S.cards[id].box > 0 && CARDS[id].unit > 0);
@@ -1122,14 +1128,14 @@
     // קודם השבועות הקרובים לרמה שלך, ואחריהם הקודמים
     const order = [...have.filter(u => u >= c - 3), ...have.filter(u => u < c - 3)];
     DR.ep = { n: S.podcast.n, sec: 0, pool, V: knownVocab(pool), order, k: 0, segs: [], top: order[0] };
-    return [EPT(`פרק ${S.podcast.n}. עשרים דקות של אנגלית, רק ממה שכבר למדת.`, `Episode ${S.podcast.n}`, `פרק ${S.podcast.n}`)];
+    return [EPT(`פרק ${S.podcast.n}. ${EP_WORD[epMin()]} דקות של אנגלית, רק ממה שכבר למדת.`, `Episode ${S.podcast.n}`, `פרק ${S.podcast.n}`)];
   }
   function epNext() {
     const E = DR.ep;
     if (!E) return epStart();
-    if (E.sec >= EP_MIN * 60) {
+    if (E.sec >= epMin() * 60) {
       DR.ep = null;
-      return [EPT('סוף הפרק. כל הכבוד, הקשבת עשרים דקות באנגלית! מתחילים פרק חדש.', 'End of the episode. Well done!', 'סוף הפרק'), ...epStart()];
+      return [EPT(`סוף הפרק. כל הכבוד, הקשבת ${EP_WORD[epMin()]} דקות באנגלית! מתחילים פרק חדש.`, 'End of the episode. Well done!', 'סוף הפרק'), ...epStart()];
     }
     let guard = 0;
     while (!E.segs.length && guard++ < E.order.length + 1) { E.segs = epSegments(E.order[E.k % E.order.length], E); E.k++; }
@@ -1190,10 +1196,10 @@
     const ep = app.querySelector('[data-ep]');
     if (ep) {
       if (DR.prog !== 'story') ep.innerHTML = '';
-      else if (!DR.ep) ep.innerHTML = `<div class="ep__row"><b>פרק של ${EP_MIN} דקות</b><span>רק ממה שלמדת</span></div>`;
+      else if (!DR.ep) ep.innerHTML = `<div class="ep__row"><b>פרק של ${epMin()} דקות</b><span>רק ממה שלמדת</span></div>`;
       else {
-        const m = Math.min(EP_MIN, Math.floor(DR.ep.sec / 60));
-        ep.innerHTML = `<div class="ep__row"><b>פרק ${DR.ep.n} · ${DR.ep.pool.length} ביטויים שלמדת</b><span>דקה ${m} מתוך ${EP_MIN}</span></div><div class="ep__bar"><i style="width:${Math.min(100, DR.ep.sec / (EP_MIN * 60) * 100)}%"></i></div>`;
+        const m = Math.min(epMin(), Math.floor(DR.ep.sec / 60));
+        ep.innerHTML = `<div class="ep__row"><b>פרק ${DR.ep.n} · ${DR.ep.pool.length} ביטויים שלמדת</b><span>דקה ${m} מתוך ${epMin()}</span></div><div class="ep__bar"><i style="width:${Math.min(100, DR.ep.sec / (epMin() * 60) * 100)}%"></i></div>`;
       }
     }
     const pb = app.querySelector('[data-play]');
@@ -1212,7 +1218,7 @@
   async function driveLoop(tok) {
     while (DR.on && tok === DR.tok) {
       if (DR.prog === 'story') { let guard = 0; while (DR.i >= DR.q.length && guard++ < 20) DR.q.push(...epNext()); if (DR.i >= DR.q.length) { driveStop(); return; } }
-      else if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; }
+      else if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; if (!DR.q.length) { driveStop(); return; } }
       drawNow();
       await playItem(DR.q[DR.i], tok);
       if (!DR.on || tok !== DR.tok) return;
@@ -1229,7 +1235,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && DR.on) keepAwake(true); });
   function driveStart() {
     if (!TTS) { toast('הדפדפן הזה לא יודע להקריא. נסה ב-Chrome או ב-Safari.'); return; }
-    if (DR.prog === 'story' && !learnedIds().length) { toast('הפודקאסט בנוי רק ממה שכבר למדת. תעשה את השיעור הראשון, והפרקים יתחילו להתמלא.'); return; }
+    if (['story', 'phrases', 'repeat'].includes(DR.prog) && !learnedIds().length && !(DR.prog === 'repeat' && (S.mine || []).length)) { toast('זה בנוי רק ממה שכבר למדת. תעשה את השיעור הראשון, ותוכל להתחיל להקשיב.'); return; }
     DR.on = true; DR.tok++; DR.t0 = Date.now();
     speechSynthesis.cancel();
     keepAwake(true);
@@ -1254,6 +1260,7 @@
     return `
       <header class="top"><div><small>מותאם לרמה שלך · שבוע ${c}: ${esc(COURSE[c - 1].title)}</small><h1>האזנה בנסיעה</h1></div></header>
       <div class="progs" role="radiogroup" aria-label="מה לשמוע">${Object.entries(PROGS).map(([k, [t, d]]) => `<button class="prog ${DR.prog === k ? 'on' : ''}" data-prog="${k}" role="radio" aria-checked="${DR.prog === k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+      <div class="eplen" data-eplen ${DR.prog === 'story' ? '' : 'hidden'}><span>אורך פרק</span><div class="eplen__opts" role="radiogroup" aria-label="אורך פרק">${EP_LENS.map(n => `<button class="${epMin() === n ? 'on' : ''}" data-eplen-n="${n}" role="radio" aria-checked="${epMin() === n}">${n} דק׳</button>`).join('')}</div></div>
       <section class="deck">
         <div class="ep" data-ep></div>
         <div class="now" data-now aria-live="polite"></div>
@@ -1272,7 +1279,7 @@
         <h3>איך משתמשים בנסיעה</h3>
         <p>מחברים את הטלפון לרכב (בלוטות' או כבל), שמים במתקן, ולוחצים על הכפתור הגדול. זה מתנגן לבד, בלי סוף, והמסך נשאר דלוק כל עוד זה מתנגן.</p>
         <p>כשאתה שומע משפט, תגיד אותו בקול אחרי ההקראה. ככה הנסיעה הופכת לתרגול דיבור.</p>
-        <p><b>הפודקאסט:</b> כל פרק הוא 20 דקות, ובנוי רק מביטויים ומילים שכבר למדת: קודם מהשבועות האחרונים, ואחר כך מהקודמים. כל שיעור שתסיים מוסיף חומר לפרקים.</p>
+        <p><b>הפודקאסט:</b> בוחרים אורך פרק (10, 20 או 30 דקות) לפי הנסיעה. כל פרק בנוי רק מביטויים ומילים שכבר למדת: קודם מהשבועות האחרונים, ואחר כך מהקודמים. כל שיעור שתסיים מוסיף חומר לפרקים.</p>
         <p><b>בזמן נהיגה לא נוגעים בטלפון.</b> בוחרים מה לשמוע לפני שיוצאים לדרך.</p>
       </section>`;
   }
@@ -1564,7 +1571,13 @@
       app.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => {
         const was = DR.on; driveStop(); DR.prog = b.dataset.prog; DR.q = []; DR.i = 0; DR.ep = null;
         app.querySelectorAll('[data-prog]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        app.querySelector('[data-eplen]').hidden = DR.prog !== 'story';
         if (was) driveStart(); else drawNow();
+      }));
+      app.querySelectorAll('[data-eplen-n]').forEach(b => b.addEventListener('click', () => {
+        S.settings.epMin = +b.dataset.eplenN; save();
+        app.querySelectorAll('[data-eplen-n]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+        drawNow();
       }));
       app.querySelector('[data-dr-he]').addEventListener('change', e => { DR.he = e.target.checked; });
       app.querySelector('[data-dr-slow]').addEventListener('change', e => { DR.slow = e.target.checked; });
