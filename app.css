@@ -540,3 +540,6 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .fc__v.good { background: var(--ok-bg); color: var(--ok); }
 .fc__v.late { background: var(--bad-bg); color: var(--bad); }
 .fc__note { margin-top: 10px; color: var(--muted); }
+
+/* מצב אינטנסיבי ראשון ברשימת הכלים, לכל הרוחב */
+.more .more-plan { grid-column: 1 / -1; min-height: 0; }

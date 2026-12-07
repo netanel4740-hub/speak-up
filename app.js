@@ -803,13 +803,13 @@
       ${!S.settings.remind && S.placed ? remindCard(true) : ''}
       <h2 class="month-h">עוד דרכים לתרגל</h2>
       <div class="more">
+        <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
         <a href="#/drive"><span class="badge now">${icon('headphones')}</span><b>האזנה בנסיעה</b><small>פודקאסט, שמע וחזור ושיחות ברמה שלך</small></a>
         <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>מדברים בקול, והמורה מתקן אותך</small></a>
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
         <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
         <a href="#/say"><span class="badge now">${icon('speaker')}</span><b>ההגייה שלי</b><small>${hardSay().length ? `${hardSay().length} מילים לחזק` : firstTry().pct != null ? `הטלפון מבין אותך ב-${firstTry().pct}%` : 'מה הטלפון מבין, ומה לחזק'}</small></a>
         <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
-        ${PI ? '' : `<a href="#/plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>`}
       </div>`;
   }
 
@@ -1521,6 +1521,11 @@
         <label class="field"><span>השם שלך</span><input data-set="name" value="${esc(st.name)}" autocomplete="given-name"></label>
         <div class="field"><span>יעד יומי</span><div class="chips">${[10, 15, 20, 30, 45, 60].map(m => `<button class="chip ${st.goal === m ? 'on' : ''}" data-goal="${m}">${m} דקות</button>`).join('')}</div></div>
         <p>מומלץ 15 דקות: שיעור אחד וחזרה קצרה. זה מספיק כדי להתקדם, ולא מכביד.</p>
+      </section>
+      <section class="card">
+        <h3>מצב אינטנסיבי</h3>
+        <p>${planInfo() ? `יש לך תוכנית עם יעד ל-${fmtDate(planInfo().target)}. אפשר לשנות אותה או לבטל.` : 'קובעים עד מתי לסיים את הקורס, והאפליקציה מחשבת כמה שיעורים ביום צריך. שם גם רואים את התחזית ואת הזיכרון שלך.'}</p>
+        <div class="row" style="margin-top:14px"><a class="btn ghost small" href="#/plan">${icon('flag')} ${planInfo() ? 'לתוכנית שלי' : 'לקבוע תוכנית'}</a></div>
       </section>
       ${remindCard(false)}
       <section class="card">
