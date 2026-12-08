@@ -120,8 +120,10 @@
   function streak() {
     let n = 0;
     let d = today();
-    if (!S.days[d] || !S.days[d].sessions) d = addDays(d, -1);
-    while (S.days[d] && S.days[d].sessions) { n++; d = addDays(d, -1); }
+    // יום נחשב אם עשית בו משהו באפליקציה, או הקשבת לפחות 3 דקות בנסיעה
+    const act = x => x && (x.sessions || (x.listen || 0) >= 180);
+    if (!act(S.days[d])) d = addDays(d, -1);
+    while (act(S.days[d])) { n++; d = addDays(d, -1); }
     return n;
   }
   // ---------- מצב אינטנסיבי: תאריך יעד ותוכנית יומית ----------
@@ -294,7 +296,9 @@
       </section>`;
   }
 
-  const minutesToday = () => Math.round(((S.days[today()] || {}).sec || 0) / 60);
+  // דקות ביום: תרגול באפליקציה ועוד האזנה בנסיעה
+  const dayMin = d => { const x = S.days[d] || {}; return Math.round(((x.sec || 0) + (x.listen || 0)) / 60); };
+  const minutesToday = () => dayMin(today());
   const learnedCount = () => Object.values(S.cards).filter(c => c.box > 0).length;
   const knownCount = () => Object.values(S.cards).filter(c => c.box >= 4).length;
 
@@ -400,37 +404,60 @@
 
   // ---------- קול: הקראה ----------
   const TTS = 'speechSynthesis' in window;
+  const ANDROID = /Android/i.test(navigator.userAgent);
   let voices = [];
   let heVoice = null;
   function loadVoices() {
     if (!TTS) return;
     const all = speechSynthesis.getVoices();
     voices = all.filter(v => /^en[-_]/i.test(v.lang));
-    heVoice = all.find(v => /^(he|iw)([-_]|$)/i.test(v.lang)) || null;
+    // באנדרואיד מעדיפים קול שמותקן בטלפון: קול מהאינטרנט נתקע כשהקליטה חלשה, ומתחיל את המשפט מחדש
+    const he = all.filter(v => /^(he|iw)([-_]|$)/i.test(v.lang));
+    heVoice = (ANDROID && he.find(v => v.localService)) || he[0] || null;
   }
   if (TTS) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (['settings', 'drive'].includes(route().name) && !DR.on) render(); }; }
   const PREFER = [/Google US English/i, /Aria.*Natural|Jenny.*Natural|Ava.*Natural|Andrew.*Natural/i, /Samantha/i, /Microsoft (Aria|Jenny|Zira)/i, /en[-_]US/i];
   function mainVoice() {
     if (S.settings.voice) { const v = voices.find(x => x.name === S.settings.voice); if (v) return v; }
-    for (const re of PREFER) { const v = voices.find(x => re.test(x.name) || re.test(x.lang)); if (v) return v; }
-    return voices[0] || null;
+    const pool = ANDROID && voices.some(v => v.localService) ? voices.filter(v => v.localService) : voices;
+    for (const re of PREFER) { const v = pool.find(x => re.test(x.name) || re.test(x.lang)); if (v) return v; }
+    return pool[0] || voices[0] || null;
   }
   function partnerVoice() {
     const main = mainVoice();
     const others = voices.filter(v => v !== main && /en[-_](US|GB)/i.test(v.lang));
     return others.find(v => /Natural|Google/i.test(v.name)) || others[0] || main;
   }
+  // אחרי עצירה של הקראה, אנדרואיד צריך רגע קטן. בלי זה הוא משמיע חצי משפט, ואז מתחיל אותו מחדש
+  let lastSay = { t: '', at: 0 };
+  let ttsTimer = 0, ttsWait = null;
+  // עוצר הקראה, וגם הקראה שמחכה לרגע הקטן. מי שחיכה לה לא נשאר תקוע
+  function ttsStop() {
+    if (!TTS) return;
+    if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = 0; const w = ttsWait; ttsWait = null; if (w && w.onend) w.onend(); }
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  }
+  function ttsGo(u) {
+    window.__utt = u; // שומרים הפניה, כדי שהדפדפן לא יזרוק את ההקראה באמצע
+    const busy = speechSynthesis.speaking || speechSynthesis.pending || !!ttsTimer;
+    ttsStop();
+    if (busy || ANDROID) { ttsWait = u; ttsTimer = setTimeout(() => { ttsTimer = 0; ttsWait = null; speechSynthesis.speak(u); }, busy ? 180 : 60); }
+    else speechSynthesis.speak(u);
+  }
   function speak(text, opt = {}) {
     return new Promise(resolve => {
       if (!TTS) return resolve();
-      speechSynthesis.cancel();
+      // אותו משפט פעמיים ברצף: לא קוטעים את הראשון באמצע
+      const now = Date.now();
+      if (text === lastSay.t && now - lastSay.at < 900 && (speechSynthesis.speaking || speechSynthesis.pending)) return resolve();
+      lastSay = { t: text, at: now };
       const u = new SpeechSynthesisUtterance(text);
       const v = opt.partner ? partnerVoice() : mainVoice();
       if (v) u.voice = v;
       u.lang = (v && v.lang) || 'en-US';
       u.rate = opt.slow ? 0.6 : (S.settings.rate === 'slow' ? 0.8 : 0.95);
       u.onend = u.onerror = () => resolve();
-      speechSynthesis.speak(u);
+      ttsGo(u);
     });
   }
 
@@ -440,14 +467,15 @@
   function listen(onInterim) {
     return new Promise((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
-      if (TTS) speechSynthesis.cancel();
+      if (TTS) ttsStop();
       stopListening();
       rec = new SR();
       rec.lang = 'en-US';
       rec.interimResults = true;
-      rec.maxAlternatives = 4;
+      rec.maxAlternatives = 10;
       rec.continuous = false;
       let alts = [];
+      const seen = new Set(); // כל מה שהזיהוי שמע בדרך. לפעמים הוא שומע נכון, ואז "מתקן" לטעות
       let failed = null;
       rec.onresult = e => {
         const res = Array.from(e.results);
@@ -456,12 +484,13 @@
         const last = res[res.length - 1];
         const head = res.slice(0, -1).map(r => r[0].transcript).join(' ');
         alts = [best, ...Array.from(last).slice(1).map(a => (head + ' ' + a.transcript).trim())];
+        alts.forEach(a => seen.add(a));
       };
       rec.onerror = e => { failed = e.error; };
       rec.onend = () => {
         rec = null;
         if (failed && failed !== 'no-speech' && failed !== 'aborted') reject(new Error(failed));
-        else resolve(alts.filter(Boolean));
+        else resolve([...new Set([...alts, ...seen])].filter(Boolean));
       };
       try { rec.start(); } catch (err) { reject(err); }
     });
@@ -522,9 +551,17 @@
   // צורה "שמיעתית" של מילה: בלי ה׳ בהתחלה (her = er), TH כמו D (them = dem), בלי אותיות כפולות ובלי e בסוף
   const phon = w => w.replace(/^wh/, 'w').replace(/^h(?=.)/, '').replace(/th/g, 'd').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1/g, '$1').replace(/(?<=..)e$/, '');
   const EXACT = new Set(['am', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'not', 'a', 'an', 'the']);
+  const SHORT_HARD = new Set(['he', 'she', 'her', 'him', 'his', 'hers', 'them', 'they', 'their', 'theirs', 'this', 'that', 'these', 'those', 'then', 'there', 'with', 'the', 'what', 'we', 'when', 'where', 'who', 'how', 'have', 'has', 'had']);
   const same = (a, b) => {
     if (a === b || a + 's' === b || b + 's' === a) return true;
     if (homo(a) === homo(b)) return true;
+    // his/is, him/im, her/er, has/as: הזיהוי "בולע" את ה-H גם כשאמרת אותה
+    if ((a[0] === 'h' && a.slice(1) === b) || (b[0] === 'h' && b.slice(1) === a)) return true;
+    // מילה קצרה וקשה (her, them, this...): מספיק שזה נשמע קרוב מאוד
+    if (SHORT_HARD.has(a) || SHORT_HARD.has(b)) {
+      const pa = phon(a), pb = phon(b);
+      if (pa === pb || (pa[0] === pb[0] && Math.min(pa.length, pb.length) >= 2 && lev(pa, pb) <= 1 && !(EXACT.has(a) && EXACT.has(b)))) return true;
+    }
     if (EXACT.has(a) || EXACT.has(b)) return false;
     const pa = phon(a), pb = phon(b);
     return pa === pb || (a.length >= 4 && lev(a, b) <= 1) || (a.length >= 7 && lev(a, b) <= 2);
@@ -777,7 +814,7 @@
     const week = [];
     for (let i = 6; i >= 0; i--) {
       const d = addDays(today(), -i);
-      const m = Math.round(((S.days[d] || {}).sec || 0) / 60);
+      const m = dayMin(d);
       const h = Math.min(100, Math.round(m / goal * 100));
       const dn = new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'narrow' });
       week.push(`<div class="${i === 0 ? 'today' : ''}"><i class="${m >= goal ? 'hit' : ''}" style="height:${Math.max(6, h)}%" title="${m} דקות"></i>${dn}</div>`);
@@ -1009,7 +1046,7 @@
       min: Math.round(sum('sec') / 60),
       listen: Math.round(sum('listen') / 60),
       talk: sum('talk'),
-      active: days.filter(d => (S.days[d] || {}).sessions).length,
+      active: days.filter(d => (S.days[d] || {}).sessions || ((S.days[d] || {}).listen || 0) >= 180).length,
       lessons: doneL.length,
       newItems: doneL.reduce((a, L) => a + (L.cards && L.kind !== 'week' ? L.cards.length : 0), 0)
     };
@@ -1044,7 +1081,7 @@
           : ['כל דקה נחשבת', 'נסה לקבוע שעה קבועה ביום, אפילו 10 דקות. עדיף מעט כל יום מהרבה פעם בשבוע.'];
     const hard = Object.entries(S.cards).filter(([id, c]) => CARDS[id] && c.wrong > 0 && c.box < 3).sort((a, b) => b[1].wrong - a[1].wrong).slice(0, 5).map(([id]) => CARDS[id]);
     const bars = w.days.slice().reverse().map(d => {
-      const m = Math.round(((S.days[d] || {}).sec || 0) / 60);
+      const m = dayMin(d);
       const h = Math.min(100, Math.round(m / S.settings.goal * 100));
       const dn = new Date(d + 'T12:00:00').toLocaleDateString('he-IL', { weekday: 'narrow' });
       return `<div class="${d === today() ? 'today' : ''}"><i class="${m >= S.settings.goal ? 'hit' : ''}" style="height:${Math.max(6, h)}%" title="${m} דקות"></i>${dn}</div>`;
@@ -1264,7 +1301,7 @@
     if (!E) return epStart();
     if (E.sec >= epMin() * 60) {
       DR.ep = null;
-      return [EPT(`סוף הפרק. כל הכבוד, הקשבת ${EP_WORD[epMin()]} דקות באנגלית! מתחילים פרק חדש.`, 'End of the episode. Well done!', 'סוף הפרק'), ...epStart()];
+      return [EPT(`סוף הפרק. כל הכבוד, הקשבת ${EP_WORD[epMin()]} דקות באנגלית! רוצה עוד פרק? לחץ על הכפתור הגדול.`, 'End of the episode. Well done!', 'סוף הפרק'), { k: 'end' }];
     }
     let guard = 0;
     while (!E.segs.length && guard++ < E.order.length + 1) { E.segs = epSegments(E.order[E.k % E.order.length], E); E.k++; }
@@ -1289,7 +1326,7 @@
       const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
       const t = setTimeout(fin, 2500 + text.length * 120); // גיבוי, למקרה שהדפדפן לא מודיע שסיים
       u.onend = u.onerror = fin;
-      speechSynthesis.speak(u);
+      ttsGo(u);
     });
   }
   const heOn = () => DR.he && heVoice;
@@ -1318,7 +1355,8 @@
     const box = app.querySelector('[data-now]');
     if (!box) return;
     const it = DR.q[DR.i];
-    box.innerHTML = it ? (it.k === 'title'
+    box.innerHTML = DR.epEnd && !DR.on && DR.prog === 'story' ? `<small>סוף הפרק</small><b class="now-title">כל הכבוד! הקשבת ${epMin()} דקות.</b><span class="now-he">רוצה עוד פרק? לחץ על הכפתור הגדול.</span>`
+      : it ? (it.k === 'title'
       ? `<small>${esc(it.sub || '')}</small><b class="now-title">${esc(it.he)}</b>`
       : `${it.who ? `<small>${esc(it.who)}</small>` : it.k === 'card' ? '<small>תגיד בקול</small>' : it.k === 'rep' ? '<small>שמע, ואז תגיד בקול</small>' : ''}<span class="en">${esc(it.en)}</span><span class="now-he">${esc(it.he)}</span>`)
       : '<small>לוחצים על הכפתור הגדול, וזה מתנגן לבד</small>';
@@ -1335,8 +1373,11 @@
     if (pb) { pb.innerHTML = icon(DR.on ? 'pause' : 'play'); pb.setAttribute('aria-label', DR.on ? 'השהיה' : 'נגן'); }
     const lm = app.querySelector('[data-listen-min]');
     if (lm) lm.textContent = listenMin();
+    const lw = app.querySelector('[data-listen-week]');
+    if (lw) lw.textContent = weekListenMin();
   }
   const listenMin = () => Math.round(((S.days[today()] || {}).listen || 0) / 60);
+  const weekListenMin = () => Math.round(Array.from({ length: 7 }, (_, i) => (S.days[addDays(today(), -i)] || {}).listen || 0).reduce((a, b) => a + b, 0) / 60);
   function logListen() {
     if (!DR.t0) return;
     const sec = (Date.now() - DR.t0) / 1000; DR.t0 = Date.now();
@@ -1348,6 +1389,7 @@
     while (DR.on && tok === DR.tok) {
       if (DR.prog === 'story') { let guard = 0; while (DR.i >= DR.q.length && guard++ < 20) DR.q.push(...epNext()); if (DR.i >= DR.q.length) { driveStop(); return; } }
       else if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; if (!DR.q.length) { driveStop(); return; } }
+      if (DR.q[DR.i].k === 'end') { DR.i++; logListen(); DR.epEnd = true; driveStop(); return; }
       drawNow();
       await playItem(DR.q[DR.i], tok);
       if (!DR.on || tok !== DR.tok) return;
@@ -1365,24 +1407,27 @@
   function driveStart() {
     if (!TTS) { toast('הדפדפן הזה לא יודע להקריא. נסה ב-Chrome או ב-Safari.'); return; }
     if (['story', 'phrases', 'repeat'].includes(DR.prog) && !learnedIds().length && !(DR.prog === 'repeat' && (S.mine || []).length)) { toast('זה בנוי רק ממה שכבר למדת. תעשה את השיעור הראשון, ותוכל להתחיל להקשיב.'); return; }
-    DR.on = true; DR.tok++; DR.t0 = Date.now();
-    speechSynthesis.cancel();
+    DR.on = true; DR.tok++; DR.t0 = Date.now(); DR.epEnd = false;
+    ttsStop();
     keepAwake(true);
-    driveLoop(DR.tok);
+    const tok = DR.tok;
+    setTimeout(() => driveLoop(tok), 250);
     drawNow();
   }
   function driveStop() {
     if (!DR.on) return;
     logListen();
     DR.on = false; DR.tok++; DR.t0 = 0;
-    if (TTS) speechSynthesis.cancel();
+    if (TTS) ttsStop();
     keepAwake(false);
     drawNow();
   }
   function driveSkip(d) {
+    DR.epEnd = false;
     if (DR.prog === 'story' && d > 0) while (DR.i + d >= DR.q.length) { const more = epNext(); if (!more.length) break; DR.q.push(...more); }
+    if (DR.q[DR.i + d] && DR.q[DR.i + d].k === 'end') d += d > 0 ? 1 : -1;
     DR.i = Math.max(0, Math.min(DR.q.length, DR.i + d));
-    if (DR.on) { logListen(); DR.tok++; speechSynthesis.cancel(); driveLoop(DR.tok); } else drawNow();
+    if (DR.on) { logListen(); DR.tok++; ttsStop(); const tok = DR.tok; drawNow(); setTimeout(() => driveLoop(tok), 250); } else drawNow();
   }
   function viewDrive() {
     const c = curUnit();
@@ -1398,7 +1443,7 @@
           <button class="play-big" data-play aria-label="נגן">${icon('play')}</button>
           <button class="icon-btn" data-skip="1" aria-label="הבא">${icon('prev')}</button>
         </div>
-        <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום</p>
+        <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום · <span data-listen-week>${weekListenMin()}</span> השבוע. נשמר לבד, ונספר בדקות של היום.</p>
       </section>
       <section class="card">
         <label class="switch"><span><b>תרגום לעברית</b><br><small style="color:var(--muted)">${heVoice ? 'כל משפט מוקרא גם בעברית' : 'לא נמצא קול בעברית במכשיר, אז התרגום מופיע רק על המסך'}</small></span><input type="checkbox" data-dr-he ${DR.he ? 'checked' : ''} aria-label="תרגום לעברית"></label>
@@ -1791,7 +1836,7 @@
   }
   function closePlayer() {
     stopListening();
-    if (TTS) speechSynthesis.cancel();
+    if (TTS) ttsStop();
     if (player) {
       const sec = (Date.now() - player.start) / 1000;
       if (!player.logged && player.answered > 0) logDay(sec, player.correct);
@@ -2251,7 +2296,7 @@
     const lbl = b.querySelector('[data-rec-label]');
     if (recSelf) { recSelf.stop(); return; }
     stopListening();
-    if (TTS) speechSynthesis.cancel();
+    if (TTS) ttsStop();
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch { lbl.textContent = 'צריך לאשר גישה למיקרופון'; return; }
