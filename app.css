@@ -543,3 +543,32 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 
 /* מצב אינטנסיבי ראשון ברשימת הכלים, לכל הרוחב */
 .more .more-plan { grid-column: 1 / -1; min-height: 0; }
+
+/* כפתור בתוך רשת "עוד דרכים לתרגל" */
+.more > button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 0; border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 14px; color: inherit; min-height: 132px; font: inherit; text-align: start; cursor: pointer; }
+.more > button .badge { margin-bottom: 6px; width: 44px; height: 44px; flex: none; }
+.more > button b { font-size: 17px; }
+.more > button small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+/* נסיעה: מה שהמיקרופון שמע */
+.deck .now .now-heard { font-size: 17px; opacity: .75; font-style: italic; direction: ltr; }
+
+/* תחליף מילה */
+.swap-base { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; gap: 4px; margin-bottom: 14px; }
+.swap-base .en { font-size: 20px; font-weight: 700; direction: ltr; text-align: left; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; }
+.swap-base small { color: var(--muted); font-size: 16px; }
+.swap-chip { font-size: 17px; margin-bottom: 6px; }
+.swap-chip b { background: var(--surface-2); border-radius: 8px; padding: 2px 8px; }
+.swap-chip b.new { background: var(--accent); color: var(--on-accent); }
+
+/* היום שלי באנגלית */
+.myq .myq__q { display: block; width: 100%; font-size: 20px; font-weight: 800; direction: ltr; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; margin: 2px 0 4px; }
+.myq h3 { font-size: 17px; color: var(--muted); font-weight: 600; }
+.myq__row { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
+.myq__row textarea { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: var(--radius-sm); border: 2px solid var(--line); background: var(--surface); color: inherit; resize: vertical; }
+.myq__mic { flex: none; width: 52px; height: 52px; }
+.myq__mic.on { background: var(--bad); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.myq__btns { margin-top: 8px; flex-wrap: wrap; }
+.myq__ex { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.myq__ex small { width: 100%; color: var(--muted); }
+.myq__ex .chip { white-space: normal; max-width: 100%; height: auto; min-height: 40px; text-align: left; line-height: 1.35; padding-block: 8px; }
