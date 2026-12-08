@@ -1278,7 +1278,7 @@
   // נגן שמדבר לבד, ברמה של השבוע שאתה נמצא בו. בלי לגעת במסך.
   const DR = { prog: 'story', on: false, tok: 0, q: [], i: 0, he: true, slow: false, lock: null, t0: 0 };
   const PROGS = {
-    story: ['פודקאסט', 'פרקים של 10 עד 30 דקות, רק ממה שכבר למדת'],
+    story: ['פודקאסט', 'פרקים של 10 עד 30 דקות, רק ממה שכבר למדת. יש בכל פרק גם קטע שאתה מדבר'],
     speak: ['לדבר בנסיעה', 'שומעים בעברית ואומרים באנגלית. המיקרופון שומע ועונה לך'],
     phrases: ['ביטויים', 'ביטויים שלמדת: שומעים בעברית, מנסים להגיד באנגלית, ושומעים את התשובה'],
     dialog: ['שיחות', 'השיחות מהשיעורים, בשני קולות'],
@@ -1369,6 +1369,8 @@
     const sl = st.lines.filter(l => allKnown(l[0], E.V));
     if (sl.length >= 3) segs.push([EPT(`משפטים מהסיפור: ${st.title}`, st.title, tag), ...sl.map(l => ({ k: 'line', en: l[0], he: l[1] }))]);
     const dl = d.lines.filter(l => allKnown(l[1], E.V));
+    // תורך לדבר: 5 משפטים מהשבוע. שומעים בעברית, אומרים באנגלית, והמיקרופון בודק
+    if (SR && !DR.noMic && ids.length >= 3) segs.push([EPT('תורך לדבר. תשמע משפט בעברית, ותגיד אותו באנגלית. אני מקשיב, ואגיד לך אם זה נכון.', 'Your turn', tag), ...shuffle(ids).slice(0, 5).map(id => ({ ...cardItem(id, 'say'), id }))]);
     if (dl.length >= 3) segs.push([EPT(`שיחה: ${d.title}`, d.title, tag), ...dl.map(l => ({ k: 'dline', en: l[1], he: l[2], partner: l[0] === 'them', who: l[0] === 'them' ? d.partner : S.settings.name }))]);
     if (ids.length) segs.push([EPT('שמע וחזור. אחרי כל משפט, תגיד אותו בקול.', 'Listen and repeat', tag), ...shuffle(ids).slice(0, 8).map(id => cardItem(id, 'rep'))]);
     if (ids.length >= 4) segs.push([EPT('עכשיו רק באנגלית. נסה להבין כל משפט לבד.', 'English only', tag), ...shuffle(ids).slice(0, Math.max(6, half)).slice(0, 12).map(id => ({ ...cardItem(id, 'line'), enOnly: true }))]);
@@ -1408,7 +1410,8 @@
   function epNext() {
     const E = DR.ep;
     if (!E) return epStart();
-    if (E.sec >= epMin() * 60) {
+    // עוצרים כ-2 דקות לפני הסוף: הקטע האחרון והשאלות משלימים לאורך שבחרת
+    if (E.sec >= epMin() * 60 - 120) {
       DR.ep = null;
       const qs = epQuiz(E);
       if (!qs.length) return [EPT(`סוף הפרק. כל הכבוד, הקשבת ${EP_WORD[epMin()]} דקות באנגלית! רוצה עוד פרק? לחץ על הכפתור הגדול.`, 'End of the episode. Well done!', 'סוף הפרק'), { k: 'end' }];
@@ -1466,13 +1469,14 @@
       ]);
       return alts && alts.length ? scoreSpeech(target, alts) : null;
     } catch (err) {
-      if (/not-allowed|service-not-allowed|audio-capture/.test(String(err && err.message))) { toast(micError(err)); driveStop(); }
+      if (/not-allowed|service-not-allowed|audio-capture/.test(String(err && err.message))) { toast(micError(err)); DR.noMic = true; if (DR.prog === 'speak') driveStop(); }
       return null;
     } finally { clearTimeout(timer); DR.listening = false; drawNow(); }
   }
   const sayMark = (id, how) => { const c = S.cards[id]; if (!c) return; c.say = how; grade(id, true, how === 'ok' ? '' : 'hint'); };
   async function playItem(it, tok) {
     const ok = () => DR.on && tok === DR.tok;
+    if (it.k === 'say' && DR.noMic) it = { ...it, k: 'card' };
     if (it.k === 'say') {
       DR.reveal = false; DR.heard = ''; drawNow();
       await utter(it.he, { he: true }); if (!ok()) return;
