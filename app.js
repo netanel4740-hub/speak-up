@@ -3,6 +3,7 @@
 // הכל נשמר בדפדפן (localStorage). אין שרת ואין צורך בחשבון.
 (function () {
   'use strict';
+  const APP_V = ((document.currentScript && /[?&]v=(\d+)/.exec(document.currentScript.src)) || [])[1] || '';
   const KEY = 'speakup:v1';
   const COURSE = window.COURSE || [];
   const GRAMMAR = window.GRAMMAR || [];
@@ -915,6 +916,11 @@
           <li>לוחצים "פתח שיחה". ההנחיה מועתקת, ונפתח Claude.</li>
           <li>באפליקציית Claude לוחצים על כפתור הקול, ומדברים באנגלית.</li>
         </ol>
+        <div class="talk-warn"><b>מדבר ברמקול, ו-Claude עונה לעצמו?</b>
+          <p>ברמקול, המיקרופון שומע את Claude, והוא חושב שזה אתה. יש שתי דרכים לפתור את זה:</p>
+          <p><b>1. אוזניות עם מיקרופון.</b> אוזניות חוטיות או בלוטות'. ככה Claude לא שומע את עצמו, והשיחה עובדת כמו שצריך.</p>
+          <p><b>2. בלי אוזניות: מיקרופון של המקלדת.</b> במקום כפתור הקול של Claude, לוחצים על תיבת הכתיבה, ואז על המיקרופון שבמקלדת. אומרים את המשפט באנגלית, והוא נכתב. בודקים ושולחים. כדי לשמוע את התשובה, לוחצים על הרמקול שמתחת להודעה. ככה המיקרופון פתוח רק כשאתה מדבר.</p>
+        </div>
         <p>המורה יודע מה הרמה שלך ואיזה ביטויים למדת, ומתקן אותך בעברית.</p>
       </section>
       <h2 class="month-h">על מה מדברים?</h2>
@@ -1438,11 +1444,38 @@
       const u = new SpeechSynthesisUtterance(text);
       if (o.he) { if (heVoice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = 1.05; }
       else { const v = o.partner ? partnerVoice() : mainVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : curUnit() > 26 ? 1 : 0.92; }
-      let done = false;
-      const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
-      const t = setTimeout(fin, 2500 + text.length * 120); // גיבוי, למקרה שהדפדפן לא מודיע שסיים
-      u.onend = u.onerror = fin;
-      ttsGo(u);
+      // לא סומכים על שעון או רק על "סיימתי" של הדפדפן: בודקים כל רגע אם הטלפון עוד מדבר.
+      // ככה משפט שמתחיל באיחור (קליטה חלשה) לא נחתך באמצע, וגם לא עוצרים אותו כדי לעבור לבא
+      const myTok = DR.tok;
+      let done = false, began = false, ended = false, idle = 0, waited = 0;
+      const busy = () => speechSynthesis.speaking || speechSynthesis.pending;
+      const fin = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(hard); res(); };
+      u.onstart = () => { began = true; };
+      u.onend = u.onerror = () => { ended = true; };
+      const iv = setInterval(() => {
+        if (myTok !== DR.tok) return fin();
+        if (busy()) { began = true; idle = 0; return; }
+        if (began || ended) { if (++idle >= 2) fin(); } else if (++waited > 50) fin();
+      }, 150);
+      const hard = setTimeout(fin, 20000 + text.length * 250);
+      const go = (n = 0) => {
+        if (done || myTok !== DR.tok) return fin();
+        if (busy() && n < 50) return setTimeout(() => go(n + 1), 100); // מחכים שהמשפט הקודם ייגמר, בלי לקטוע אותו
+        window.__utt = u;
+        speechSynthesis.speak(u);
+      };
+      setTimeout(go, ANDROID ? 150 : 0);
+    });
+  }
+  // מחכים שהטלפון יסיים לדבר (למשל לפני שפותחים מיקרופון)
+  function ttsIdle(max = 4000) {
+    return new Promise(r => {
+      if (!TTS) return r();
+      let n = 0, quiet = 0;
+      const iv = setInterval(() => {
+        if (speechSynthesis.speaking || speechSynthesis.pending) quiet = 0; else quiet++;
+        if (quiet >= 2 || (n += 100) >= max) { clearInterval(iv); r(); }
+      }, 100);
     });
   }
   const heOn = () => DR.he && heVoice;
@@ -1460,6 +1493,8 @@
   }
   async function driveHear(target) {
     if (!SR) { await wait(4500); return null; }
+    await ttsIdle(); // שהמיקרופון לא ישמע את ההקראה, ושההקראה לא תיקטע
+    if (!DR.on) return null;
     DR.heard = ''; DR.listening = true; drawNow();
     let timer;
     try {
@@ -1469,18 +1504,34 @@
       ]);
       return alts && alts.length ? scoreSpeech(target, alts) : null;
     } catch (err) {
-      if (/not-allowed|service-not-allowed|audio-capture/.test(String(err && err.message))) { toast(micError(err)); DR.noMic = true; if (DR.prog === 'speak') driveStop(); }
+      const m = String(err && err.message);
+      DR.micErr = m;
+      if (/not-allowed|service-not-allowed|audio-capture/.test(m)) { DR.micOff = true; return { off: true }; }
       return null;
     } finally { clearTimeout(timer); DR.listening = false; drawNow(); }
+  }
+  // המיקרופון לא זמין: אומרים את זה בקול פעם אחת, וממשיכים בלי לבדוק עד הקטע הבא
+  async function micOffNotice(ok) {
+    if (DR.micWarned) return;
+    DR.micWarned = true;
+    await utter(document.hidden
+      ? 'אני לא שומע אותך, כי האפליקציה לא פתוחה על המסך. כדי שאשמע אותך, תשאיר אותה פתוחה. בינתיים תגיד בקול, ותשמע את התשובה.'
+      : 'אני לא שומע אותך, כי אין אישור למיקרופון. כשתעצור, תאשר את המיקרופון. בינתיים תגיד בקול, ותשמע את התשובה.', { he: true });
   }
   const sayMark = (id, how) => { const c = S.cards[id]; if (!c) return; c.say = how; grade(id, true, how === 'ok' ? '' : 'hint'); };
   async function playItem(it, tok) {
     const ok = () => DR.on && tok === DR.tok;
-    if (it.k === 'say' && DR.noMic) it = { ...it, k: 'card' };
+    if (it.k === 'say' && DR.micOff) it = { ...it, k: 'card' };
     if (it.k === 'say') {
       DR.reveal = false; DR.heard = ''; drawNow();
       await utter(it.he, { he: true }); if (!ok()) return;
       let r = await driveHear(it.en); if (!ok()) return;
+      if (r && r.off) {
+        await micOffNotice(); if (!ok()) return;
+        DR.reveal = true; drawNow();
+        await utter(it.en); if (!ok()) return; await wait(2000); if (!ok()) return;
+        await utter(it.en, { slow: true }); if (!ok()) return; await wait(1200); return;
+      }
       if (r && passed(r)) {
         DR.reveal = true; drawNow(); beep(true);
         sayMark(it.id, 'ok');
@@ -1492,6 +1543,7 @@
       await utter(it.en, { slow: true }); if (!ok()) return;
       await utter('עכשיו אתה.', { he: true }); if (!ok()) return;
       r = await driveHear(it.en); if (!ok()) return;
+      if (r && r.off) r = null;
       sayMark(it.id, 'hint');
       if (r && passed(r)) { beep(true); await utter('Great!'); } else await utter(it.en);
       if (!ok()) return; await wait(1200); return;
@@ -1504,7 +1556,8 @@
       tone(); await wait(500); if (!ok()) return;
       if (it.after) { await utter(it.after); if (!ok()) return; }
       let r = await driveHear(it.word); if (!ok()) return;
-      if (!(r && passed(r))) {
+      if (r && r.off) { await micOffNotice(); if (!ok()) return; await wait(2500); if (!ok()) return; r = null; }
+      else if (!(r && passed(r))) {
         await utter('רמז: ' + it.he, { he: true }); if (!ok()) return;
         r = await driveHear(it.word); if (!ok()) return;
       }
@@ -1554,6 +1607,8 @@
     }
     const pb = app.querySelector('[data-play]');
     if (pb) { pb.innerHTML = icon(DR.on ? 'pause' : 'play'); pb.setAttribute('aria-label', DR.on ? 'השהיה' : 'נגן'); }
+    const me = app.querySelector('[data-mic-err]');
+    if (me) me.textContent = DR.micErr && DR.micOff ? (document.hidden ? 'המיקרופון לא עבד, כי האפליקציה לא הייתה פתוחה על המסך.' : `המיקרופון לא עבד (${DR.micErr}). בדוק שיש אישור למיקרופון.`) : '';
     const lm = app.querySelector('[data-listen-min]');
     if (lm) lm.textContent = listenMin();
     const lw = app.querySelector('[data-listen-week]');
@@ -1572,6 +1627,7 @@
     while (DR.on && tok === DR.tok) {
       if (DR.prog === 'story') { let guard = 0; while (DR.i >= DR.q.length && guard++ < 20) DR.q.push(...epNext()); if (DR.i >= DR.q.length) { driveStop(); return; } }
       else if (DR.i >= DR.q.length || !DR.q.length) { DR.q = buildQueue(DR.prog); DR.i = 0; if (!DR.q.length) { driveStop(); return; } }
+      if (DR.q[DR.i].k === 'title') DR.micOff = false;
       if (DR.q[DR.i].k === 'end') { DR.i++; logListen(); DR.epEnd = true; driveStop(); return; }
       drawNow();
       await playItem(DR.q[DR.i], tok);
@@ -1594,7 +1650,10 @@
     if (!TTS) { toast('הדפדפן הזה לא יודע להקריא. נסה ב-Chrome או ב-Safari.'); return; }
     if (DR.prog === 'speak' && !SR) { toast('בטלפון הזה אין זיהוי דיבור. פתח את האפליקציה ב-Chrome.'); return; }
     if (['story', 'phrases', 'repeat', 'speak'].includes(DR.prog) && !learnedIds().length && !(DR.prog === 'repeat' && (S.mine || []).length)) { toast('זה בנוי רק ממה שכבר למדת. תעשה את השיעור הראשון, ותוכל להתחיל להקשיב.'); return; }
-    DR.on = true; DR.tok++; DR.t0 = Date.now(); DR.epEnd = false;
+    DR.on = true; DR.tok++; DR.t0 = Date.now(); DR.epEnd = false; DR.micOff = false; DR.micWarned = false; DR.micErr = '';
+    if (SR && ['story', 'speak'].includes(DR.prog) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !S.micOk) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); S.micOk = 1; save(); }).catch(() => {});
+    }
     ttsStop();
     keepAwake(true);
     const tok = DR.tok;
@@ -1632,6 +1691,7 @@
           <button class="play-big" data-play aria-label="נגן">${icon('play')}</button>
           <button class="icon-btn" data-skip="1" aria-label="הבא">${icon('prev')}</button>
         </div>
+        <p class="deck__err" data-mic-err aria-live="polite"></p>
         <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום · <span data-listen-week>${weekListenMin()}</span> השבוע. נשמר לבד, ונספר בדקות של היום.</p>
       </section>
       <section class="card">
@@ -1799,7 +1859,8 @@
         <h3>להתחיל מחדש</h3>
         <p>מוחק את כל ההתקדמות, ומתחיל מהשיעור הראשון.</p>
         <div class="row" style="margin-top:14px"><button class="btn danger small" data-reset>איפוס התקדמות</button></div>
-      </section>`;
+      </section>
+      <p class="app-ver">גרסה ${APP_V}</p>`;
   }
 
   function download(name, text, type) {

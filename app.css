@@ -572,3 +572,12 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .myq__ex { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .myq__ex small { width: 100%; color: var(--muted); }
 .myq__ex .chip { white-space: normal; max-width: 100%; height: auto; min-height: 40px; text-align: left; line-height: 1.35; padding-block: 8px; }
+
+/* נסיעה: למה המיקרופון לא עבד */
+.deck__err { color: var(--bad); font-size: 15px; text-align: center; margin: 6px 0 0; }
+.deck__err:empty { display: none; }
+/* שיחה עם מורה: רמקול */
+.talk-warn { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 14px; display: grid; gap: 6px; }
+.talk-warn p { margin: 0; }
+/* מספר גרסה בהגדרות */
+.app-ver { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
