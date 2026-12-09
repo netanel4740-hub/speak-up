@@ -430,6 +430,14 @@
     return others.find(v => /Natural|Google/i.test(v.name)) || others[0] || main;
   }
   // אחרי עצירה של הקראה, אנדרואיד צריך רגע קטן. בלי זה הוא משמיע חצי משפט, ואז מתחיל אותו מחדש
+  // איך מקריאים. נקבע בבדיקת ההקראה, לפי מה שנשמע נקי בטלפון של המשתמש
+  const TTS_MODES = {
+    A: { label: 'הדרך הרגילה', voice: 1, rate: 1, gap: 0 },
+    B: { label: 'בלי לבחור קול', voice: 0, rate: 0, gap: 0 },
+    C: { label: 'במהירות רגילה', voice: 1, rate: 0, gap: 0 },
+    D: { label: 'עם הפסקה קטנה לפני כל משפט', voice: 1, rate: 1, gap: 900 }
+  };
+  const ttsMode = () => TTS_MODES[S.settings.ttsMode] || TTS_MODES.A;
   let lastSay = { t: '', at: 0 };
   let ttsTimer = 0, ttsWait = null;
   // עוצר הקראה, וגם הקראה שמחכה לרגע הקטן. מי שחיכה לה לא נשאר תקוע
@@ -441,8 +449,9 @@
   function ttsGo(u) {
     window.__utt = u; // שומרים הפניה, כדי שהדפדפן לא יזרוק את ההקראה באמצע
     const busy = speechSynthesis.speaking || speechSynthesis.pending || !!ttsTimer;
+    const g = ttsMode().gap;
     ttsStop();
-    if (busy || ANDROID) { ttsWait = u; ttsTimer = setTimeout(() => { ttsTimer = 0; ttsWait = null; speechSynthesis.speak(u); }, busy ? 180 : 60); }
+    if (busy || ANDROID || g) { ttsWait = u; ttsTimer = setTimeout(() => { ttsTimer = 0; ttsWait = null; speechSynthesis.speak(u); }, (busy ? 180 : 60) + g); }
     else speechSynthesis.speak(u);
   }
   function speak(text, opt = {}) {
@@ -454,9 +463,10 @@
       lastSay = { t: text, at: now };
       const u = new SpeechSynthesisUtterance(text);
       const v = opt.partner ? partnerVoice() : mainVoice();
-      if (v) u.voice = v;
+      const M = ttsMode();
+      if (v && M.voice) u.voice = v;
       u.lang = (v && v.lang) || 'en-US';
-      u.rate = opt.slow ? 0.6 : (S.settings.rate === 'slow' ? 0.8 : 0.95);
+      u.rate = opt.slow ? 0.6 : (S.settings.rate === 'slow' ? 0.8 : M.rate ? 0.95 : 1);
       u.onend = u.onerror = () => resolve();
       ttsGo(u);
     });
@@ -711,11 +721,11 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday'].includes(active) && r === 'home') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -727,7 +737,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -937,6 +947,88 @@
         <p>כשנתקעים, אומרים אחד מאלה. זה בסדר גמור, גם דוברי אנגלית אומרים אותם.</p>
         <div class="list" style="margin-top:12px">${SURVIVAL.map(([en, he]) => `<div class="item"><span class="item__main"><span class="en">${esc(en)}</span><small>${esc(he)}</small></span><button class="icon-btn" data-say="${esc(en.replace('...', 'something'))}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
       </section>`;
+  }
+  // ---------- מסך: בדיקת הקראה ----------
+  // משמיעים אותם משפטים ב-4 דרכים, המשתמש אומר איפה נשמע נקי, ורושמים מה הטלפון עשה
+  const TT_ORDER = ['A', 'B', 'C', 'D'];
+  const TT_PREF = ['A', 'C', 'B', 'D'];
+  const TT_LINES = [['אני עובד כל יום.', 'I work every day.'], ['זה קרוב לעיר.', "It's close to the city."], ['השעה כמעט שמונה.', "It's almost eight."]];
+  const TT = { stage: 'idle', round: 0, ans: {}, log: [], n: 0, tok: 0, best: null };
+  function ttSay(text, he, M, tok) {
+    return new Promise(res => {
+      const u = new SpeechSynthesisUtterance(text);
+      if (he) { if (heVoice && M.voice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = M.rate ? 1.05 : 1; }
+      else { const v = mainVoice(); if (v && M.voice) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = M.rate ? 0.92 : 1; }
+      const n = ++TT.n, r = TT.round + 1, t0 = performance.now();
+      const L = x => TT.log.push(`${r}.${n} +${Math.round(performance.now() - t0)} ${x}`);
+      let starts = 0, lastChar = -1, done = false, began = false, idle = 0, waited = 0, was = false;
+      const fin = () => { if (done) return; done = true; clearInterval(iv); res(); };
+      u.onstart = () => { starts++; began = true; L(starts > 1 ? 'start שוב!' : 'start'); };
+      u.onend = () => L('end');
+      u.onerror = e => L('error ' + (e && e.error));
+      u.onpause = () => L('pause');
+      u.onresume = () => L('resume');
+      u.onboundary = e => { if (e.charIndex < lastChar) L(`חזר אחורה ${lastChar}>${e.charIndex}`); lastChar = e.charIndex; };
+      const iv = setInterval(() => {
+        const b = speechSynthesis.speaking || speechSynthesis.pending;
+        if (b !== was) { L(b ? 'מדבר' : 'שקט'); was = b; }
+        if (tok !== TT.tok) return fin();
+        if (b) { began = true; idle = 0; return; }
+        if (began) { if (++idle >= 3) fin(); } else if (++waited > 60) fin();
+      }, 100);
+      setTimeout(() => {
+        if (tok !== TT.tok) return fin();
+        L(`speak ${he ? 'he' : 'en'} ${u.voice ? u.voice.name : '-'} r${u.rate}`);
+        window.__utt = u;
+        speechSynthesis.speak(u);
+      }, (ANDROID ? 150 : 0) + M.gap);
+    });
+  }
+  async function ttPlay() {
+    const tok = ++TT.tok;
+    TT.stage = 'play'; render();
+    ttsStop(); await wait(600);
+    const M = TTS_MODES[TT_ORDER[TT.round]];
+    TT.log.push(`--- דרך ${TT.round + 1}: ${TT_ORDER[TT.round]}`);
+    for (const [he, en] of TT_LINES) {
+      if (tok !== TT.tok) return;
+      await ttSay(he, true, M, tok); await wait(500);
+      if (tok !== TT.tok) return;
+      await ttSay(en, false, M, tok); await wait(800);
+    }
+    if (tok !== TT.tok) return;
+    TT.stage = 'ask';
+    if (route().name === 'ttstest') render();
+  }
+  function ttStop() { TT.tok++; if (TTS) ttsStop(); if (TT.stage === 'play') TT.stage = 'idle'; }
+  function ttReport() {
+    const all = TTS ? speechSynthesis.getVoices() : [];
+    const vn = v => v ? `${v.name} (${v.lang}${v.localService ? ', local' : ''})` : '-';
+    return [`Speak Up גרסה ${APP_V} · בדיקת הקראה`, navigator.userAgent,
+      `קולות: ${all.length} · אנגלית: ${vn(mainVoice())} · עברית: ${vn(heVoice)}`,
+      `קולות en/he: ${all.filter(v => /^(en|he|iw)/i.test(v.lang)).slice(0, 40).map(v => `${v.name}|${v.lang}${v.localService ? '|L' : ''}`).join(', ')}`,
+      `תוצאות: ${TT_ORDER.map((k, i) => `${k}=${TT.ans[i] || '?'}`).join(' ')} · נבחר: ${S.settings.ttsMode || 'A'}`,
+      ...TT.log.slice(-300)].join('\n');
+  }
+  function viewTtsTest() {
+    const k = TT_ORDER[TT.round];
+    let body;
+    if (!TTS) body = `<section class="card"><p>הדפדפן הזה לא יודע להקריא. פתח את האפליקציה ב-Chrome.</p></section>`;
+    else if (TT.stage === 'play') body = `<section class="card tt"><p class="ask">דרך ${TT.round + 1} מתוך 4</p><h3>${TTS_MODES[k].label}</h3><p>מקשיבים עכשיו ל-3 משפטים, בעברית ובאנגלית. שים לב אם יש משפט שמתחיל, נקטע, ומתחיל שוב מההתחלה.</p><button class="link-btn" data-tt-stop>עצור</button></section>`;
+    else if (TT.stage === 'ask') body = `<section class="card tt"><p class="ask">דרך ${TT.round + 1} מתוך 4 · ${TTS_MODES[k].label}</p><h3>שמעת חצי משפט, ואז אותו משפט מההתחלה?</h3>
+        <div class="tt__btns"><button class="btn" data-tt-ans="bad">כן, היו חצאי משפטים</button><button class="btn ghost" data-tt-ans="ok">לא, היה נקי</button><button class="link-btn" data-tt-again>תשמיע את זה שוב</button></div></section>`;
+    else if (TT.stage === 'done') {
+      const B = TT.best;
+      body = `<section class="card tt"><h3>${!B ? 'בכל הדרכים היו חצאי משפטים' : B === 'A' ? 'הדרך הרגילה נשמעה נקייה' : `מצאתי דרך שעובדת: ${TTS_MODES[B].label}`}</h3>
+        <p>${!B ? 'תעתיק את התוצאות, ותדביק אותן בצ\'אט עם Claude. ככה אראה בדיוק מה הטלפון עושה, ואמצא פתרון.' : B === 'A' ? 'אם בפודקאסט עדיין יש חצאי משפטים, תעתיק את התוצאות ותדביק אותן בצ\'אט עם Claude.' : 'מעכשיו האפליקציה מקריאה בדרך הזו, בשיעורים ובפודקאסט. תנסה את הפודקאסט, ותספר אם זה נקי.'}</p>
+        <ul class="tt__res">${TT_ORDER.map((m, i) => `<li><span>${TTS_MODES[m].label}</span><b class="${TT.ans[i] === 'ok' ? 'good' : 'bad'}">${TT.ans[i] === 'ok' ? 'נקי' : 'חצאי משפטים'}</b></li>`).join('')}</ul>
+        <div class="row" style="margin-top:14px"><button class="btn" data-tt-copy>העתק את התוצאות</button><button class="btn ghost" data-tt-start>בדוק שוב</button></div>
+        <textarea class="tt__log" data-tt-log readonly hidden dir="ltr"></textarea></section>`;
+    } else body = `<section class="card"><p>הבדיקה משמיעה 3 משפטים קצרים, ב-4 דרכים שונות. אחרי כל דרך תגיד אם שמעת חצאי משפטים. זה לוקח בערך 2 דקות.</p>
+        <p class="note">תבדוק כמו באוטו: אם באוטו הטלפון מחובר בבלוטות', תתחבר לבלוטות' גם עכשיו.</p>
+        <button class="btn block" data-tt-start style="margin-top:14px">${icon('play')} מתחילים</button>
+        ${S.settings.ttsMode && S.settings.ttsMode !== 'A' ? `<p class="note">עכשיו האפליקציה מקריאה ${TTS_MODES[S.settings.ttsMode].label}. <button class="link-btn" data-tt-reset>חזרה לדרך הרגילה</button></p>` : ''}</section>`;
+    return `<header class="top"><div><small>כשמשפטים נחתכים באמצע</small><h1>בדיקת הקראה</h1></div><a class="back" href="#/settings" aria-label="חזרה">${icon('back')}</a></header>${body}`;
   }
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -1442,8 +1534,9 @@
     if (!TTS) return wait(1500);
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text);
-      if (o.he) { if (heVoice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = 1.05; }
-      else { const v = o.partner ? partnerVoice() : mainVoice(); if (v) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : curUnit() > 26 ? 1 : 0.92; }
+      const M = ttsMode();
+      if (o.he) { if (heVoice && M.voice) u.voice = heVoice; u.lang = 'he-IL'; u.rate = M.rate ? 1.05 : 1; }
+      else { const v = o.partner ? partnerVoice() : mainVoice(); if (v && M.voice) u.voice = v; u.lang = (v && v.lang) || 'en-US'; u.rate = o.slow || DR.slow ? 0.75 : M.rate && curUnit() <= 26 ? 0.92 : 1; }
       // לא סומכים על שעון או רק על "סיימתי" של הדפדפן: בודקים כל רגע אם הטלפון עוד מדבר.
       // ככה משפט שמתחיל באיחור (קליטה חלשה) לא נחתך באמצע, וגם לא עוצרים אותו כדי לעבור לבא
       const myTok = DR.tok;
@@ -1464,7 +1557,7 @@
         window.__utt = u;
         speechSynthesis.speak(u);
       };
-      setTimeout(go, ANDROID ? 150 : 0);
+      setTimeout(go, (ANDROID ? 150 : 0) + M.gap);
     });
   }
   // מחכים שהטלפון יסיים לדבר (למשל לפני שפותחים מיקרופון)
@@ -1692,6 +1785,7 @@
           <button class="icon-btn" data-skip="1" aria-label="הבא">${icon('prev')}</button>
         </div>
         <p class="deck__err" data-mic-err aria-live="polite"></p>
+        <a class="deck__fix" href="#/ttstest">משפטים נחתכים באמצע? בדיקת הקראה</a>
         <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום · <span data-listen-week>${weekListenMin()}</span> השבוע. נשמר לבד, ונספר בדקות של היום.</p>
       </section>
       <section class="card">
@@ -1828,6 +1922,8 @@
         <div class="field"><span>מהירות דיבור</span><div class="chips"><button class="chip ${st.rate === 'normal' ? 'on' : ''}" data-rate="normal">רגילה</button><button class="chip ${st.rate === 'slow' ? 'on' : ''}" data-rate="slow">איטית</button></div></div>
         <div class="row"><button class="btn ghost small" data-test-voice>${icon('speaker')} בדיקת קול</button><button class="btn ghost small" data-test-mic>${icon('mic')} בדיקת מיקרופון</button></div>
         <p class="heard" data-mic-out></p>
+        <a class="btn ghost small" href="#/ttstest" style="margin-top:6px">${icon('speaker')} משפטים נחתכים באמצע? בדיקת הקראה</a>
+        ${S.settings.ttsMode && S.settings.ttsMode !== 'A' && TTS_MODES[S.settings.ttsMode] ? `<p class="note">ההקראה מותאמת לטלפון שלך: ${TTS_MODES[S.settings.ttsMode].label}.</p>` : ''}
         ${SR ? '' : '<p style="margin-top:10px;color:var(--bad)">הדפדפן הזה לא תומך בזיהוי דיבור. כדי לדבר עם האפליקציה, פתח אותה ב-Chrome (במחשב או באנדרואיד) או ב-Safari (באייפון).</p>'}
       </section>
       <section class="card">
@@ -1918,6 +2014,30 @@
         if (!confirm('לבטל את התוכנית? ההתקדמות שלך נשארת, רק תאריך היעד נמחק.')) return;
         delete S.settings.plan; save(); render(); toast('התוכנית בוטלה. חוזרים לשיעור אחד ביום.');
       });
+    }
+    if (view === 'ttstest') {
+      app.querySelectorAll('[data-tt-start]').forEach(b => b.addEventListener('click', () => { Object.assign(TT, { round: 0, ans: {}, log: [], n: 0, best: null }); ttPlay(); }));
+      const st = app.querySelector('[data-tt-stop]');
+      if (st) st.addEventListener('click', () => { ttStop(); render(); });
+      const ag = app.querySelector('[data-tt-again]');
+      if (ag) ag.addEventListener('click', ttPlay);
+      app.querySelectorAll('[data-tt-ans]').forEach(b => b.addEventListener('click', () => {
+        TT.ans[TT.round] = b.dataset.ttAns;
+        if (TT.round < TT_ORDER.length - 1) { TT.round++; ttPlay(); return; }
+        TT.best = TT_PREF.find(m => TT.ans[TT_ORDER.indexOf(m)] === 'ok') || null;
+        if (TT.best) { S.settings.ttsMode = TT.best; save(); }
+        TT.stage = 'done'; render();
+      }));
+      const cp = app.querySelector('[data-tt-copy]');
+      if (cp) cp.addEventListener('click', async () => {
+        const text = ttReport();
+        if (await copyText(text)) { toast('הועתק. תדביק בצ\'אט עם Claude ותשלח.'); return; }
+        const ta = app.querySelector('[data-tt-log]');
+        ta.value = text; ta.hidden = false; ta.select();
+        toast('תסמן את הטקסט שמתחת, תעתיק ותדביק בצ\'אט.');
+      });
+      const rs = app.querySelector('[data-tt-reset]');
+      if (rs) rs.addEventListener('click', () => { delete S.settings.ttsMode; save(); render(); toast('חזרנו לדרך הרגילה.'); });
     }
     if (view === 'myday') {
       const M = myday();

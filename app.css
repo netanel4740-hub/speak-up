@@ -581,3 +581,14 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .talk-warn p { margin: 0; }
 /* מספר גרסה בהגדרות */
 .app-ver { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+
+/* בדיקת הקראה */
+.tt h3 { margin: 4px 0 10px; }
+.tt__btns { display: grid; gap: 10px; margin-top: 14px; }
+.tt__res { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+.tt__res li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 12px; }
+.tt__res b { font-size: 15px; padding: 2px 10px; border-radius: 999px; }
+.tt__res .good { background: var(--ok-bg); color: var(--ok); }
+.tt__res .bad { color: var(--bad); }
+.tt__log { width: 100%; min-height: 160px; margin-top: 12px; font-size: 13px; font-family: monospace; }
+.deck__fix { display: block; text-align: center; color: var(--muted); font-size: 15px; margin-top: 8px; }
