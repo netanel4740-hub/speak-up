@@ -96,6 +96,26 @@
     c.last = today();
     save();
   }
+  // ---------- המשפטים שטעיתי בהם ----------
+  // כל משפט שטעית בו (או אמרת רק עם רמז) נשמר. אחרי שתגיד אותו נכון לבד פעמיים, בפעמים שונות, הוא יוצא מהרשימה
+  const MISS_SRC = { lesson: 'בשיעור', review: 'בחזרה', drive: 'בנסיעה', miss: 'בתרגול הטעויות' };
+  function missAdd(id, src) {
+    if (!CARDS[id]) return;
+    const M = S.miss || (S.miss = {});
+    const m = M[id] || (M[id] = { n: 0, fix: 0 });
+    m.n++; m.fix = 0; m.at = today(); m.src = src;
+  }
+  // מחזיר true אם המשפט תוקן לגמרי ויצא מהרשימה
+  function missFix(id) {
+    const m = S.miss && S.miss[id];
+    if (!m || m.fixAt === today()) return false; // נכון פעמיים באותו יום עוד לא אומר שזה נשאר
+    m.fix = (m.fix || 0) + 1; m.fixAt = today();
+    if (m.fix < 2) return false;
+    delete S.miss[id]; S.missFixed = (S.missFixed || 0) + 1;
+    return true;
+  }
+  const missIds = () => Object.keys(S.miss || {}).filter(id => CARDS[id])
+    .sort((a, b) => (S.miss[b].at || '').localeCompare(S.miss[a].at || '') || S.miss[b].n - S.miss[a].n);
   const cardState = id => {
     const c = S.cards[id];
     if (!c || !c.box) return 'new';
@@ -735,7 +755,7 @@
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -747,7 +767,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -866,6 +886,7 @@
       <h2 class="month-h">עוד דרכים לתרגל</h2>
       <div class="more">
         <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
+        <a href="#/mistakes"><span class="badge now">${icon('repeat')}</span><b>המשפטים שטעיתי בהם</b><small>${missIds().length ? `${missIds().length === 1 ? 'משפט אחד' : `${missIds().length} משפטים`} לתקן` : 'כל טעות נשמרת כאן לתרגול'}</small></a>
         <a href="#/drive"><span class="badge now">${icon('headphones')}</span><b>האזנה בנסיעה</b><small>פודקאסט, שמע וחזור ושיחות ברמה שלך</small></a>
         <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>מדברים בקול, והמורה מתקן אותך</small></a>
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
@@ -1056,6 +1077,22 @@
     if (!r.ok) throw new Error('translate');
     const j = await r.json();
     return j[0].map(x => x[0]).join('').trim();
+  }
+  function viewMistakes() {
+    const ids = missIds(), fixed = S.missFixed || 0;
+    const ago = d => { const n = dayDiff(d, today()); return n <= 0 ? 'היום' : n === 1 ? 'אתמול' : `לפני ${n} ימים`; };
+    return `
+      <header class="top"><div><small>כל טעות היא משפט שכמעט יושב</small><h1>המשפטים שטעיתי בהם</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      <section class="card">
+        <p>כל משפט שטעית בו, בשיעור, בחזרה או בנסיעה, נשמר כאן. גם משפט שהצלחת רק עם רמז. אחרי שתגיד אותו נכון לבד פעמיים, בימים שונים, הוא יוצא מהרשימה.</p>
+        ${fixed ? `<p class="miss-fixed">${icon('check')} עד היום תיקנת ${fixed === 1 ? 'משפט אחד' : `${fixed} משפטים`}.</p>` : ''}
+      </section>
+      ${ids.length ? `
+        <button class="btn block accent" data-miss-drill style="margin:6px 0 14px">${icon('mic')} לתרגל עכשיו (${Math.min(12, ids.length)})</button>
+        <div class="list">${ids.map(id => { const c = CARDS[id], m = S.miss[id]; return `<div class="item miss-item"><span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}</small><small class="miss-meta">${MISS_SRC[m.src] || ''} · ${ago(m.at)}${m.n > 1 ? ` · ${m.n} פעמים` : ''}${m.fix ? ' · <b>נכון פעם אחת, עוד פעם ויוצא</b>' : ''}</small></span>
+          <button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`; }).join('')}</div>
+        <p class="note">בנסיעה, בקטע "תורך לדבר", המשפטים האלה נכנסים ראשונים.</p>`
+        : `<div class="empty"><b>${fixed ? 'אין כרגע משפטים לתקן' : 'עוד אין כאן משפטים'}</b>${fixed ? 'תיקנת את כל מה שטעית בו. כל הכבוד!' : 'כשתטעה במשפט, בשיעור, בחזרה או בנסיעה, הוא יופיע כאן לתרגול.'}</div>`}`;
   }
   function viewMine() {
     const mine = S.mine || [];
@@ -1251,7 +1288,8 @@
       `רצף: ${streak()} ימים`,
       firstTry().pct != null ? `הטלפון הבין אותי בניסיון הראשון: ${firstTry().pct}%` : '',
       planInfo() ? `התוכנית: ${planInfo().status[0]} (יעד: ${fmtDate(planInfo().target)})` : '',
-      forecastInfo() && forecastInfo().end ? `בקצב שלי אסיים בערך ב${fmtMonth(forecastInfo().end)}` : ''
+      forecastInfo() && forecastInfo().end ? `בקצב שלי אסיים בערך ב${fmtMonth(forecastInfo().end)}` : '',
+      missIds().length ? `משפטים שעוד צריך לתקן: ${missIds().length}` : ''
     ].filter(Boolean).join('\n');
   }
   function viewReport() {
@@ -1436,7 +1474,8 @@
     const due = learned.filter(id => S.cards[id].due <= today());
     const weak = learned.filter(id => sayState(id) === 'get');
     const recent = learned.filter(id => CARDS[id].unit >= c - 3);
-    const ids = [...new Set([...shuffle(due), ...shuffle(weak), ...shuffle(recent), ...shuffle(learned)])].slice(0, n);
+    const miss = missIds().filter(id => learned.includes(id));
+    const ids = [...new Set([...shuffle(miss).slice(0, Math.ceil(n / 2)), ...shuffle(due), ...shuffle(weak), ...shuffle(recent), ...shuffle(learned)])].slice(0, n);
     if (!ids.length) return [];
     return [{ k: 'title', he: 'מדברים בנסיעה. תשמע משפט בעברית, ותגיד אותו באנגלית. אני מקשיב, ואגיד לך אם זה נכון.', en: 'Speak', sub: `${ids.length} משפטים` },
       ...shuffle(ids).map(id => ({ ...cardItem(id, 'say'), id }))];
@@ -1479,7 +1518,7 @@
     if (sl.length >= 3) segs.push([EPT(`משפטים מהסיפור: ${st.title}`, st.title, tag), ...sl.map(l => ({ k: 'line', en: l[0], he: l[1] }))]);
     const dl = d.lines.filter(l => allKnown(l[1], E.V));
     // תורך לדבר: 5 משפטים מהשבוע. שומעים בעברית, אומרים באנגלית, והמיקרופון בודק
-    if (SR && !DR.noMic && ids.length >= 3) segs.push([EPT('תורך לדבר. תשמע משפט בעברית, ותגיד אותו באנגלית. אני מקשיב, ואגיד לך אם זה נכון.', 'Your turn', tag), ...shuffle(ids).slice(0, 5).map(id => ({ ...cardItem(id, 'say'), id }))]);
+    if (SR && !DR.noMic && ids.length >= 3) segs.push([EPT('תורך לדבר. תשמע משפט בעברית, ותגיד אותו באנגלית. אני מקשיב, ואגיד לך אם זה נכון.', 'Your turn', tag), ...[...new Set([...shuffle(missIds().filter(m => S.cards[m] && S.cards[m].box)).slice(0, 2), ...shuffle(ids)])].slice(0, 5).map(id => ({ ...cardItem(id, 'say'), id }))]);
     if (dl.length >= 3) segs.push([EPT(`שיחה: ${d.title}`, d.title, tag), ...dl.map(l => ({ k: 'dline', en: l[1], he: l[2], partner: l[0] === 'them', who: l[0] === 'them' ? d.partner : S.settings.name }))]);
     if (ids.length) segs.push([EPT('שמע וחזור. אחרי כל משפט, תגיד אותו בקול.', 'Listen and repeat', tag), ...shuffle(ids).slice(0, 8).map(id => cardItem(id, 'rep'))]);
     if (ids.length >= 4) segs.push([EPT('עכשיו רק באנגלית. נסה להבין כל משפט לבד.', 'English only', tag), ...shuffle(ids).slice(0, Math.max(6, half)).slice(0, 12).map(id => ({ ...cardItem(id, 'line'), enOnly: true }))]);
@@ -1631,7 +1670,7 @@
       ? 'אני לא שומע אותך, כי האפליקציה לא פתוחה על המסך. כדי שאשמע אותך, תשאיר אותה פתוחה. בינתיים תגיד בקול, ותשמע את התשובה.'
       : 'אני לא שומע אותך, כי אין אישור למיקרופון. כשתעצור, תאשר את המיקרופון. בינתיים תגיד בקול, ותשמע את התשובה.', { he: true });
   }
-  const sayMark = (id, how) => { const c = S.cards[id]; if (!c) return; c.say = how; grade(id, true, how === 'ok' ? '' : 'hint'); };
+  const sayMark = (id, how) => { const c = S.cards[id]; if (!c) return; c.say = how; if (how === 'ok') missFix(id); else missAdd(id, 'drive'); grade(id, true, how === 'ok' ? '' : 'hint'); };
   async function playItem(it, tok) {
     const ok = () => DR.on && tok === DR.tok;
     if (it.k === 'say' && DR.micOff) it = { ...it, k: 'card' };
@@ -2013,6 +2052,7 @@
     app.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', startSwap));
     app.querySelectorAll('[data-yday]').forEach(b => b.addEventListener('click', startYday));
     app.querySelectorAll('[data-get-drill]').forEach(b => b.addEventListener('click', startGetDrill));
+    app.querySelectorAll('[data-miss-drill]').forEach(b => b.addEventListener('click', startMissDrill));
     app.querySelectorAll('[data-words-get]').forEach(a => a.addEventListener('click', () => { wordsFilter = 'get'; wordsQuery = ''; }));
     app.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => startSound(b.dataset.sound)));
     app.querySelectorAll('[data-say-slow]').forEach(b => b.addEventListener('click', () => speak(b.dataset.saySlow, { slow: true })));
@@ -2475,6 +2515,17 @@
       ...ids.map(id => ({ t: 'quiz', id, kind: 'speak' })),
       { t: 'done' }
     ], review: true, yday: true, doneTitle: 'חיזקת את המשפטים מהשיעור הקודם!', pool: poolFor(ids) });
+  }
+
+  function startMissDrill() {
+    const all = missIds();
+    if (!all.length) { toast('אין כרגע משפטים שטעית בהם. כל הכבוד!'); return; }
+    const ids = all.slice(0, 12);
+    openPlayer({ title: 'המשפטים שטעיתי בהם', steps: [
+      { t: 'intro', html: `<p class="ask">מתקנים טעויות</p><h2 class="he-big">${ids.length === 1 ? 'משפט אחד' : `${ids.length} משפטים`} שטעית בהם</h2><div class="card"><p>רואים בעברית, ואומרים באנגלית לבד. כל משפט שתגיד נכון בלי רמז, פעמיים בימים שונים, יוצא מהרשימה.</p></div>` },
+      ...ids.map(id => ({ t: 'quiz', id, kind: 'speak' })),
+      { t: 'done' }
+    ], review: true, missIds: ids, doneTitle: 'תרגלת את הטעויות שלך!', pool: poolFor(ids) });
   }
 
   // תרגול: רק ביטויים שאתה מבין אבל עוד לא אמרת לבד. קודם מה שנכשלת בו, אחר כך עם רמז, ואז השאר
@@ -2969,6 +3020,11 @@
     const how = ok && p.hintFor === id ? 'hint' : kind && kind !== 'speak' ? 'passive' : '';
     if (first) { p.answered++; if (ok) p.correct++; grade(id, ok, how); }
     if (first && kind === 'speak' && S.cards[id]) { S.cards[id].say = how === 'hint' ? 'hint' : ok ? 'ok' : 'fail'; save(); }
+    if (first && !p.exam && CARDS[id]) {
+      if (!ok || how === 'hint') missAdd(id, p.missIds ? 'miss' : p.review ? 'review' : 'lesson');
+      else if (kind === 'speak' && missFix(id) && p.missIds) p.missDone = (p.missDone || 0) + 1;
+      save();
+    }
     if (p.exam && first) { const b = p.exam.by[CARDS[id].unit] || (p.exam.by[CARDS[id].unit] = [0, 0]); b[1]++; if (ok) b[0]++; }
     const retry = !ok && first && !p.exam;
     if (!ok) p.wrongIds.add(id);
@@ -3201,6 +3257,7 @@
         <div class="tile t3">${icon('book')}<div><b>${learnedCount()}</b><br><span>ביטויים שלמדת</span></div></div>
         <div class="tile t2">${icon('clock')}<div><b>${minutesToday()}</b><br><span>דקות היום</span></div></div>
       </div>
+      ${p.missIds ? (() => { const left = missIds().length; const stay = p.missIds.filter(id => S.miss && S.miss[id]); const half = stay.filter(id => S.miss[id].fix === 1).length; return `<a class="card meter-done" href="#/mistakes" data-finish-miss><b>${p.missDone ? (p.missDone === 1 ? 'משפט אחד תוקן ויצא מהרשימה!' : `${p.missDone} משפטים תוקנו ויצאו מהרשימה!`) : half ? `${half === 1 ? 'משפט אחד' : `${half} משפטים`} בדרך החוצה` : 'עוד קצת תרגול, וזה ישב'}</b><small>${half ? 'מה שאמרת נכון היום יוצא מהרשימה אם תגיד אותו נכון שוב ביום אחר. ' : ''}${left ? `${left === 1 ? 'נשאר משפט אחד' : `נשארו ${left} משפטים`} לתקן.` : 'הרשימה ריקה. מעולה!'}</small></a>`; })() : ''}
       ${p.getIds ? (() => { const n = p.getIds.filter(id => sayState(id) === 'say').length; return `<div class="card meter-done"><b>${n} מתוך ${p.getIds.length} עברו ל"יודע להגיד"</b><small>${n === p.getIds.length ? 'כולם! מעולה.' : 'מה שלא עבר יחכה לתרגול הבא.'}${getIds().length ? ` ${getIds().length === 1 ? 'נשאר ביטוי אחד' : `נשארו ${getIds().length} ביטויים`} שאתה רק מבין.` : ''}</small></div>`; })() : ''}
       ${p.mic1 && p.mic1[0] >= 2 ? `<a class="card meter-done" href="#/say" data-finish-say><b>הטלפון הבין אותך בניסיון הראשון: ${p.mic1[1]} מתוך ${p.mic1[0]}</b><small>${p.mic1[1] === p.mic1[0] ? 'הגייה מצוינת!' : 'לחץ כדי לראות אילו מילים כדאי לחזק'}</small></a>` : ''}
       ${p.dialog ? `<div class="card"><h3>רוצה להתאמן עוד?</h3><p>${p.hard ? 'עשית את זה בלי רמזים. זו שליטה אמיתית!' : 'נסה את אותה שיחה שוב, הפעם בלי לראות את האנגלית.'}</p>${p.hard ? '' : '<div class="row" style="margin-top:12px"><button class="btn accent" data-hard>שוב, בלי רמזים</button></div>'}</div>` : ''}
@@ -3208,6 +3265,8 @@
     `, `<button class="btn block" data-finish>סיום</button>`);
     beep(true);
     $('[data-finish]').addEventListener('click', closePlayer);
+    const fm = $('[data-finish-miss]');
+    if (fm) fm.addEventListener('click', e => { e.preventDefault(); closePlayer(); location.hash = '#/mistakes'; });
     const fs = $('[data-finish-say]');
     if (fs) fs.addEventListener('click', e => { e.preventDefault(); closePlayer(); location.hash = '#/say'; });
     const h = $('[data-hard]');
