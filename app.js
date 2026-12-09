@@ -438,6 +438,16 @@
     D: { label: 'עם הפסקה קטנה לפני כל משפט', voice: 1, rate: 1, gap: 900 }
   };
   const ttsMode = () => TTS_MODES[S.settings.ttsMode] || TTS_MODES.A;
+  let PLOG = (() => { try { return JSON.parse(localStorage.getItem('speakup:ttslog')) || []; } catch { return []; } })();
+  let plT = 0;
+  function plog(x) {
+    const d = new Date();
+    PLOG.push(`${d.toTimeString().slice(0, 8)}.${String(d.getMilliseconds()).padStart(3, '0')} ${x}`);
+    if (PLOG.length > 500) PLOG = PLOG.slice(-500);
+    clearTimeout(plT);
+    plT = setTimeout(() => { try { localStorage.setItem('speakup:ttslog', JSON.stringify(PLOG)); } catch { /* ריק */ } }, 400);
+  }
+  document.addEventListener('visibilitychange', () => { if (DR.on) plog(document.hidden ? 'המסך: האפליקציה ברקע' : 'המסך: האפליקציה פתוחה'); });
   let lastSay = { t: '', at: 0 };
   let ttsTimer = 0, ttsWait = null;
   // עוצר הקראה, וגם הקראה שמחכה לרגע הקטן. מי שחיכה לה לא נשאר תקוע
@@ -1008,7 +1018,7 @@
       `קולות: ${all.length} · אנגלית: ${vn(mainVoice())} · עברית: ${vn(heVoice)}`,
       `קולות en/he: ${all.filter(v => /^(en|he|iw)/i.test(v.lang)).slice(0, 40).map(v => `${v.name}|${v.lang}${v.localService ? '|L' : ''}`).join(', ')}`,
       `תוצאות: ${TT_ORDER.map((k, i) => `${k}=${TT.ans[i] || '?'}`).join(' ')} · נבחר: ${S.settings.ttsMode || 'A'}`,
-      ...TT.log.slice(-300)].join('\n');
+      ...TT.log.slice(-150), '--- מהפודקאסט', ...PLOG.slice(-350)].join('\n');
   }
   function viewTtsTest() {
     const k = TT_ORDER[TT.round];
@@ -1027,6 +1037,7 @@
     } else body = `<section class="card"><p>הבדיקה משמיעה 3 משפטים קצרים, ב-4 דרכים שונות. אחרי כל דרך תגיד אם שמעת חצאי משפטים. זה לוקח בערך 2 דקות.</p>
         <p class="note">תבדוק כמו באוטו: אם באוטו הטלפון מחובר בבלוטות', תתחבר לבלוטות' גם עכשיו.</p>
         <button class="btn block" data-tt-start style="margin-top:14px">${icon('play')} מתחילים</button>
+        ${PLOG.some(l => l.includes('סימון')) ? `<p class="note">סימנת בפודקאסט ${PLOG.filter(l => l.includes('סימון')).length} פעמים חצי משפט.</p><button class="btn ghost block" data-tt-copy>העתק את הדוח מהפודקאסט</button><textarea class="tt__log" data-tt-log readonly hidden dir="ltr"></textarea>` : ''}
         ${S.settings.ttsMode && S.settings.ttsMode !== 'A' ? `<p class="note">עכשיו האפליקציה מקריאה ${TTS_MODES[S.settings.ttsMode].label}. <button class="link-btn" data-tt-reset>חזרה לדרך הרגילה</button></p>` : ''}</section>`;
     return `<header class="top"><div><small>כשמשפטים נחתכים באמצע</small><h1>בדיקת הקראה</h1></div><a class="back" href="#/settings" aria-label="חזרה">${icon('back')}</a></header>${body}`;
   }
@@ -1540,20 +1551,28 @@
       // לא סומכים על שעון או רק על "סיימתי" של הדפדפן: בודקים כל רגע אם הטלפון עוד מדבר.
       // ככה משפט שמתחיל באיחור (קליטה חלשה) לא נחתך באמצע, וגם לא עוצרים אותו כדי לעבור לבא
       const myTok = DR.tok;
-      let done = false, began = false, ended = false, idle = 0, waited = 0;
+      const tag = `${o.he ? 'he' : 'en'} "${text.slice(0, 28)}"`;
+      let done = false, began = false, ended = false, idle = 0, waited = 0, starts = 0, lastChar = -1, was = false;
       const busy = () => speechSynthesis.speaking || speechSynthesis.pending;
-      const fin = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(hard); res(); };
-      u.onstart = () => { began = true; };
-      u.onend = u.onerror = () => { ended = true; };
+      const fin = why => { if (done) return; done = true; clearInterval(iv); clearTimeout(hard); if (why) plog(why); res(); };
+      u.onstart = () => { began = true; starts++; plog(starts > 1 ? `start שוב! ${tag}` : `start ${tag}`); };
+      u.onend = () => { ended = true; plog('end'); };
+      u.onerror = e => { ended = true; plog('error ' + (e && e.error)); };
+      u.onpause = () => plog('pause');
+      u.onresume = () => plog('resume');
+      u.onboundary = e => { if (e.charIndex < lastChar) plog(`חזר אחורה ${lastChar}>${e.charIndex} ${tag}`); lastChar = e.charIndex; };
       const iv = setInterval(() => {
-        if (myTok !== DR.tok) return fin();
-        if (busy()) { began = true; idle = 0; return; }
-        if (began || ended) { if (++idle >= 2) fin(); } else if (++waited > 50) fin();
+        if (myTok !== DR.tok) return fin('הופסק');
+        const b = busy();
+        if (b !== was) { was = b; plog(b ? 'מדבר' : 'שקט'); }
+        if (b) { began = true; idle = 0; return; }
+        if (began || ended) { if (++idle >= 2) fin(); } else if (++waited > 50) fin('לא התחיל');
       }, 150);
-      const hard = setTimeout(fin, 20000 + text.length * 250);
+      const hard = setTimeout(() => fin('עבר הזמן'), 20000 + text.length * 250);
       const go = (n = 0) => {
         if (done || myTok !== DR.tok) return fin();
         if (busy() && n < 50) return setTimeout(() => go(n + 1), 100); // מחכים שהמשפט הקודם ייגמר, בלי לקטוע אותו
+        plog(`speak ${tag} r${u.rate}${u.voice ? '' : ' בלי קול'}${n ? ` (חיכה ${n * 100}ms)` : ''}`);
         window.__utt = u;
         speechSynthesis.speak(u);
       };
@@ -1589,6 +1608,7 @@
     await ttsIdle(); // שהמיקרופון לא ישמע את ההקראה, ושההקראה לא תיקטע
     if (!DR.on) return null;
     DR.heard = ''; DR.listening = true; drawNow();
+    plog('מיקרופון נפתח');
     let timer;
     try {
       const alts = await Promise.race([
@@ -1601,7 +1621,7 @@
       DR.micErr = m;
       if (/not-allowed|service-not-allowed|audio-capture/.test(m)) { DR.micOff = true; return { off: true }; }
       return null;
-    } finally { clearTimeout(timer); DR.listening = false; drawNow(); }
+    } finally { clearTimeout(timer); DR.listening = false; plog('מיקרופון נסגר'); drawNow(); }
   }
   // המיקרופון לא זמין: אומרים את זה בקול פעם אחת, וממשיכים בלי לבדוק עד הקטע הבא
   async function micOffNotice(ok) {
@@ -1748,6 +1768,7 @@
       navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); S.micOk = 1; save(); }).catch(() => {});
     }
     ttsStop();
+    plog(`--- התחלה: ${DR.prog} · גרסה ${APP_V} · ${TTS_MODES[S.settings.ttsMode] ? S.settings.ttsMode : 'A'}`);
     keepAwake(true);
     const tok = DR.tok;
     setTimeout(() => driveLoop(tok), 250);
@@ -1757,6 +1778,7 @@
     if (!DR.on) return;
     logListen();
     DR.on = false; DR.tok++; DR.t0 = 0;
+    plog('--- עצירה');
     stopListening(); DR.listening = false;
     if (TTS) ttsStop();
     keepAwake(false);
@@ -1768,7 +1790,7 @@
     if (DR.prog === 'story' && d > 0) while (DR.i + d >= DR.q.length) { const more = epNext(); if (!more.length) break; DR.q.push(...more); }
     if (DR.q[DR.i + d] && DR.q[DR.i + d].k === 'end') d += d > 0 ? 1 : -1;
     DR.i = Math.max(0, Math.min(DR.q.length, DR.i + d));
-    if (DR.on) { logListen(); DR.tok++; ttsStop(); const tok = DR.tok; drawNow(); setTimeout(() => driveLoop(tok), 250); } else drawNow();
+    if (DR.on) { plog(`דילוג ${d}`); logListen(); DR.tok++; ttsStop(); const tok = DR.tok; drawNow(); setTimeout(() => driveLoop(tok), 250); } else drawNow();
   }
   function viewDrive() {
     const c = curUnit();
@@ -1785,6 +1807,7 @@
           <button class="icon-btn" data-skip="1" aria-label="הבא">${icon('prev')}</button>
         </div>
         <p class="deck__err" data-mic-err aria-live="polite"></p>
+        <button class="deck__mark" data-tt-mark>שמעתי עכשיו חצי משפט</button>
         <a class="deck__fix" href="#/ttstest">משפטים נחתכים באמצע? בדיקת הקראה</a>
         <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום · <span data-listen-week>${weekListenMin()}</span> השבוע. נשמר לבד, ונספר בדקות של היום.</p>
       </section>
@@ -2828,6 +2851,11 @@
     mr.start();
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-rec]'); if (b) recordSelf(b); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-tt-mark]')) return;
+    plog('*** סימון: שמעתי חצי משפט ***');
+    toast('סימנתי. אחרי כמה סימונים, תעתיק את הדוח מבדיקת ההקראה.');
+  });
 
   // אחרי 3 ניסיונות שלא זוהו: אפשר להגיד "אמרתי נכון" ולהמשיך. המשפט נכנס לחזרה של מחר
   function markHard(target) {
