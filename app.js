@@ -1058,7 +1058,7 @@
     } else body = `<section class="card"><p>הבדיקה משמיעה 3 משפטים קצרים, ב-4 דרכים שונות. אחרי כל דרך תגיד אם שמעת חצאי משפטים. זה לוקח בערך 2 דקות.</p>
         <p class="note">תבדוק כמו באוטו: אם באוטו הטלפון מחובר בבלוטות', תתחבר לבלוטות' גם עכשיו.</p>
         <button class="btn block" data-tt-start style="margin-top:14px">${icon('play')} מתחילים</button>
-        ${PLOG.some(l => l.includes('סימון')) ? `<p class="note">סימנת בפודקאסט ${PLOG.filter(l => l.includes('סימון')).length} פעמים חצי משפט.</p><button class="btn ghost block" data-tt-copy>העתק את הדוח מהפודקאסט</button><textarea class="tt__log" data-tt-log readonly hidden dir="ltr"></textarea>` : ''}
+        ${PLOG.length ? `<p class="note">${PLOG.some(l => l.includes('סימון')) ? `סימנת בפודקאסט ${PLOG.filter(l => l.includes('סימון')).length} פעמים חצי משפט.` : 'יש דוח מהפודקאסט האחרון.'} לוחצים, ומדביקים בצ'אט עם Claude.</p><button class="btn ghost block" data-tt-copy>העתק את הדוח מהפודקאסט</button><textarea class="tt__log" data-tt-log readonly hidden dir="ltr"></textarea>` : ''}
         ${S.settings.ttsMode && S.settings.ttsMode !== 'A' ? `<p class="note">עכשיו האפליקציה מקריאה ${TTS_MODES[S.settings.ttsMode].label}. <button class="link-btn" data-tt-reset>חזרה לדרך הרגילה</button></p>` : ''}</section>`;
     return `<header class="top"><div><small>כשמשפטים נחתכים באמצע</small><h1>בדיקת הקראה</h1></div><a class="back" href="#/settings" aria-label="חזרה">${icon('back')}</a></header>${body}`;
   }
@@ -1847,6 +1847,7 @@
         </div>
         <p class="deck__err" data-mic-err aria-live="polite"></p>
         <button class="deck__mark" data-tt-mark>שמעתי עכשיו חצי משפט</button>
+        ${PLOG.length ? '<button class="deck__copy" data-plog-copy>העתק דוח הקראה בשביל Claude</button>' : ''}
         <a class="deck__fix" href="#/ttstest">משפטים נחתכים באמצע? בדיקת הקראה</a>
         <p class="deck__min"><b data-listen-min>${listenMin()}</b> דקות האזנה היום · <span data-listen-week>${weekListenMin()}</span> השבוע. נשמר לבד, ונספר בדקות של היום.</p>
       </section>
@@ -2905,7 +2906,13 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-tt-mark]')) return;
     plog('*** סימון: שמעתי חצי משפט ***');
-    toast('סימנתי. אחרי כמה סימונים, תעתיק את הדוח מבדיקת ההקראה.');
+    toast('סימנתי. אחרי כמה סימונים, לחץ "העתק דוח הקראה" ותדביק בצ\'אט.');
+    if (!app.querySelector('[data-plog-copy]')) { const b = document.createElement('button'); b.className = 'deck__copy'; b.dataset.plogCopy = ''; b.textContent = 'העתק דוח הקראה בשביל Claude'; e.target.closest('[data-tt-mark]').after(b); }
+  });
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-plog-copy]')) return;
+    if (await copyText(ttReport())) toast('הועתק! עכשיו בצ\'אט עם Claude: לחיצה ארוכה בתיבת ההודעה, "הדבק", ושלח.');
+    else { location.hash = '#/ttstest'; toast('לא הצלחתי להעתיק לבד. לחץ כאן על "העתק את הדוח מהפודקאסט".'); }
   });
 
   // אחרי 3 ניסיונות שלא זוהו: אפשר להגיד "אמרתי נכון" ולהמשיך. המשפט נכנס לחזרה של מחר

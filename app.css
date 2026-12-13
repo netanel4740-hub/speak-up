@@ -599,3 +599,4 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .miss-fixed .i { width: 18px; height: 18px; }
 .miss-item .miss-meta { color: var(--muted); font-size: 14px; }
 .miss-item .miss-meta b { color: var(--ok); font-weight: 700; }
+.deck__copy { display: block; width: 100%; min-height: 48px; margin-top: 8px; border-radius: var(--radius-sm); border: 0; background: var(--ink, #1b1f3b); color: #fff; font-size: 16px; font-weight: 700; }
