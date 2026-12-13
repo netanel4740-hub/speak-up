@@ -505,7 +505,7 @@
   // ---------- קול: זיהוי דיבור ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null;
-  function listen(onInterim) {
+  function listen(onInterim, onStart) {
     return new Promise((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
       if (TTS) ttsStop();
@@ -528,6 +528,7 @@
         alts.forEach(a => seen.add(a));
       };
       rec.onerror = e => { failed = e.error; };
+      rec.onstart = () => { if (onStart) onStart(); };
       rec.onend = () => {
         rec = null;
         if (failed && failed !== 'no-speech' && failed !== 'aborted') reject(new Error(failed));
@@ -593,6 +594,16 @@
   const phon = w => w.replace(/^wh/, 'w').replace(/^h(?=.)/, '').replace(/th/g, 'd').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1/g, '$1').replace(/(?<=..)e$/, '');
   const EXACT = new Set(['am', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'not', 'a', 'an', 'the']);
   const SHORT_HARD = new Set(['he', 'she', 'her', 'him', 'his', 'hers', 'them', 'they', 'their', 'theirs', 'this', 'that', 'these', 'those', 'then', 'there', 'with', 'the', 'what', 'we', 'when', 'where', 'who', 'how', 'have', 'has', 'had']);
+  // "שלד" של מילה לפי הצליל: בלי תנועות, ועיצורים קרובים נחשבים אותו דבר (b/p, v/w/f, d/t, sh/ch). ככה מבטא לא נחשב טעות
+  const sound = w => w.replace(/^wh/, 'w').replace(/ph/g, 'f').replace(/tch|ch|sh/g, 'S').replace(/th/g, 't').replace(/ck|q/g, 'k')
+    .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/x/g, 'ks').replace(/b/g, 'p').replace(/d/g, 't').replace(/g/g, 'k')
+    .replace(/[vw]/g, 'f').replace(/z/g, 's').replace(/h/g, '').replace(/^[aeiouy]+/, 'a').replace(/(?<=.)[aeiouy]+/g, '').replace(/(.)\1+/g, '$1');
+  const soundsLike = (a, b) => {
+    if (a.length < 3 || b.length < 3) return false;
+    const ka = sound(a), kb = sound(b);
+    if (ka.length < 2 || kb.length < 2) return false;
+    return ka === kb || (Math.min(ka.length, kb.length) >= 4 && lev(ka, kb) <= 1);
+  };
   const same = (a, b) => {
     if (a === b || a + 's' === b || b + 's' === a) return true;
     if (homo(a) === homo(b)) return true;
@@ -605,7 +616,9 @@
     }
     if (EXACT.has(a) || EXACT.has(b)) return false;
     const pa = phon(a), pb = phon(b);
-    return pa === pb || (a.length >= 4 && lev(a, b) <= 1) || (a.length >= 7 && lev(a, b) <= 2);
+    if (pa === pb || (a.length >= 4 && lev(a, b) <= 1) || (a.length >= 7 && lev(a, b) <= 2)) return true;
+    // מילה רגילה (לא מילת דקדוק): מספיק שהיא נשמעת קרוב
+    return !SHORT_HARD.has(a) && !SHORT_HARD.has(b) && soundsLike(a, b);
   };
   // הזיהוי כותב they're כשאמרת their, ו-you're כשאמרת your. בודקים גם את הגרסה הזו
   const ALT_FORMS = [[/\bthey(?:'re| are)\b/gi, 'their'], [/\byou(?:'re| are)\b/gi, 'your'], [/\bwho(?:'s| is)\b/gi, 'whose']];
@@ -696,7 +709,11 @@
   }
   // עובר: רוב המילים נאמרו, ובלי טעות דקדוק חשובה (am/is/are, do, to, not)
   const STRICT = new Set([...BE, 'do', 'does', 'did', 'to', 'not']);
-  const passed = (res, mark = 0.75) => res.score >= mark && !res.ops.some(o => (o.op === 'del' || o.op === 'sub') && STRICT.has(o.t));
+  const passed = (res, mark = 0.75) => {
+    const n = (res.T || []).length;
+    const m = n >= 3 ? Math.min(mark, (n - 1) / n - 0.001) : mark;
+    return res.score >= m && !res.ops.some(o => (o.op === 'del' || o.op === 'sub') && STRICT.has(o.t));
+  };
   // התוצאה המלאה אחרי שדיברת: המילים, מה שמעתי, ומה לתקן
   const TH_VOICED = new Set(['the', 'this', 'that', 'these', 'those', 'they', 'them', 'their', 'theirs', 'there', 'then', 'than', 'though', 'with',
     'other', 'mother', 'father', 'brother', 'weather', 'together', 'either', 'neither', 'rather', 'without', 'clothes', 'breathe', 'further', 'whether', 'themselves', 'another']);
@@ -2612,6 +2629,10 @@
         if (passed(res)) finish(true);
         else if (tries >= 3) finish(false);
         else { $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`; setTimeout(() => speak(en, { slow: true }), 600); }
+        if (!done && tries >= 2) {
+          $('[data-result]').insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת נכון, אפשר להמשיך.</p><button class="btn ghost block" data-trust-say>${icon('check')} אמרתי נכון, הטלפון לא קלט</button></div>`);
+          $('[data-trust-say]').addEventListener('click', () => finish(true));
+        }
       }));
       $('[data-giveup]').addEventListener('click', () => finish(false));
     } else $('[data-show]').addEventListener('click', () => finish(true));
@@ -2928,7 +2949,7 @@
   function trustBlock(btn, target, res, mark) {
     if (passed(res, mark)) return;
     btn.dataset.fails = (+btn.dataset.fails || 0) + 1;
-    if (+btn.dataset.fails < 3) return;
+    if (+btn.dataset.fails < 2) return;
     const box = $('[data-result]');
     if (!box || box.querySelector('[data-trust]')) return;
     box.insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת כמו הדובר, אפשר להמשיך.</p>
@@ -2960,6 +2981,13 @@
     }
     save();
   }
+  // אמרת את ההתחלה נכון, והסוף חסר לגמרי = כנראה עצרת לחשוב באמצע
+  function cutShort(res) {
+    const real = res.hit.map((h, k) => IGNORE.has(res.T[k]) ? null : h); // שמות (Netanel...) לא נחשבים
+    const last = real.lastIndexOf(true);
+    const rest = real.slice(last + 1).filter(x => x !== null);
+    return res.T.length >= 3 && last >= 0 && rest.length > 0 && rest.every(x => !x) && res.H.length < res.T.length;
+  }
   async function runMic(target, onDone, trustMark = 0) {
     const btn = $('[data-mic]');
     const heardEl = $('[data-heard]');
@@ -2967,14 +2995,27 @@
     if (recSelf) recSelf.cancel();
     if (rec) { stopListening(); return; }
     btn.classList.add('on');
-    lbl.textContent = 'מקשיב...';
+    lbl.textContent = 'רגע...';
     heardEl.textContent = '';
     try {
-      const alts = await listen(t => { heardEl.textContent = t; });
+      const alts = await listen(t => { heardEl.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו'; });
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
       if (!alts.length) { heardEl.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
-      const res = scoreSpeech(target, alts);
+      let res = scoreSpeech(target, alts);
+      // עצרת באמצע לחשוב, והטלפון סגר את המיקרופון? ממשיכים להקשיב להמשך, ומחברים
+      if (!passed(res, trustMark || 0.75) && cutShort(res)) {
+        const said = res.heard;
+        btn.classList.add('on');
+        lbl.textContent = 'ממשיך להקשיב, תגיד את ההמשך';
+        const more = await listen(t => { heardEl.textContent = said + ' ' + t; }).catch(() => []);
+        btn.classList.remove('on');
+        lbl.textContent = 'לחץ ונסה שוב';
+        if (more.length) {
+          const r2 = scoreSpeech(target, alts.slice(0, 4).flatMap(a => more.slice(0, 4).map(b => a + ' ' + b)));
+          if (r2.score > res.score) res = r2;
+        }
+      }
       if (trustMark && !(player && player.hard)) trackPron(btn, res, trustMark);
       onDone(res);
       if (trustMark) trustBlock(btn, target, res, trustMark);
@@ -3028,7 +3069,7 @@
     if (first) { p.answered++; if (ok) p.correct++; grade(id, ok, how); }
     if (first && kind === 'speak' && S.cards[id]) { S.cards[id].say = how === 'hint' ? 'hint' : ok ? 'ok' : 'fail'; save(); }
     if (first && !p.exam && CARDS[id]) {
-      if (!ok || how === 'hint') missAdd(id, p.missIds ? 'miss' : p.review ? 'review' : 'lesson');
+      if (!ok || how === 'hint') { if (p.trustFor !== id) missAdd(id, p.missIds ? 'miss' : p.review ? 'review' : 'lesson'); }
       else if (kind === 'speak' && missFix(id) && p.missIds) p.missDone = (p.missDone || 0) + 1;
       save();
     }
@@ -3182,6 +3223,15 @@
         else {
           $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`;
           setTimeout(() => speak(c.en, { slow: true }), 600);
+          if (tries >= 2) {
+            $('[data-result]').insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת נכון, אפשר להמשיך.</p><button class="btn ghost block" data-trust-say>${icon('check')} אמרתי נכון, הטלפון לא קלט</button></div>`);
+            $('[data-trust-say]').addEventListener('click', () => {
+              // נחשב כמו "נזכרתי עם רמז": הביטוי חוזר מחר ליתר ביטחון, אבל לא נכנס לרשימת הטעויות
+              player.hintFor = s.id; player.trustFor = s.id;
+              answer(s.id, true, '<small>סומן כנכון. הביטוי יחזור מחר, ליתר ביטחון.</small>');
+              speak(c.en);
+            });
+          }
         }
       }));
       $('[data-giveup]').addEventListener('click', () => answer(s.id, false));
