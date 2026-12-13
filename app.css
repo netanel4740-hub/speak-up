@@ -660,3 +660,8 @@ b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding
 .item__main .en b, .item__main .en span, .item__main small b.st { display: inline; }
 .item__main .en b.st { font-weight: 800; }
 .melody .item__main .en, .mission .item__main .en, .fix-item .en, .fix-item s { direction: ltr; }
+.flow-weeks { grid-template-columns: repeat(6, 1fr); height: 130px; }
+.flow-weeks div { grid-template-rows: auto minmax(0, 1fr) auto; font-size: 13px; }
+.flow-weeks small { font-weight: 700; color: var(--ink); font-size: 14px; min-height: 18px; }
+.flow-card b.big { font-size: 26px; color: var(--ink); }
+.flow-card .up { color: var(--ok); font-weight: 700; }

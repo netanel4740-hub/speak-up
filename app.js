@@ -853,6 +853,13 @@
         <span class="badge now">${icon('mic')}</span>
         <span class="item__main"><b>${Y.title}: ${Y.ids.length} משפטים</b><small>דקה או שתיים. תגיד כל אחד לבד מעברית, לפני שיעור חדש.</small></span>
         ${icon('back')}</button>` : '';
+    // דיבור רציף: כל 3 ימים (בערך פעמיים בשבוע), אחרי שיש מספיק מילים לדבר איתן
+    const lastFl = (S.flow || []).length ? S.flow[S.flow.length - 1].d : '';
+    const flAgo = lastFl ? dayDiff(lastFl, today()) : null;
+    const flowItem = learnedCount() >= 10 && (flAgo === null || flAgo >= 3) ? `<a class="item yday" href="#/flow">
+        <span class="badge now">${icon('clock')}</span>
+        <span class="item__main"><b>דיבור רציף: 3 דקות</b><small>${flAgo === null ? 'פעמיים בשבוע. מדברים דקה בלי לעצור, ואז שוב מהר יותר.' : `פעמיים בשבוע. בפעם האחרונה: לפני ${flAgo} ימים, ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה.`}</small></span>
+        ${icon('back')}</a>` : '';
     const FC = forecastInfo();
     const planStrip = PI ? `<a class="item" href="#/plan">
         <span class="badge ${PI.behind > 0 || (PI.left && PI.mem.weak) ? 'late' : 'done'}">${icon('flag')}</span>
@@ -885,7 +892,7 @@
     return `
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
-      ${yday || eve || planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${yday}${eve}${planStrip}${review}${quick}</div>` : ''}
+      ${yday || eve || flowItem || planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${yday}${eve}${flowItem}${planStrip}${review}${quick}</div>` : ''}
       ${S.placed || doneCount() ? rulerHtml() : ''}
       ${phraseDay}
       <div class="tiles">
@@ -1680,11 +1687,31 @@
         <p><b>כ-${mins} דקות באפליקציה:</b> ${daily} ביום. אפשר לפצל לבוקר ולערב.</p>
         <p><b>בכל נסיעה:</b> פודקאסט או "שמע וחזור". זה זמן שממילא אתה ברכב.</p>
         <p><b>שיחה עם המורה:</b> 15 דקות, 3 פעמים בשבוע. מהחודש השלישי, כל יום.</p>
+        <p><b>דיבור רציף:</b> 3 דקות, פעמיים בשבוע. כשמגיע הזמן, הוא מופיע לך במסך הבית.</p>
         <p><b>בעבודה:</b> לתאר לעצמך בשקט באנגלית מה אתה עושה. דקה פה, דקה שם.</p>
       </section>`;
   }
 
   // ---------- מסך: סיכום שבועי ----------
+  // הקצב בדיבור הרציף: ממוצע של הסיבוב האחרון בכל תרגול
+  function flowStats(days) {
+    const F = (S.flow || []).filter(f => days.includes(f.d));
+    const avg = k => F.length ? Math.round(F.reduce((a, f) => a + flowWpm(k === 'first' ? f.r[0] : f.r[f.r.length - 1]), 0) / F.length) : 0;
+    return { n: F.length, wpm: avg('last'), first: avg('first') };
+  }
+  function flowCard(w, prev) {
+    const f = w.flow, pf = prev.flow;
+    const weeks = Array.from({ length: 6 }, (_, i) => flowStats(Array.from({ length: 7 }, (_, j) => addDays(today(), -j - (5 - i) * 7))));
+    const max = Math.max(1, ...weeks.map(x => x.wpm));
+    const any = weeks.some(x => x.n);
+    return `<section class="card flow-card">
+      <h3>הקצב שלך בדיבור</h3>
+      ${f.n ? `<p><b class="big">${f.wpm}</b> מילים בדקה בממוצע, ב${f.n === 1 ? 'תרגול אחד' : `-${f.n} תרגולים`} של דיבור רציף השבוע.${pf.n && pf.wpm ? ` ${f.wpm >= pf.wpm ? `<span class="up">${f.wpm - pf.wpm} יותר</span> מהשבוע שעבר.` : `${pf.wpm - f.wpm} פחות מהשבוע שעבר. זה קורה, העיקר להמשיך.`}` : ''}</p>`
+        : `<p>השבוע עוד לא תרגלת דיבור רציף. 3 דקות, פעמיים בשבוע, וכאן תראה אם אתה מדבר יותר שוטף משבוע לשבוע.</p>`}
+      ${any ? `<div class="week flow-weeks">${weeks.map((x, i) => `<div class="${i === 5 ? 'today' : ''}"><small>${x.n ? x.wpm : ''}</small><i class="${x.n ? 'hit' : ''}" style="height:${x.n ? Math.max(8, Math.round(x.wpm / max * 100)) : 4}%"></i>${i === 5 ? 'השבוע' : new Date(addDays(today(), -6 - (5 - i) * 7) + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</div>`).join('')}</div>` : ''}
+      <a class="btn ghost small" href="#/flow" style="margin-top:12px">${icon('clock')} לדיבור רציף</a>
+    </section>`;
+  }
   function weekStats(offset = 0) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(today(), -i - offset * 7));
     const inWeek = d => days.includes(d);
@@ -1697,6 +1724,7 @@
       talk: sum('talk'),
       active: days.filter(d => (S.days[d] || {}).sessions || ((S.days[d] || {}).listen || 0) >= 180).length,
       lessons: doneL.length,
+      flow: flowStats(days),
       newItems: doneL.reduce((a, L) => a + (L.cards && L.kind !== 'week' ? L.cards.length : 0), 0)
     };
   }
@@ -1710,6 +1738,7 @@
       `${w.newItems} ביטויים ומילים חדשים`,
       w.listen ? `${w.listen} דקות האזנה בנסיעה` : '',
       w.talk ? `${w.talk} שיחות עם המורה` : '',
+      w.flow.n ? `דיבור רציף: ${w.flow.wpm} מילים בדקה${weekStats(1).flow.n ? ` (שבוע שעבר: ${weekStats(1).flow.wpm})` : ''}` : '',
       `סך הכל: ${learnedCount()} ביטויים ומילים, ${knownCount()} בעל פה`,
       L ? `עכשיו בשבוע ${L.unit} מתוך ${COURSE.length}: ${COURSE[L.unit - 1].title}` : 'סיימתי את כל הקורס!',
       `רצף: ${streak()} ימים`,
@@ -1756,6 +1785,7 @@
         <div class="week">${bars}</div>
         <p style="margin-top:10px">${w.talk ? `ניהלת ${w.talk === 1 ? 'שיחה אחת' : w.talk + ' שיחות'} עם המורה. ` : ''}סך הכל בקורס: ${learnedCount()} ביטויים ומילים, ${knownCount()} מהם בעל פה. ${L ? `אתה בשבוע ${L.unit} מתוך ${COURSE.length}.` : ''}</p>
       </section>
+      ${flowCard(w, prev)}
       ${hard.length ? `<section class="card"><h3>כדאי לחזק</h3><p>הביטויים שהכי קשים לך כרגע. הם יחזרו בחימום, אבל אפשר גם להקשיב להם עכשיו.</p>
         <div class="list" style="margin-top:12px">${hard.map(c => `<div class="item"><span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}</small></span><button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div></section>` : ''}
       ${exams ? `<section class="card"><h3>מבחני סוף חודש</h3><div class="exam-rows">${exams}</div></section>` : ''}
