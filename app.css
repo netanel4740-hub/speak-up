@@ -600,3 +600,63 @@ h1, h2, h3 { font-family: 'Rubik', 'Heebo', sans-serif; margin: 0; line-height: 
 .miss-item .miss-meta { color: var(--muted); font-size: 14px; }
 .miss-item .miss-meta b { color: var(--ok); font-weight: 700; }
 .deck__copy { display: block; width: 100%; min-height: 48px; margin-top: 8px; border-radius: var(--radius-sm); border: 0; background: var(--ink, #1b1f3b); color: #fff; font-size: 16px; font-weight: 700; }
+
+/* ---------- הטעמה ומנגינה ---------- */
+b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding: 0 4px; font-weight: 800; }
+.stress-line { font-size: 16px; color: var(--muted); margin: 2px 0 6px; }
+.stress-line bdi { font-size: 19px; color: var(--ink); letter-spacing: .02em; }
+.st-mini b.st { padding: 0 3px; }
+.sq { text-align: center; }
+.sq__w { display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font: 800 32px 'Rubik', sans-serif; direction: ltr; cursor: pointer; padding: 4px 0; }
+.sq__w .i { width: 26px; height: 26px; color: var(--muted); }
+.sq__he { color: var(--muted); font-size: 18px; margin: 0 0 14px !important; }
+.sq h3 { margin: 6px 0 12px; }
+.sq__opts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.sq__opt { min-width: 64px; }
+.sq__opt.good { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+.sq__opt.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.sq__opt[disabled] { opacity: 1; }
+.sq__ans { font-size: 26px; font-weight: 700; color: var(--ink) !important; margin: 16px 0 0 !important; }
+.sq-done { background: var(--ok-bg); }
+.sq-done h3 { color: var(--ok); }
+.melody h3 { display: flex; align-items: center; gap: 10px; }
+.melody .arrow { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 20px; flex: none; }
+.melody .en b { font-weight: 800; }
+.melody .en .weak { font-weight: 400; color: var(--muted); }
+.melody .rec-btn { margin-top: 14px; }
+
+/* ---------- דיבור רציף ---------- */
+.fl-run, .fl-next { text-align: center; }
+.fl-timer { font: 800 64px/1 'Rubik', sans-serif; color: var(--ink); direction: ltr; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+.fl-timer.small { font-size: 44px; margin: 0 0 8px; }
+.fl-bar { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .25s linear; margin-inline-start: auto; }
+.fl-say { font-weight: 700; color: var(--ink) !important; margin: 14px 0 8px !important; }
+.fl-text { direction: ltr; text-align: left; background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 17px; line-height: 1.5; color: var(--ink) !important; margin-top: 10px !important; min-height: 52px; max-height: 40vh; overflow-y: auto; }
+.fl-err { color: var(--bad) !important; font-weight: 700; margin-top: 8px !important; }
+.fl-err:empty { display: none; }
+.fl-help { margin: 4px 0 14px; }
+.fl-help .chip { white-space: normal; height: auto; min-height: 40px; text-align: left; line-height: 1.35; padding-block: 8px; }
+.fl-num { color: var(--ink) !important; font-size: 18px; }
+.fl-num b { font-size: 24px; }
+.fl-up { color: var(--ok) !important; font-weight: 700; margin-top: 10px !important; }
+.fl-chart { display: flex; gap: 14px; align-items: flex-end; height: 150px; margin: 14px 0 6px; }
+.fl-chart div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+.fl-chart i { display: block; width: 100%; max-width: 70px; background: var(--accent); border-radius: 10px 10px 4px 4px; }
+.fl-chart small { color: var(--muted); font-size: 14px; }
+.fl-chart b { font-size: 18px; }
+
+/* ---------- שיחה עם מורה: משימה ותיקונים ---------- */
+.mission { border: 2px solid var(--accent); }
+.mission .ask { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.mission .ask .i { width: 20px; height: 20px; }
+.prog small.tdone { color: var(--ok); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.prog small.tdone .i { width: 16px; height: 16px; }
+.talk-fix textarea { direction: ltr; text-align: left; }
+.fix-item { cursor: pointer; align-items: flex-start; }
+.fix-item input { width: 22px; height: 22px; margin-top: 4px; flex: none; accent-color: var(--primary); }
+.fix-item s { display: block; color: var(--bad); font-size: 15px; }
+.fix-item .en { display: block; }
+.item__main .en b, .item__main .en span, .item__main small b.st { display: inline; }
+.item__main .en b.st { font-weight: 800; }
+.melody .item__main .en, .mission .item__main .en, .fix-item .en, .fix-item s { direction: ltr; }

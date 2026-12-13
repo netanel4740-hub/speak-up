@@ -768,11 +768,11 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -784,7 +784,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -905,7 +905,9 @@
         <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
         <a href="#/mistakes"><span class="badge now">${icon('repeat')}</span><b>המשפטים שטעיתי בהם</b><small>${missIds().length ? `${missIds().length === 1 ? 'משפט אחד' : `${missIds().length} משפטים`} לתקן` : 'כל טעות נשמרת כאן לתרגול'}</small></a>
         <a href="#/drive"><span class="badge now">${icon('headphones')}</span><b>האזנה בנסיעה</b><small>פודקאסט, שמע וחזור ושיחות ברמה שלך</small></a>
-        <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>מדברים בקול, והמורה מתקן אותך</small></a>
+        <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>משימה בקול, והמורה מתקן אותך</small></a>
+        <a href="#/flow"><span class="badge now">${icon('clock')}</span><b>דיבור רציף</b><small>${(S.flow || []).length ? `בפעם האחרונה: ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה` : 'מדברים בלי לעצור, ואז שוב מהר יותר'}</small></a>
+        <a href="#/stress"><span class="badge now">${icon('speaker')}</span><b>הטעמה ומנגינה</b><small>איזה חלק במילה אומרים חזק</small></a>
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
         <button data-swap><span class="badge now">${icon('repeat')}</span><b>תחליף מילה</b><small>בונים משפטים חדשים ממשפטים שאתה מכיר</small></button>
         <a href="#/myday"><span class="badge now">${icon('pen')}</span><b>היום שלי באנגלית</b><small>${S.myday && S.myday.date === today() && S.myday.sent ? 'סיפרת היום. כל הכבוד!' : '3 שאלות על היום שלך, והמורה מתקן'}</small></a>
@@ -917,18 +919,23 @@
 
   // ---------- מסך: שיחה חופשית עם מורה ----------
   // אין שרת ואין מפתח: האפליקציה מכינה הנחיה מדויקת לרמה שלך, ופותחת את Claude איתה.
+  // [שם, התרחיש למורה, המשימה בעברית, המשימה למורה, ביטויים שעוזרים]
   const TALKS = {
-    week: ['מה שלמדתי השבוע', null],
-    small: ['שיחת חולין', 'We just met at a party. Make small talk with me: the weather, where I live, my family, my weekend.'],
-    cafe: ['בבית קפה', 'You are a waiter in a café in London, and I am a customer. Take my order, ask questions, and bring me the check.'],
-    doctor: ['אצל הרופא', 'You are a doctor, and I am a patient. Ask what hurts, since when, and give me simple advice.'],
-    phone: ['בטלפון', 'You are calling me on the phone to book a meeting. Ask who I am, when I am free, and confirm the time.'],
-    travel: ['בחו"ל', 'I am a tourist in your city. I ask for directions, a hotel and a restaurant. You are a friendly local.'],
-    work: ['לקוח בעבודה', 'You are a customer who speaks only English. You have an electrical problem at home. I am the electrician. Explain the problem and ask about the price and the time.'],
-    myday: ['על היום שלי', 'Ask me about my day today: what I did, what I ate, how I feel, and what I am going to do tomorrow.'],
-    free: ['נושא חופשי', 'Ask me what I want to talk about, and then talk about it with me.']
+    week: ['מה שלמדתי השבוע', null, 'לדבר על נושא השבוע, ולהשתמש בביטויים שלמדת.', null, []],
+    small: ['שיחת חולין', 'We just met at a party. Make small talk with me: the weather, where I live, my family, my weekend.', 'להכיר מישהו חדש: לספר מי אתה, ולשאול אותו 3 שאלות עליו.', 'introduce myself, and ask you 3 questions about yourself', ['Nice to meet you.', 'Where are you from?', 'What do you do?', 'How about you?']],
+    cafe: ['בבית קפה', 'You are a waiter in a café in London, and I am a customer. Take my order, ask questions, and bring me the check.', 'להזמין קפה ועוגה, לשאול כמה זה עולה, ולבקש חשבון.', 'order a coffee and a cake, ask how much it costs, and ask for the check', ["I'd like a coffee, please.", 'How much is it?', 'Can I have the check, please?', 'For here, please.']],
+    doctor: ['אצל הרופא', 'You are a doctor, and I am a patient. Ask what hurts, since when, and give me simple advice.', 'להסביר מה כואב לך ומתי זה התחיל, ולשאול מה לעשות.', 'explain what hurts and since when, and ask what to do', ['My stomach hurts.', 'Since yesterday.', 'What should I do?', 'Do I need medicine?']],
+    phone: ['בטלפון', 'You are calling me on the phone to book a meeting. Ask who I am, when I am free, and confirm the time.', 'לקבוע פגישה ליום שלישי בערב, ולוודא את השעה.', 'book a meeting for Tuesday evening and confirm the time', ['Who is this, please?', 'Is Tuesday evening OK?', 'What time is good for you?', 'See you then.']],
+    hotel: ['במלון', 'You work at the front desk of a hotel. I am checking in. Later, I call you because there is a problem in my room.', 'לעשות צ׳ק-אין, ואחר כך להתלונן שהמזגן בחדר לא עובד.', 'check in, and then complain that the air conditioner in my room does not work', ['I have a reservation.', "The air conditioner doesn't work.", 'Can you send someone?', 'Can I change rooms?']],
+    shop: ['בחנות בגדים', 'You are a salesperson in a clothing store. I want to buy a shirt.', 'למצוא חולצה במידה שלך, למדוד אותה, ולשאול על המחיר.', 'find a shirt in my size, try it on, and ask about the price', ['Do you have this in large?', 'Can I try it on?', "It's too small.", "I'll take it."]],
+    travel: ['בחו"ל', 'I am a tourist in your city. I ask for directions, a hotel and a restaurant. You are a friendly local.', 'למצוא את הדרך למלון, ולשאול על מסעדה טובה בקרבת מקום.', 'find the way to my hotel, and ask about a good restaurant nearby', ['Excuse me, how do I get to the hotel?', 'Is it far from here?', 'Can I walk there?', 'Thank you so much.']],
+    airport: ['בשדה התעופה', 'You work at the check-in desk at the airport. I am flying to London. Ask for my passport and my bags, and give me a seat.', 'לעשות צ׳ק-אין לטיסה: דרכון, מזוודה, ומקום ליד החלון.', 'check in for my flight and get a window seat', ['Here is my passport.', 'I have one suitcase.', 'Can I have a window seat?', 'What time is boarding?']],
+    work: ['לקוח בעבודה', 'You are a customer who speaks only English. You have an electrical problem at home. I am the electrician. Explain the problem and ask about the price and the time.', 'להבין מה הבעיה של הלקוח, להגיד כמה זה יעלה, ומתי תגיע.', 'understand your problem, tell you the price, and agree on a time', ['What seems to be the problem?', 'It will cost about five hundred shekels.', 'I can come tomorrow morning.', 'Is that OK with you?']],
+    neighbor: ['שכן חדש', 'You are my new neighbor. You just moved in next door, and we meet on the stairs.', 'להכיר את השכן, להציע לו עזרה, ולהזמין אותו לקפה.', 'get to know you, offer help, and invite you for coffee', ['Welcome to the building!', 'If you need anything, just ask.', 'Would you like to come for coffee?', 'I live on the second floor.']],
+    myday: ['על היום שלי', 'Ask me about my day today: what I did, what I ate, how I feel, and what I am going to do tomorrow.', 'לספר מה עשית היום, ומה אתה עושה מחר.', 'tell you about my day today and my plans for tomorrow', ['Today I worked a lot.', 'After that, I went home.', "Tomorrow I'm going to rest.", 'I feel tired, but happy.']],
+    free: ['נושא חופשי', 'Ask me what I want to talk about, and then talk about it with me.', null, null, []]
   };
-  const TK = { topic: 'week', mins: 10, he: true };
+  const TK = { topic: 'week', mins: 10, he: true, paste: '', fixes: [] };
   const levelText = un => un <= 8 ? 'a total beginner. Use very short and simple sentences (5-7 words), and only common words.'
     : un <= 16 ? 'a beginner. Use short, simple sentences and everyday words.'
       : un <= 26 ? 'a pre-intermediate learner. Use natural but clear everyday English.'
@@ -941,15 +948,24 @@
     const sample = shuffle(learned).slice(0, 10).map(id => CARDS[id].en);
     const phrases = sample.length ? sample : u.lessons[0].map(p => p[0]);
     const scene = TK.topic === 'week' ? `Let's talk about this week's topic: ${u.en}.` : TALKS[TK.topic][1];
+    const weak = missIds().slice(0, 5).map(id => CARDS[id].en);
+    const hard = hardSay().slice(0, 5).map(x => x.w);
     return [
       'You are my friendly English conversation teacher. I speak Hebrew, and my English level is ' + levelText(un),
       scene,
       `The conversation should take about ${TK.mins} minutes. Ask one question at a time, and wait for my answer.`,
+      ...(TALKS[TK.topic][3] ? [`My mission in this conversation: ${TALKS[TK.topic][3]}. Help me reach it, but let me do the talking. When I reach it, say "Mission complete!" and then finish the conversation.`] : []),
       'Try to use phrases I already know, like: ' + phrases.join(' / '),
+      ...(weak.length ? ['I often make mistakes in these sentences. Create natural chances for me to say them: ' + weak.join(' / ')] : []),
+      ...(hard.length ? ['The phone has trouble understanding me when I say these words, so use them sometimes and let me repeat them: ' + hard.join(', ')] : []),
       TK.he ? 'When I make a mistake, say my sentence again the correct way, and explain the mistake in one short sentence in Hebrew. Then continue the conversation.'
         : 'When I make a mistake, just say my sentence again the correct way, and continue. No Hebrew.',
       'If I don\'t understand, say it again more simply. If I write in Hebrew, tell me how to say it in English.',
-      'At the end, give me 3 short tips in Hebrew about what to improve.',
+      'At the end of the conversation, write a summary in this exact format, so I can copy it into my practice app:',
+      'CORRECTIONS',
+      'what I said => the correct sentence | Hebrew translation',
+      '(one line for each mistake, up to 8 lines, only real mistakes)',
+      'Then give me 3 short tips in Hebrew about what to improve.',
       'Start now with a simple first question.'
     ].join('\n');
   }
@@ -961,6 +977,35 @@
     ['I don\'t understand.', 'אני לא מבין.'],
     ['Let me think.', 'תן לי לחשוב.']
   ];
+  function talkMission(un) {
+    const T = TALKS[TK.topic];
+    if (!T[2]) return '';
+    const ph = TK.topic === 'week' ? COURSE[un - 1].lessons[0].slice(0, 4).map(p => p[0]) : T[4];
+    return `<section class="card mission">
+      <p class="ask">${icon('flag')} המשימה שלך</p>
+      <h3>${esc(T[2])}</h3>
+      ${ph.length ? `<p class="note">ביטויים שיעזרו לך:</p><div class="list" style="margin-top:10px">${ph.map(p => `<div class="item"><span class="item__main"><span class="en">${esc(p)}</span></span><button class="icon-btn" data-say="${esc(p)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>` : ''}
+    </section>`;
+  }
+  // "מה אמרתי => המשפט הנכון | תרגום" מתוך הסיכום של המורה
+  function parseFixes(t) {
+    const clean = x => String(x || '').replace(/\*\*/g, '').replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+    return String(t || '').split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(l => /=>|→|->/.test(l)).map(l => {
+      const [w, ...rest] = l.split(/\s*(?:=>|→|->)\s*/);
+      const [r, he] = rest.join(' ').split(/\s*\|\s*/);
+      return { w: clean(w), r: clean(r), he: clean(he), on: true };
+    }).filter(f => /[a-z]/i.test(f.r) && f.r.toLowerCase() !== f.w.toLowerCase()).slice(0, 12);
+  }
+  function talkFixCard() {
+    return `<section class="card talk-fix">
+      <h3>הבאת תיקונים מהשיחה?</h3>
+      <p>בסוף השיחה המורה כותב רשימה תחת CORRECTIONS. תעתיק אותה מ-Claude, תדביק כאן, והמשפטים הנכונים ייכנסו ל"המשפטים שלי", לחזרות ולנסיעה.</p>
+      <label class="field" style="margin:12px 0 10px"><span class="sr">הדבק כאן</span><textarea data-talk-paste dir="ltr" rows="4" placeholder="I go yesterday => I went yesterday | הלכתי אתמול">${esc(TK.paste)}</textarea></label>
+      <button class="btn ghost small" data-talk-parse>${icon('check')} קרא את התיקונים</button>
+      ${TK.fixes.length ? `<div class="list fix-list" style="margin-top:14px">${TK.fixes.map((f, i) => `<label class="item fix-item"><input type="checkbox" data-fix="${i}" ${f.on ? 'checked' : ''}><span class="item__main">${f.w ? `<s class="en">${esc(f.w)}</s>` : ''}<span class="en">${esc(f.r)}</span>${f.he ? `<small>${esc(f.he)}</small>` : ''}</span></label>`).join('')}</div>
+        <button class="btn block accent" data-talk-save style="margin-top:12px">${icon('check')} שמור לתרגול</button>` : ''}
+    </section>`;
+  }
   function viewTalk() {
     const L = nextLesson();
     const un = L ? L.unit : COURSE.length;
@@ -973,16 +1018,18 @@
           <li>בוחרים נושא ואורך.</li>
           <li>לוחצים "פתח שיחה". ההנחיה מועתקת, ונפתח Claude.</li>
           <li>באפליקציית Claude לוחצים על כפתור הקול, ומדברים באנגלית.</li>
+          <li>בסוף, המורה כותב רשימת תיקונים. מעתיקים אותה ומדביקים כאן למטה, והמשפטים הנכונים נכנסים לתרגול.</li>
         </ol>
         <div class="talk-warn"><b>מדבר ברמקול, ו-Claude עונה לעצמו?</b>
           <p>ברמקול, המיקרופון שומע את Claude, והוא חושב שזה אתה. יש שתי דרכים לפתור את זה:</p>
           <p><b>1. אוזניות עם מיקרופון.</b> אוזניות חוטיות או בלוטות'. ככה Claude לא שומע את עצמו, והשיחה עובדת כמו שצריך.</p>
           <p><b>2. בלי אוזניות: מיקרופון של המקלדת.</b> במקום כפתור הקול של Claude, לוחצים על תיבת הכתיבה, ואז על המיקרופון שבמקלדת. אומרים את המשפט באנגלית, והוא נכתב. בודקים ושולחים. כדי לשמוע את התשובה, לוחצים על הרמקול שמתחת להודעה. ככה המיקרופון פתוח רק כשאתה מדבר.</p>
         </div>
-        <p>המורה יודע מה הרמה שלך ואיזה ביטויים למדת, ומתקן אותך בעברית.</p>
+        <p>המורה יודע מה הרמה שלך, איזה ביטויים למדת ובאילו משפטים אתה טועה, ומתקן אותך בעברית.</p>
       </section>
       <h2 class="month-h">על מה מדברים?</h2>
-      <div class="progs talk-topics" role="radiogroup" aria-label="נושא">${Object.entries(TALKS).map(([k, [t]]) => `<button class="prog ${TK.topic === k ? 'on' : ''}" data-topic="${k}" role="radio" aria-checked="${TK.topic === k}"><b>${t}</b>${k === 'week' && L ? `<small>${esc(COURSE[un - 1].title)}</small>` : ''}</button>`).join('')}</div>
+      <div class="progs talk-topics" role="radiogroup" aria-label="נושא">${Object.entries(TALKS).map(([k, [t]]) => `<button class="prog ${TK.topic === k ? 'on' : ''}" data-topic="${k}" role="radio" aria-checked="${TK.topic === k}"><b>${t}</b>${k === 'week' && L ? `<small>${esc(COURSE[un - 1].title)}</small>` : (S.talkDone || {})[k] ? `<small class="tdone">${icon('check')} ${(S.talkDone || {})[k] === 1 ? 'עשית פעם אחת' : `עשית ${(S.talkDone || {})[k]} פעמים`}</small>` : ''}</button>`).join('')}</div>
+      ${talkMission(un)}
       <section class="card">
         <div class="field"><span>כמה זמן?</span><div class="chips">${[5, 10, 15].map(m => `<button class="chip ${TK.mins === m ? 'on' : ''}" data-mins="${m}">${m} דקות</button>`).join('')}</div></div>
         <label class="switch"><span><b>הסברים בעברית</b><br><small style="color:var(--muted)">כשאתה טועה, המורה מסביר למה בעברית</small></span><input type="checkbox" data-talk-he ${TK.he ? 'checked' : ''} aria-label="הסברים בעברית"></label>
@@ -990,12 +1037,375 @@
       <button class="btn block" data-talk-open>${icon('chat')} פתח שיחה עם המורה</button>
       <div class="row talk-row"><button class="btn ghost small" data-talk-copy>${icon('copy')} רק להעתיק את ההנחיה</button><button class="btn line small" data-talk-done>${icon('check')} סיימתי שיחה</button></div>
       <p class="talk-count">${talks ? `ניהלת עד היום ${talks === 1 ? 'שיחה אחת' : talks + ' שיחות'} עם המורה.` : 'אחרי השיחה לוחצים "סיימתי שיחה", והזמן נכנס ליעד היומי.'}</p>
+      ${talkFixCard()}
       <section class="card">
         <h3>משפטים שמצילים שיחה</h3>
         <p>כשנתקעים, אומרים אחד מאלה. זה בסדר גמור, גם דוברי אנגלית אומרים אותם.</p>
         <div class="list" style="margin-top:12px">${SURVIVAL.map(([en, he]) => `<div class="item"><span class="item__main"><span class="en">${esc(en)}</span><small>${esc(he)}</small></span><button class="icon-btn" data-say="${esc(en.replace('...', 'something'))}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
       </section>`;
   }
+  // ---------- הטעמה: איזה חלק במילה אומרים חזק ----------
+  // אותיות גדולות = החלק החזק. מקף = גבול בין חלקים (הברות). רווח = מילה נפרדת
+  const STRESS = {
+    woman: 'WO-man', person: 'PER-son', almost: 'AL-most', enough: 'e-NOUGH', exactly: 'ex-ACT-ly', husband: 'HUS-band', daughter: 'DAUGH-ter',
+    uncle: 'UN-cle', cousin: 'COU-sin', because: 'be-CAUSE', also: 'AL-so', only: 'ON-ly', until: 'un-TIL', sofa: 'SO-fa', towel: 'TOW-el',
+    blanket: 'BLAN-ket', toilet: 'TOI-let', potato: 'po-TA-to', vegetables: 'VEG-eta-bles', butter: 'BUT-ter', sugar: 'SU-gar', salad: 'SAL-ad',
+    bottle: 'BOT-tle', pepper: 'PEP-per', market: 'MAR-ket', another: 'a-NOTH-er', other: 'OTH-er', special: 'SPE-cial', empty: 'EMP-ty',
+    pocket: 'POCK-et', autumn: 'AU-tumn', between: 'be-TWEEN', follow: 'FOL-low', driver: 'DRI-ver', stomach: 'STOM-ach', medicine: 'MED-i-cine',
+    remember: 're-MEM-ber', during: 'DUR-ing', surprise: 'sur-PRISE', answer: 'AN-swer', question: 'QUES-tion', letter: 'LET-ter', slowly: 'SLOW-ly',
+    explain: 'ex-PLAIN', anyone: 'AN-y-one', country: 'COUN-try', language: 'LAN-guage', passport: 'PASS-port', suitcase: 'SUIT-case',
+    famous: 'FA-mous', river: 'RIV-er', mountain: 'MOUN-tain', flower: 'FLOW-er', animal: 'AN-i-mal', wonderful: 'WON-der-ful', future: 'FU-ture',
+    decide: 'de-CIDE', begin: 'be-GIN', promise: 'PROM-ise', possible: 'POS-si-ble', someday: 'SOME-day', afraid: 'a-FRAID', upset: 'up-SET',
+    boring: 'BOR-ing', important: 'im-POR-tant', pretty: 'PRET-ty', ugly: 'UG-ly', actually: 'AC-tu-al-ly', against: 'a-GAINST', dirty: 'DIR-ty',
+    heavy: 'HEAV-y', police: 'po-LICE', machine: 'ma-CHINE', company: 'COM-pa-ny', meeting: 'MEET-ing', office: 'OF-fice', paper: 'PA-per',
+    simple: 'SIM-ple', difficult: 'DIF-fi-cult', reason: 'REA-son', example: 'ex-AM-ple', customer: 'CUS-tom-er', either: 'EI-ther',
+    dangerous: 'DAN-ger-ous', comfortable: 'COMF-orta-ble', instead: 'in-STEAD', celebrate: 'CEL-e-brate', couple: 'COU-ple', candle: 'CAN-dle',
+    everyone: 'EV-ery-one', anyway: 'AN-y-way', someone: 'SOME-one', nothing: 'NOTH-ing', neighbor: 'NEIGH-bor', lately: 'LATE-ly',
+    honestly: 'HON-est-ly', alone: 'a-LONE', hospital: 'HOS-pi-tal', amazing: 'a-MA-zing', suddenly: 'SUD-den-ly', finally: 'FI-nal-ly',
+    middle: 'MID-dle', bottom: 'BOT-tom', carry: 'CAR-ry', hurry: 'HUR-ry', nobody: 'NO-bod-y', grandfather: 'GRAND-fa-ther',
+    grandmother: 'GRAND-moth-er', childhood: 'CHILD-hood', become: 'be-COME', thankful: 'THANK-ful', happen: 'HAP-pen', realize: 'RE-al-ize',
+    memory: 'MEM-o-ry', forget: 'for-GET', luckily: 'LUCK-i-ly', nervous: 'NER-vous', surprised: 'sur-PRISED', opinion: 'o-PIN-ion',
+    agree: 'a-GREE', believe: 'be-LIEVE', experience: 'ex-PE-ri-ence', better: 'BET-ter', probably: 'PROB-ab-ly', replace: 're-PLACE',
+    install: 'in-STALL', estimate: 'ES-ti-mate', include: 'in-CLUDE', available: 'a-VAIL-a-ble', client: 'CLI-ent', appointment: 'ap-POINT-ment',
+    warranty: 'WAR-ran-ty', complain: 'com-PLAIN', refund: 'RE-fund', broken: 'BRO-ken', manager: 'MAN-a-ger', patience: 'PA-tience',
+    damage: 'DAM-age', receipt: 're-CEIPT', ever: 'EV-er', never: 'NEV-er', already: 'al-READ-y', memories: 'MEM-o-ries', abroad: 'a-BROAD',
+    moment: 'MO-ment', adventure: 'ad-VEN-ture', unless: 'un-LESS', lottery: 'LOT-ter-y', option: 'OP-tion', discount: 'DIS-count',
+    expensive: 'ex-PEN-sive', budget: 'BUD-get', online: 'on-LINE', password: 'PASS-word', rather: 'RATH-er', urgent: 'UR-gent', afford: 'af-FORD',
+    'figure out': 'FIG-ure OUT', 'look for': 'LOOK for', 'give up': 'give UP', 'pick up': 'pick UP', 'find out': 'find OUT', 'turn on': 'turn ON',
+    'turn off': 'turn OFF', 'get along': 'get a-LONG', 'run out': 'run OUT', 'make sense': 'make SENSE', 'dress up': 'dress UP', 'kind of': 'KIND of',
+    'hard work': 'HARD work', 'all of a sudden': 'all of a SUD-den', 'used to': 'USED to', 'in case': 'in CASE', 'at last': 'at LAST'
+  };
+  // מילים שישראלים אומרים לא נכון: בולעים בהן חלק, או שמים את הכוח במקום אחר
+  const TRICKY = [
+    ['comfortable', 'COMF-orta-ble', 'נוח', 'רק 3 חלקים: קאמפ-טה-בל. לא קום-פור-טה-בל.'],
+    ['vegetables', 'VEG-eta-bles', 'ירקות', 'רק 3 חלקים: ווג׳-טה-בלז.'],
+    ['chocolate', 'CHOCO-late', 'שוקולד', 'רק 2 חלקים: צ׳וק-לט.'],
+    ['Wednesday', 'WEDNES-day', 'יום רביעי', 'ה-d לא נשמעת: וונז-דיי.'],
+    ['interesting', 'IN-teres-ting', 'מעניין', 'הכוח בהתחלה: אינ-טרס-טינג.'],
+    ['different', 'DIFF-erent', 'שונה', 'רק 2 חלקים: דיף-רנט.'],
+    ['every', 'EV-ery', 'כל, כל אחד', 'רק 2 חלקים: אוו-רי.'],
+    ['family', 'FAM-ily', 'משפחה', 'בדיבור מהיר: פאמ-לי.'],
+    ['restaurant', 'REST-aurant', 'מסעדה', 'הכוח בהתחלה: רסט-רנט.'],
+    ['favorite', 'FAV-orite', 'אהוב, מועדף', 'הכוח בהתחלה: פייב-ריט.'],
+    ['business', 'BUSI-ness', 'עסק', 'רק 2 חלקים: ביז-נס.'],
+    ['camera', 'CAM-era', 'מצלמה', 'בדיבור: קאמ-רה.'],
+    ['problem', 'PROB-lem', 'בעיה', 'הכוח בהתחלה, לא בסוף כמו בעברית.'],
+    ['computer', 'com-PU-ter', 'מחשב', 'הכוח באמצע: קום-פיו-טר.'],
+    ['electricity', 'e-lec-TRIC-i-ty', 'חשמל', 'הכוח על TRIC: אי-לק-טריס-טי.'],
+    ['electrician', 'e-lec-TRI-cian', 'חשמלאי', 'הכוח על TRI: אי-לק-טרי-שן.'],
+    ['banana', 'ba-NA-na', 'בננה', 'הכוח באמצע: בה-נא-נה.'],
+    ['tomato', 'to-MA-to', 'עגבנייה', 'הכוח באמצע: טה-מיי-טו.'],
+    ['hotel', 'ho-TEL', 'מלון', 'הכוח בסוף, כמו בעברית.'],
+    ['idea', 'i-DE-a', 'רעיון', 'הכוח באמצע: איי-די-אה.'],
+    ['photography', 'pho-TOG-ra-phy', 'צילום', 'הכוח על TOG: פה-טוג-רה-פי.'],
+    ['museum', 'mu-SE-um', 'מוזיאון', 'הכוח באמצע: מיו-זי-אם.']
+  ];
+  const TRICKY_MAP = Object.fromEntries(TRICKY.map(t => [t[0].toLowerCase(), t]));
+  function stressParts(w) {
+    const k = String(w || '').toLowerCase().replace(/[.!?,]/g, '').trim();
+    const s = STRESS[k] || (TRICKY_MAP[k] && TRICKY_MAP[k][1]);
+    if (!s) return null;
+    return s.split(' ').map(x => x.split('-').map(p => ({ t: p.toLowerCase(), on: /[A-Z]/.test(p) && p === p.toUpperCase() })));
+  }
+  function stressHtml(w) {
+    const P = stressParts(w);
+    if (!P) return '';
+    return P.map(x => x.map(p => p.on ? `<b class="st">${esc(p.t.toUpperCase())}</b>` : esc(p.t)).join('·')).join(' ');
+  }
+  // שורה קטנה מתחת למילה: איפה הכוח
+  const stressLine = w => { const h = stressHtml(w); return h ? `<div class="stress-line">החלק החזק: <bdi dir="ltr">${h}</bdi></div>` : ''; };
+
+  // ---------- מנגינה של משפט ----------
+  const FUNC = new Set('a an the to of in on at for from with by and or but so is am are was were be been i you he she it we they my your his her its our their me him us them do does did have has had can could will would should this that these those some any not there here'.split(' '));
+  // המילים שנושאות את המשמעות מודגשות, והמילים הקטנות נשארות חלשות
+  const contentHtml = s => s.split(' ').map(w => { const k = w.toLowerCase().replace(/[^a-z']/g, '').replace(/'.*$/, ''); return FUNC.has(k) ? `<span class="weak">${esc(w)}</span>` : `<b>${esc(w)}</b>`; }).join(' ');
+  const MELODY = [
+    ['↗', 'שאלת כן או לא: הקול עולה בסוף', 'שאלה שעונים עליה "כן" או "לא". בסוף המשפט הקול עולה למעלה.', ['Are you ready?', 'Do you like coffee?', 'Is it far from here?']],
+    ['↘', 'שאלה עם מילת שאלה: הקול יורד בסוף', 'שאלה שמתחילה ב-What, Where, When, How או Who. הקול יורד בסוף, כמו במשפט רגיל.', ['Where do you live?', 'What time is it?', 'How much is it?']],
+    ['↘', 'משפט רגיל: הקול יורד בסוף', 'כשהקול יורד, השומע יודע שסיימת. אם הקול נשאר למעלה, זה נשמע כמו שאלה.', ['I live in Israel.', "I'm an electrician.", 'See you tomorrow.']],
+    ['↗↗↘', 'רשימה: עולה, עולה, ויורד בסוף', 'כל פריט ברשימה עולה קצת, והאחרון יורד. ככה השומע יודע שהרשימה נגמרה.', ['I need milk, eggs and bread.', 'I have a son, a daughter and a dog.']],
+    ['●', 'המילים החשובות חזקות, הקטנות חלשות', 'באנגלית לא כל המילים שוות. המילים שנושאות את המשמעות חזקות וארוכות. המילים הקטנות, כמו a, the, to ו-of, חלשות ומהירות.', ['I want to buy a new car.', "I'm going to the store.", 'Can I have a cup of tea?']]
+  ];
+  // איזו מילה חזקה בתשובה? המילה החדשה, או זו שמנוגדת למה ששאלו
+  const FOCUS = [
+    ['Do you want tea or coffee?', 'אתה רוצה תה או קפה?', 'I want coffee.', 'coffee', 'שאלו אותך לבחור. המילה שבחרת היא החזקה.'],
+    ['Is it your car?', 'זה האוטו שלך?', "No, it's my wife's car.", "wife's", 'האוטו כבר ידוע. החדש הוא של מי, אז wife\'s חזקה.'],
+    ['Did you go on Monday?', 'הלכת ביום שני?', 'No, I went on Tuesday.', 'tuesday', 'מתקנים את היום, אז היום הנכון הוא החזק.'],
+    ['Who fixed the light?', 'מי תיקן את האור?', 'I fixed it.', 'i', 'שאלו "מי", אז מי שעשה את זה הוא החזק.'],
+    ['Is the store open today?', 'החנות פתוחה היום?', "No, it's closed today.", 'closed', 'מתקנים את "פתוחה", אז closed חזקה.'],
+    ['Is it twenty shekels?', 'זה עשרים שקל?', "No, it's thirty shekels.", 'thirty', 'המספר הנכון הוא החדש, אז הוא החזק.'],
+    ['Do you live in Tel Aviv?', 'אתה גר בתל אביב?', 'No, I work in Tel Aviv.', 'work', 'תל אביב נשארת. מה שמשתנה הוא "גר" או "עובד".'],
+    ['Do you want the big one?', 'אתה רוצה את הגדול?', 'No, the small one.', 'small', 'מנגידים גדול וקטן, אז small חזקה.'],
+    ['Is your son seven?', 'הבן שלך בן שבע?', 'No, my daughter is seven.', 'daughter', 'הגיל נשאר. מה שמתוקן הוא מי, אז daughter חזקה.'],
+    ['Is the key on the table?', 'המפתח על השולחן?', "No, it's under the table.", 'under', 'השולחן נשאר. מה שמתוקן הוא המקום: under.'],
+    ['Are you a little tired?', 'אתה קצת עייף?', "I'm very tired.", 'very', 'לא "קצת" אלא "מאוד", אז very חזקה.'],
+    ['Did you call your brother?', 'התקשרת לאח שלך?', 'No, I called my sister.', 'sister', 'מתקנים את מי, אז sister חזקה.']
+  ];
+  const fwNorm = w => w.toLowerCase().replace(/[^a-z']/g, '').replace(/'$/, '');
+  const SQ = { mode: '', list: [], i: 0, ok: 0, pick: -1, said: -1, t0: 0 };
+  function stressPool() {
+    const one = w => { const p = stressParts(w); return p && p.length === 1 && p[0].length >= 2; };
+    const learned = shuffle(Object.values(CARDS).filter(c => c.word && S.cards[c.id] && S.cards[c.id].box > 0 && one(c.en))).slice(0, 6).map(c => ({ w: c.en, he: c.he }));
+    const extra = shuffle(TRICKY.filter(t => one(t[0]) && !learned.some(x => x.w.toLowerCase() === t[0].toLowerCase()))).slice(0, 10 - learned.length).map(t => ({ w: t[0], he: t[2], note: t[3] }));
+    return shuffle([...learned, ...extra]);
+  }
+  function sqStart(mode) {
+    SQ.mode = mode; SQ.i = 0; SQ.ok = 0; SQ.pick = -1; SQ.said = -1; SQ.t0 = Date.now();
+    SQ.list = mode === 'words' ? stressPool() : shuffle(FOCUS).slice(0, 8);
+    render();
+  }
+  function sqDone() {
+    const n = SQ.list.length;
+    logDay(Math.min(15 * 60, (Date.now() - SQ.t0) / 1000), SQ.ok);
+    S.stressRes = S.stressRes || {};
+    S.stressRes[SQ.mode] = { d: today(), ok: SQ.ok, n };
+    save();
+    SQ.mode = 'done-' + SQ.mode;
+    render();
+  }
+  function viewStress() {
+    const head = `<header class="top"><div><small>איפה שמים את הכוח, במילה ובמשפט</small><h1>הטעמה ומנגינה</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const n = SQ.list.length;
+    if (SQ.mode === 'words') {
+      const q = SQ.list[SQ.i], P = stressParts(q.w)[0], done = SQ.pick >= 0, right = done && P[SQ.pick].on;
+      return head + `<section class="card sq">
+        <p class="ask">מילה ${SQ.i + 1} מתוך ${n}</p>
+        <button class="sq__w en" data-say="${esc(q.w)}">${esc(q.w)} ${icon('speaker')}</button>
+        <p class="sq__he">${esc(q.he)}</p>
+        <h3>${done ? (right ? 'נכון!' : 'לא בדיוק') : 'איזה חלק אומרים הכי חזק? הקשב ובחר:'}</h3>
+        <div class="sq__opts" dir="ltr">${P.map((p, j) => `<button class="word sq__opt ${done && p.on ? 'good' : done && j === SQ.pick ? 'bad' : ''}" data-sq-pick="${j}" ${done ? 'disabled' : ''}>${esc(p.t)}</button>`).join('')}</div>
+        ${done ? `<p class="sq__ans" dir="ltr">${stressHtml(q.w)}</p>${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}
+          <div class="row" style="margin-top:14px"><button class="btn ghost small" data-say="${esc(q.w)}" data-slow>${icon('slow')} שוב לאט</button><button class="btn small" data-sq-next>${SQ.i + 1 < n ? 'הבא' : 'סיום'}</button></div>` : ''}
+      </section>
+      <button class="btn line small block" data-sq-quit>יציאה מהתרגיל</button>`;
+    }
+    if (SQ.mode === 'focus') {
+      const q = SQ.list[SQ.i], W = q[2].split(' '), done = SQ.pick >= 0, right = done && fwNorm(W[SQ.pick]) === q[3];
+      const shown = W.map(w => fwNorm(w) === q[3] ? `<b class="st">${esc(w.toUpperCase())}</b>` : esc(w)).join(' ');
+      return head + `<section class="card sq">
+        <p class="ask">משפט ${SQ.i + 1} מתוך ${n} · שאלו אותך:</p>
+        <button class="sq__w en" data-say="${esc(q[0])}" data-partner>${esc(q[0])} ${icon('speaker')}</button>
+        <p class="sq__he">${esc(q[1])}</p>
+        <h3>${done ? (right ? 'נכון!' : 'לא בדיוק') : 'זו התשובה שלך. על איזו מילה שמים את הכוח?'}</h3>
+        <div class="sq__opts" dir="ltr">${W.map((w, j) => `<button class="word sq__opt ${done && fwNorm(w) === q[3] ? 'good' : done && j === SQ.pick ? 'bad' : ''}" data-sq-pick="${j}" ${done ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
+        ${done ? `<p class="sq__ans" dir="ltr">${shown}</p><p class="note">${esc(q[4])} עכשיו תגיד את התשובה בקול, והמילה החזקה קצת יותר חזק ויותר לאט.</p>
+          ${CAN_REC ? `<button class="rec-btn" data-rec="${esc(q[2])}">${icon('headphones')}<span data-rec-label>הקלט ושמע את עצמך מול הדובר</span></button>` : ''}
+          <p class="note">הקול של הטלפון לא תמיד מדגיש את המילה הנכונה. אתה כן.</p>
+          <div class="row" style="margin-top:14px"><button class="btn small" data-sq-next>${SQ.i + 1 < n ? 'הבא' : 'סיום'}</button></div>` : ''}
+      </section>
+      <button class="btn line small block" data-sq-quit>יציאה מהתרגיל</button>`;
+    }
+    const R = S.stressRes || {};
+    const last = k => R[k] ? ` · בפעם האחרונה: ${R[k].ok} מתוך ${R[k].n}` : '';
+    const doneMsg = SQ.mode.startsWith('done-') ? `<section class="card sq-done"><h3>${SQ.ok} מתוך ${n} נכון${SQ.ok >= n - 1 ? '. מצוין!' : SQ.ok >= n / 2 ? '. יפה מאוד!' : '. זה בא עם הזמן.'}</h3><p>הטעמה נכונה עושה יותר בשביל ההבנה מכל צליל בודד. כדאי לחזור על התרגיל כמה פעמים בשבוע.</p></section>` : '';
+    return head + doneMsg + `
+      <section class="card">
+        <p>באנגלית, בכל מילה ארוכה יש חלק אחד שאומרים חזק, ארוך וגבוה יותר. אם שמים את הכוח במקום הלא נכון, לא מבינים אותך, גם כשכל הצלילים נכונים. בעברית הכוח הרבה פעמים בסוף המילה, ובאנגלית הרבה פעמים בהתחלה.</p>
+      </section>
+      <div class="list">
+        <button class="item" data-sq-start="words"><span class="badge now">${icon('speaker')}</span><span class="item__main"><b>איזה חלק במילה חזק?</b><small>10 מילים: שומעים ובוחרים${last('words')}</small></span></button>
+        <button class="item" data-sq-start="focus"><span class="badge now">${icon('chat')}</span><span class="item__main"><b>איזו מילה במשפט חזקה?</b><small>8 תשובות קצרות לשאלות${last('focus')}</small></span></button>
+      </div>
+      <h2 class="month-h">המנגינה של המשפט</h2>
+      ${MELODY.map(([arrow, title, text, ex]) => `<section class="card melody">
+        <h3><span class="arrow" dir="ltr" aria-hidden="true">${arrow}</span> ${esc(title)}</h3>
+        <p>${esc(text)}</p>
+        <div class="list" style="margin-top:12px">${ex.map(s => `<div class="item"><span class="item__main"><span class="en">${contentHtml(s)}</span></span><button class="icon-btn" data-say="${esc(s)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+        ${CAN_REC ? `<button class="rec-btn" data-rec="${esc(ex[0])}">${icon('headphones')}<span data-rec-label>הקלט את המשפט הראשון, ושמע מול הדובר</span></button>` : ''}
+      </section>`).join('')}
+      <p class="note">בכל משפט, המילים המודגשות הן החזקות.</p>
+      <h2 class="month-h">מילים שישראלים אומרים לא נכון</h2>
+      <div class="list">${TRICKY.map(([w, , he, note]) => `<div class="item"><span class="item__main"><span class="en" dir="ltr">${stressHtml(w)}</span><small>${esc(he)} · ${esc(note)}</small></span><button class="icon-btn" data-say="${esc(w)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+      <p class="note">גם בכרטיס של כל מילה חדשה בשיעור, וגם במסך המילים, מסומן עכשיו החלק החזק.</p>`;
+  }
+
+  // ---------- מסך: דיבור רציף (שיטת 4-3-2) ----------
+  // מדברים על אותו נושא 3 פעמים, וכל פעם יש פחות זמן. ככה המוח מתרגל להוציא את אותן מילים מהר יותר וחלק יותר
+  const FLOW_T = {
+    me: ['על עצמי', 'ספר מי אתה: איך קוראים לך, בן כמה אתה, איפה אתה גר ובמה אתה עובד.', ['My name is...', "I'm ... years old.", 'I live in...', "I'm an electrician."]],
+    family: ['המשפחה שלי', 'ספר על המשפחה שלך: מי בבית, בני כמה, ומה אתם אוהבים לעשות ביחד.', ['I have ... kids.', 'My wife is...', 'My son likes...', 'On weekends we...']],
+    work: ['העבודה שלי', 'ספר מה אתה עושה בעבודה, מתי אתה מתחיל, ומה אתה אוהב בה.', ['I work as an electrician.', 'I usually start at...', 'I fix...', 'I like my job because...']],
+    day: ['יום רגיל אצלי', 'ספר על יום רגיל: מהבוקר עד הלילה.', ['I wake up at...', 'Then I...', 'After work, I...', 'I go to bed at...']],
+    weekend: ['סוף השבוע', 'ספר מה עשית בסוף השבוע האחרון.', ['On Friday, I...', 'On Saturday, we...', 'It was...', 'I was tired, but...']],
+    home: ['הבית שלי', 'תאר את הבית שלך: כמה חדרים, מה יש בהם, ואיזה חדר אתה הכי אוהב.', ['I live in a...', 'There is a...', 'We have ... rooms.', 'My favorite room is...']],
+    food: ['אוכל', 'ספר מה אתה אוהב לאכול, מה אתה לא אוהב, ומה אכלת היום.', ['I love...', "I don't like...", 'For breakfast, I usually...', 'Today I ate...']],
+    trip: ['טיול שעשיתי', 'ספר על טיול או חופשה שהייתה לך: לאן, עם מי, ומה היה הכי טוב.', ['Last year, I went to...', 'We stayed...', 'The best part was...', 'I want to go back.']],
+    plans: ['התוכניות שלי', 'ספר מה אתה רוצה לעשות בשנה הקרובה.', ['Next year, I want to...', "I'm going to...", 'I hope...', 'Maybe I will...']],
+    english: ['למה אני לומד אנגלית', 'ספר למה אתה לומד אנגלית ואיך אתה מתרגל.', ["I'm learning English because...", 'I want to...', 'Every day, I...', 'It is hard, but...']]
+  };
+  const flowTimes = () => { const un = curUnit(); return un <= 10 ? [60, 45, 30] : un <= 22 ? [90, 60, 45] : [120, 90, 60]; };
+  const FL = { topic: 'me', stage: 'pick', round: 0, res: [], text: '', live: '', t0: 0, end: 0, left: 0, timer: 0, rec: null, err: '', finishing: null };
+  const fmtSec = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const wordCount = t => (String(t).match(/[a-z']+/gi) || []).length;
+  function flowJoin(a, t) {
+    t = String(t || '').trim();
+    if (!t) return a; if (!a) return t;
+    const la = a.toLowerCase(), lt = t.toLowerCase();
+    if (lt.startsWith(la)) return t; // באנדרואיד כל תוצאה כוללת לפעמים את כל מה שנאמר לפניה
+    if (la.endsWith(lt)) return a;
+    return a + ' ' + t;
+  }
+  function flowShow() {
+    const t = document.querySelector('[data-fl-text]');
+    if (t) t.textContent = (FL.text + ' ' + FL.live).trim() || '...';
+    const l = document.querySelector('[data-fl-left]');
+    if (l) l.textContent = fmtSec(FL.left);
+    const b = document.querySelector('[data-fl-bar]');
+    if (b) b.style.width = Math.max(0, Math.min(100, (FL.end - Date.now()) / (FL.end - FL.t0) * 100)) + '%';
+    const e = document.querySelector('[data-fl-err]');
+    if (e) e.textContent = FL.err;
+  }
+  function flowListen() {
+    if (FL.stage !== 'run' || !SR) return;
+    const r = new SR(); FL.rec = r;
+    r.lang = 'en-US'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    FL.live = '';
+    r.onresult = e => {
+      let fin = '', tmp = '';
+      for (const x of Array.from(e.results)) { if (x.isFinal) fin = flowJoin(fin, x[0].transcript); else tmp = flowJoin(tmp, x[0].transcript); }
+      FL.live = flowJoin(fin, tmp);
+      flowShow();
+    };
+    r.onerror = e => {
+      if (/not-allowed|service-not-allowed|audio-capture|network/.test(e.error)) { FL.err = micError(new Error(e.error)); flowShow(); }
+    };
+    r.onend = () => {
+      FL.text = (FL.text + ' ' + FL.live).trim(); FL.live = '';
+      if (FL.rec === r) FL.rec = null;
+      if (FL.finishing) { FL.finishing(); return; }
+      // הזיהוי נסגר אחרי שתיקה. אם נשאר זמן, פותחים אותו שוב
+      if (FL.stage === 'run' && !FL.err && Date.now() < FL.end - 500) setTimeout(flowListen, 150);
+    };
+    try { r.start(); } catch { setTimeout(flowListen, 400); }
+  }
+  function flowGo() {
+    const secs = flowTimes()[FL.round];
+    if (TTS) ttsStop();
+    stopListening();
+    FL.stage = 'run'; FL.text = ''; FL.live = ''; FL.err = ''; FL.finishing = null;
+    FL.left = secs; FL.t0 = Date.now(); FL.end = FL.t0 + secs * 1000;
+    render();
+    flowShow();
+    clearInterval(FL.timer);
+    FL.timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((FL.end - Date.now()) / 1000));
+      FL.left = left; flowShow();
+      if (Date.now() >= FL.end) flowEnd();
+    }, 250);
+    flowListen();
+  }
+  function flowEnd() {
+    if (FL.stage !== 'run') return;
+    clearInterval(FL.timer); FL.timer = 0;
+    FL.stage = 'saving';
+    const secs = Math.max(1, Math.round((Math.min(Date.now(), FL.end) - FL.t0) / 1000));
+    let went = false;
+    const fin = () => {
+      if (went) return; went = true;
+      FL.finishing = null;
+      if (FL.live) { FL.text = (FL.text + ' ' + FL.live).trim(); FL.live = ''; }
+      const text = FL.text.trim(), words = wordCount(text);
+      FL.res.push({ sec: secs, words, wpm: Math.round(words / secs * 60), text });
+      FL.round++;
+      FL.stage = FL.round >= 3 ? 'done' : 'ready';
+      if (FL.stage === 'done') flowSave();
+      if (route().name === 'flow') render();
+    };
+    if (FL.rec) { FL.finishing = fin; try { FL.rec.stop(); } catch { /* ריק */ } setTimeout(fin, 1500); } else fin();
+  }
+  // יציאה מהמסך באמצע סיבוב: הסיבוב לא נספר
+  function flowStop() {
+    clearInterval(FL.timer); FL.timer = 0;
+    FL.finishing = null;
+    if (FL.rec) { const r = FL.rec; FL.rec = null; try { r.abort(); } catch { /* ריק */ } }
+    if (FL.stage === 'run' || FL.stage === 'saving') FL.stage = 'ready';
+  }
+  function flowSave() {
+    logDay(FL.res.reduce((a, r) => a + r.sec, 0), FL.res.length);
+    S.flow = S.flow || [];
+    S.flow.push({ d: today(), t: FL.topic, r: FL.res.map(r => [r.sec, r.words]) });
+    if (S.flow.length > 60) S.flow = S.flow.slice(-60);
+    save();
+  }
+  const flowWpm = x => Math.round(x[1] / x[0] * 60);
+  function flowPrompt() {
+    const best = FL.res.reduce((a, r) => r.words > a.words ? r : a, FL.res[0]);
+    return [
+      `אני לומד אנגלית מדוברת. אני בשבוע ${curUnit()} מתוך ${COURSE.length} בקורס שלי.`,
+      `דיברתי באנגלית בלי לעצור על הנושא "${FLOW_T[FL.topic][0]}". זה מה שהטלפון כתב (יכול להיות שהוא לא שמע הכל נכון):`,
+      '',
+      best.text || '(הטלפון לא קלט)',
+      '',
+      'תכתוב לי את אותו סיפור באנגלית נכונה וטבעית, ברמה שלי, ב-5 עד 8 משפטים קצרים. אחרי כל משפט, תרגום לעברית.',
+      'אחר כך תסביר בעברית פשוטה ובקצרה את 3 הטעויות הכי חשובות שלי.',
+      'בסוף תן לי 3 ביטויים שיעזרו לי לדבר על הנושא הזה בפעם הבאה.'
+    ].join('\n');
+  }
+  function viewFlow() {
+    const T = FLOW_T[FL.topic], times = flowTimes();
+    const head = `<header class="top"><div><small>אותו נושא, 3 פעמים, כל פעם בפחות זמן</small><h1>דיבור רציף</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const helpers = `<div class="chips wrap fl-help">${T[2].map(p => `<button class="chip" data-say="${esc(p.replace(/\.\.\./g, ''))}"><bdi class="en">${esc(p)}</bdi></button>`).join('')}</div>`;
+    if (FL.stage === 'run' || FL.stage === 'saving') {
+      return head + `<section class="card fl-run">
+        <p class="ask">סיבוב ${FL.round + 1} מתוך 3 · ${esc(T[0])}</p>
+        <div class="fl-timer" data-fl-left>${fmtSec(FL.left)}</div>
+        <div class="fl-bar"><i data-fl-bar></i></div>
+        <p class="fl-say">${FL.stage === 'saving' ? 'רגע, סוגר...' : SR ? 'דבר! הטלפון כותב מה שהוא שומע.' : 'דבר בקול עד שהזמן נגמר.'}</p>
+        ${SR ? '<p class="fl-text" dir="ltr" data-fl-text>...</p>' : ''}
+        <p class="fl-err" data-fl-err></p>
+      </section>
+      ${helpers}
+      <button class="btn line block" data-fl-stop>סיימתי לפני הזמן</button>`;
+    }
+    const resCard = r => `<p class="fl-num"><b>${r.words}</b> מילים · <b>${r.wpm}</b> מילים בדקה</p>
+      ${r.text ? `<p class="fl-text" dir="ltr">${esc(r.text)}</p>` : `<p class="note">${SR ? 'הטלפון לא שמע מילים. בדוק שאישרת מיקרופון, ודבר קרוב יותר לטלפון.' : 'בטלפון הזה אין זיהוי דיבור, אז אין ספירת מילים. התרגול עצמו עובד בדיוק אותו דבר.'}</p>`}`;
+    if (FL.stage === 'ready') {
+      const prev = FL.res[FL.res.length - 1], pp = FL.res[FL.res.length - 2];
+      const TIPS = ['תגיד כל מה שעולה לך. משפטים קצרים ופשוטים זה מצוין. לא עוצרים לתקן.', 'עכשיו אותם דברים בדיוק, עם פחות זמן. נסה לא לעצור ולא לחפש מילים.', 'סיבוב אחרון וקצר. אותו סיפור, הכי חלק שאפשר.'];
+      return head + (prev ? `<section class="card fl-res"><h3>סיבוב ${FL.res.length}: כל הכבוד!</h3>${resCard(prev)}${pp && prev.wpm && pp.wpm ? `<p class="fl-up">${prev.wpm >= pp.wpm ? `קצב מהיר יותר ב-${Math.round((prev.wpm / pp.wpm - 1) * 100)}% מהסיבוב הקודם` : 'הקצב קצת ירד. זה בסדר, בסיבוב הבא נסה לא לעצור.'}</p>` : ''}</section>` : '') + `
+        <section class="card">
+          <p class="ask">הנושא: ${esc(T[0])}</p>
+          <h3>${esc(T[1])}</h3>
+          <p class="note">ביטויים שיעזרו לך להתחיל:</p>
+          ${helpers}
+        </section>
+        <section class="card fl-next">
+          <p class="ask">סיבוב ${FL.round + 1} מתוך 3</p>
+          <div class="fl-timer small">${fmtSec(times[FL.round])}</div>
+          <p>${TIPS[FL.round]}</p>
+        </section>
+        <button class="btn block accent" data-fl-go>${icon('mic')} התחל לדבר</button>
+        ${FL.round === 0 ? `<button class="btn line small block" data-fl-reset style="margin-top:10px">החלף נושא</button>` : ''}`;
+    }
+    if (FL.stage === 'done') {
+      const R = FL.res, max = Math.max(1, ...R.map(r => r.wpm)), a = R[0].wpm, b = R[R.length - 1].wpm;
+      return head + `<section class="card fl-res">
+        <h3>סיימת 3 סיבובים!</h3>
+        <div class="fl-chart">${R.map((r, i) => `<div><b>${r.wpm}</b><i style="height:${Math.max(6, Math.round(r.wpm / max * 100))}%"></i><small>סיבוב ${i + 1}</small></div>`).join('')}</div>
+        <p class="fl-up">${!a && !b ? 'הטלפון לא ספר מילים הפעם, אבל התרגול עצמו נספר.' : b > a ? `מ-${a} ל-${b} מילים בדקה. ככה בונים דיבור שוטף.` : 'הקצב לא עלה הפעם. בפעם הבאה נסה להגיד בדיוק את אותם משפטים, רק בלי לעצור.'}</p>
+        <p class="note">מילים בדקה = כמה מילים הטלפון שמע, חלקי הזמן. מתחילים מדברים בדרך כלל 40 עד 70 מילים בדקה, ודוברי אנגלית בערך 120 עד 150. הטלפון לא תמיד קולט הכל, אז המספר הוא הערכה.</p>
+      </section>
+      ${R.some(r => r.text) ? `<section class="card"><h3>מה אמרת</h3>${resCard(R.reduce((x, r) => r.words > x.words ? r : x, R[0]))}</section>
+      <button class="btn block" data-fl-fix>${icon('chat')} תקן לי עם המורה</button>
+      <p class="note">הטקסט מועתק, ונפתח Claude. מדביקים שם ושולחים. המורה כותב את הסיפור שלך באנגלית נכונה, ומסביר את הטעויות.</p>` : ''}
+      <div class="row" style="margin-top:14px"><button class="btn ghost small" data-fl-same>${icon('repeat')} שוב אותו נושא</button><button class="btn small" data-fl-reset>נושא אחר</button></div>`;
+    }
+    const H = (S.flow || []).slice(-5).reverse();
+    return head + `<section class="card">
+        <h3>איך זה עובד</h3>
+        <ol class="steps">
+          <li>בוחרים נושא שקל לך לדבר עליו.</li>
+          <li>מדברים עליו ${fmtSec(times[0])} דקות בלי לעצור. לא צריך להיות מושלם.</li>
+          <li>אחר כך אותם דברים שוב ב-${fmtSec(times[1])}, ובסוף ב-${fmtSec(times[2])}. אותו סיפור, פשוט מהר יותר.</li>
+        </ol>
+        <p>ככה המוח מתרגל להוציא מילים בלי לחפש אותן. מחקרים על התרגיל הזה מצאו שאחריו מדברים מהר יותר ונתקעים פחות.</p>
+      </section>
+      <h2 class="month-h">על מה מדברים?</h2>
+      <div class="progs talk-topics" role="radiogroup" aria-label="נושא">${Object.entries(FLOW_T).map(([k, [t]]) => `<button class="prog ${FL.topic === k ? 'on' : ''}" data-fl-topic="${k}" role="radio" aria-checked="${FL.topic === k}"><b>${t}</b></button>`).join('')}</div>
+      <button class="btn block accent" data-fl-begin>${icon('play')} מתחילים</button>
+      ${H.length ? `<h2 class="month-h">הקצב שלך</h2><div class="list">${H.map(h => `<div class="item"><span class="item__main"><b>${esc((FLOW_T[h.t] || ['דיבור'])[0])}</b><small>${new Date(h.d + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} · מ-${flowWpm(h.r[0])} ל-${flowWpm(h.r[h.r.length - 1])} מילים בדקה</small></span></div>`).join('')}</div>` : ''}`;
+  }
+
   // ---------- מסך: בדיקת הקראה ----------
   // משמיעים אותם משפטים ב-4 דרכים, המשתמש אומר איפה נשמע נקי, ורושמים מה הטלפון עשה
   const TT_ORDER = ['A', 'B', 'C', 'D'];
@@ -1917,7 +2327,7 @@
     }
     const label = { new: 'עוד לא נלמד', learning: 'בלמידה', known: 'יודע', hard: 'קשה' };
     return list.map(c => `<div class="item"><span class="dot ${cardState(c.id)}" title="${label[cardState(c.id)]}"></span>
-      <span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}${S.settings.say && c.say ? ' · ' + esc(c.say) : ''}</small>${sayState(c.id) !== 'new' ? `<span class="say-tag ${sayState(c.id)}">${sayState(c.id) === 'say' ? 'יודע להגיד' : 'מבין'}</span>` : ''}</span>
+      <span class="item__main"><span class="en">${esc(c.en)}</span><small>${esc(c.he)}${S.settings.say && c.say ? ' · ' + esc(c.say) : ''}${c.word && stressHtml(c.en) ? ` · <bdi dir="ltr" class="st-mini">${stressHtml(c.en)}</bdi>` : ''}</small>${sayState(c.id) !== 'new' ? `<span class="say-tag ${sayState(c.id)}">${sayState(c.id) === 'say' ? 'יודע להגיד' : 'מבין'}</span>` : ''}</span>
       <button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('');
   }
   function viewWords() {
@@ -2063,7 +2473,7 @@
   function bind(view) {
     app.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
     app.querySelectorAll('[data-go="review"]').forEach(b => b.addEventListener('click', startReview));
-    app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say); }));
+    app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say, { slow: b.hasAttribute('data-slow'), partner: b.hasAttribute('data-partner') }); }));
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
@@ -2227,14 +2637,80 @@
         if (await copyText(text)) toast('ההנחיה הועתקה. פתח את Claude, הדבק, ולחץ על כפתור הקול.');
         else prompt('העתק את ההנחיה:', text);
       });
+      const pa = app.querySelector('[data-talk-paste]');
+      pa.addEventListener('input', () => { TK.paste = pa.value; });
+      app.querySelector('[data-talk-parse]').addEventListener('click', () => {
+        TK.paste = pa.value; TK.fixes = parseFixes(TK.paste);
+        if (!TK.fixes.length) { toast('לא מצאתי שורות כמו "מה אמרתי => איך נכון". העתק את כל הרשימה שתחת CORRECTIONS.'); return; }
+        render();
+        const fl = app.querySelector('.fix-list'); if (fl) fl.scrollIntoView({ block: 'center' });
+      });
+      app.querySelectorAll('[data-fix]').forEach(c => c.addEventListener('change', () => { TK.fixes[+c.dataset.fix].on = c.checked; }));
+      const ts = app.querySelector('[data-talk-save]');
+      if (ts) ts.addEventListener('click', async () => {
+        ts.disabled = true;
+        S.mine = S.mine || [];
+        let n = 0;
+        for (const [i, f] of TK.fixes.entries()) {
+          if (!f.on || S.mine.some(m => m.en.toLowerCase() === f.r.toLowerCase())) continue;
+          let he = f.he;
+          if (!/[\u0590-\u05FF]/.test(he)) { try { he = await translateTo(f.r, 'en', 'iw'); } catch { he = ''; } }
+          const m = { id: 'my-' + Date.now().toString(36) + i, en: f.r, he: he || f.r, date: today(), src: 'talk' };
+          S.mine.push(m); addMineCard(m); n++;
+        }
+        save();
+        TK.paste = ''; TK.fixes = [];
+        toast(n ? `${n === 1 ? 'משפט אחד נשמר' : `${n} משפטים נשמרו`} ב"המשפטים שלי". הם ייכנסו לחזרות ולנסיעה.` : 'המשפטים האלה כבר שמורים אצלך.');
+        render();
+      });
       app.querySelector('[data-talk-done]').addEventListener('click', () => {
         logDay(TK.mins * 60, 0);
-        const d = S.days[today()]; d.talk = (d.talk || 0) + 1; save();
+        const d = S.days[today()]; d.talk = (d.talk || 0) + 1;
+        S.talkDone = S.talkDone || {}; S.talkDone[TK.topic] = (S.talkDone[TK.topic] || 0) + 1; save();
         toast(`כל הכבוד! ${TK.mins} דקות שיחה נכנסו ליעד של היום.`);
         render();
       });
     }
 
+    if (view === 'flow') {
+      app.querySelectorAll('[data-fl-topic]').forEach(b => b.addEventListener('click', () => { FL.topic = b.dataset.flTopic; render(); }));
+      const on = (sel, fn) => { const b = app.querySelector(sel); if (b) b.addEventListener('click', fn); };
+      on('[data-fl-begin]', () => { FL.stage = 'ready'; FL.round = 0; FL.res = []; render(); });
+      on('[data-fl-go]', flowGo);
+      on('[data-fl-stop]', flowEnd);
+      on('[data-fl-same]', () => { FL.stage = 'ready'; FL.round = 0; FL.res = []; render(); });
+      app.querySelectorAll('[data-fl-reset]').forEach(b => b.addEventListener('click', () => { FL.stage = 'pick'; FL.round = 0; FL.res = []; render(); }));
+      on('[data-fl-fix]', async () => {
+        const text = flowPrompt();
+        const copying = copyText(text);
+        window.open('https://claude.ai/new', '_blank', 'noopener');
+        const ok = await copying;
+        toast(ok ? 'הטקסט הועתק ונפתח Claude. הדבק אותו שם ושלח.' : 'Claude נפתח. אם הטקסט לא הועתק, חזור לכאן ולחץ שוב.');
+      });
+    }
+    if (view === 'stress') {
+      app.querySelectorAll('[data-sq-start]').forEach(b => b.addEventListener('click', () => sqStart(b.dataset.sqStart)));
+      const on = (sel, fn) => { const b = app.querySelector(sel); if (b) b.addEventListener('click', fn); };
+      on('[data-sq-quit]', () => { SQ.mode = ''; render(); });
+      on('[data-sq-next]', () => { SQ.i++; SQ.pick = -1; if (SQ.i >= SQ.list.length) sqDone(); else render(); });
+      app.querySelectorAll('[data-sq-pick]').forEach(b => b.addEventListener('click', () => {
+        if (SQ.pick >= 0) return;
+        SQ.pick = +b.dataset.sqPick;
+        const q = SQ.list[SQ.i];
+        const right = SQ.mode === 'words' ? stressParts(q.w)[0][SQ.pick].on : fwNorm(q[2].split(' ')[SQ.pick]) === q[3];
+        if (right) SQ.ok++;
+        beep(right);
+        render();
+        if (SQ.mode === 'words') setTimeout(() => speak(q.w), 350);
+        else setTimeout(() => speak(q[2]), 350);
+      }));
+      // בכל שאלה חדשה: משמיעים פעם אחת
+      if ((SQ.mode === 'words' || SQ.mode === 'focus') && SQ.pick < 0 && SQ.said !== SQ.i) {
+        SQ.said = SQ.i;
+        const q = SQ.list[SQ.i];
+        setTimeout(() => { if (SQ.mode === 'words') speak(q.w); else if (SQ.mode === 'focus') speak(q[0], { partner: true }); }, 300);
+      }
+    }
     if (view === 'report') {
       const sh = app.querySelector('[data-report-share]');
       sh.addEventListener('click', async () => {
@@ -3038,6 +3514,7 @@
       <div class="phrase">
         <span class="en">${esc(c.en)}</span>
         ${S.settings.say && c.say ? `<div class="say">${esc(c.say)}</div>` : ''}
+        ${c.word ? stressLine(c.en) : ''}
         <div class="he">${esc(c.he)}</div>
         ${c.word ? `<div class="example"><button class="en" data-say="${esc(c.ex)}">${esc(c.ex)}</button><small>${esc(c.exHe)}</small></div>` : ''}
       </div>
