@@ -72,7 +72,7 @@ window.COURSE = [
       ]
     },
     story: {
-      title: 'שלום, אני נתנאל',
+      title: 'שלום, אני דן',
       lines: [
         ['Hello! My name is Dan.', 'שלום! קוראים לי דן.'],
         ['I\'m from Israel.', 'אני מישראל.'],
@@ -82,7 +82,7 @@ window.COURSE = [
         ['Mike is from London.', 'מייק מלונדון.'],
         ['I say: Nice to meet you, Mike.', 'אני אומר: נעים להכיר, מייק.'],
         ['He says: Nice to meet you too.', 'הוא אומר: גם לי נעים להכיר.'],
-        ['Mike has a wife and a girl. They are very nice.', 'למייק יש אישה וילדה. הם מאוד נחמדים.'],
+        ['Mike has a wife and a little girl. They are very nice.', 'למייק יש אישה וילדה קטנה. הם מאוד נחמדים.'],
         ['See you later, Mike!', 'נתראה אחר כך, מייק!']
       ]
     }
@@ -161,7 +161,7 @@ window.COURSE = [
         ['I look at the clock. It\'s almost seven!', 'אני מסתכל על השעון. השעה כמעט שבע!'],
         ['I go to the shop to buy coffee and bread.', 'אני הולך לחנות לקנות קפה ולחם.'],
         ['How much is it?', 'כמה זה עולה?'],
-        ['The coffee costs twelve shekels.', 'הקפה עולה שתים עשרה שקלים.'],
+        ['The coffee costs twelve shekels.', 'הקפה עולה שנים עשר שקלים.'],
         ['The bread costs eight shekels.', 'הלחם עולה שמונה שקלים.'],
         ['Together it\'s exactly twenty shekels.', 'ביחד זה בדיוק עשרים שקלים.'],
         ['I have enough money.', 'יש לי מספיק כסף.'],
@@ -221,7 +221,7 @@ window.COURSE = [
       ['aunt', 'דודה', 'אנט', 'My aunt is very funny.', 'הדודה שלי מאוד מצחיקה.'],
       ['uncle', 'דוד', 'אנקל', 'My uncle has a big farm.', 'לדוד שלי יש חווה גדולה.'],
       ['cousin', 'בן דוד, בת דודה', 'קאזן', 'My cousin lives in Haifa.', 'בן הדוד שלי גר בחיפה.'],
-      ['age', 'גיל', 'אייג\'', 'What\'s your age?', 'מה הגיל שלך?'],
+      ['age', 'גיל', 'אייג\'', 'My son is the same age as yours.', 'הבן שלי באותו גיל כמו שלך.'],
       ['born', 'נולד', 'בורן', 'I was born in Israel.', 'נולדתי בישראל.']
     ],
     dialog: {
@@ -379,7 +379,7 @@ window.COURSE = [
       ]
     ],
     words: [
-      ['chair', 'כיסא', 'צ\'ר', 'Sit on the chair.', 'שב על הכיסא.'],
+      ['chair', 'כיסא', 'צ\'ייר', 'Sit on the chair.', 'שב על הכיסא.'],
       ['sofa', 'ספה', 'סופה', 'The sofa is very comfortable.', 'הספה מאוד נוחה.'],
       ['floor', 'רצפה, קומה', 'פלור', 'The keys are on the floor.', 'המפתחות על הרצפה.'],
       ['wall', 'קיר', 'וול', 'The picture is on the wall.', 'התמונה על הקיר.'],
@@ -407,7 +407,7 @@ window.COURSE = [
       title: 'הבית שלנו',
       lines: [
         ['We live in an apartment on the third floor.', 'אנחנו גרים בדירה בקומה השלישית.'],
-        ['There are no elevators, only stairs.', 'אין מעליות, רק מדרגות.'],
+        ['There\'s no elevator, only stairs.', 'אין מעלית, רק מדרגות.'],
         ['We have a living room, a kitchen and three bedrooms.', 'יש לנו סלון, מטבח ושלושה חדרי שינה.'],
         ['In the living room there\'s a big sofa.', 'בסלון יש ספה גדולה.'],
         ['My favorite place is the sofa.', 'המקום האהוב עליי הוא הספה.'],
@@ -682,7 +682,7 @@ window.COURSE = [
         ['It\'s hot today.', 'חם היום.', 'איטס הוט טודיי'],
         ['It\'s cold outside.', 'קר בחוץ.', 'איטס קולד אאוטסייד'],
         ['It\'s raining.', 'יורד גשם.', 'איטס ריינינג'],
-        ['It\'s sunny.', 'שמשי.', 'איטס סאני'],
+        ['It\'s sunny.', 'יש שמש.', 'איטס סאני'],
         ['It\'s a beautiful day.', 'זה יום יפה.', 'איטס א ביוטיפול דיי']
       ],
       [
@@ -707,7 +707,7 @@ window.COURSE = [
         ['Black, yellow, gray, brown.', 'שחור, צהוב, אפור, חום.', 'בלאק, יילו, גריי, בראון'],
         ['You look great!', 'אתה נראה מצוין!', 'יו לוק גרייט'],
         ['It looks good on you.', 'זה יושב עליך טוב.', 'איט לוקס גוד און יו'],
-        ['What color do you want?', 'איזה צבע אתה רוצה?', 'ווט קולור דו יו וונט?']
+        ['What color do you want?', 'איזה צבע אתה רוצה?', 'ווט קאלר דו יו וונט?']
       ]
     ],
     words: [
@@ -796,7 +796,7 @@ window.COURSE = [
     words: [
       ['road', 'כביש, דרך', 'רוד', 'This road is very busy.', 'הכביש הזה מאוד עמוס.'],
       ['bridge', 'גשר', 'ברידג\'', 'Go over the bridge.', 'תעבור על הגשר.'],
-      ['front', 'קדימה, חזית', 'פראנט', 'I\'m in front of the bank.', 'אני מול הבנק.'],
+      ['front', 'חזית, מלפנים', 'פראנט', 'I\'m in front of the bank.', 'אני מול הבנק.'],
       ['side', 'צד', 'סייד', 'It\'s on the other side.', 'זה בצד השני.'],
       ['between', 'בין', 'ביטווין', 'It\'s between the bank and the park.', 'זה בין הבנק לפארק.'],
       ['through', 'דרך (מעבר)', 'ת\'רו', 'Go through the park.', 'תעבור דרך הפארק.'],
@@ -863,7 +863,7 @@ window.COURSE = [
         ['Where is the pharmacy?', 'איפה בית המרקחת?', 'וור איז דה פארמסי?'],
         ['I need something for a headache.', 'אני צריך משהו לכאב ראש.', 'איי ניד סאמת\'ינג פור א הדאייק'],
         ['How many times a day?', 'כמה פעמים ביום?', 'האו מני טיימז א דיי?'],
-        ['Twice a day, after food.', 'פעמיים ביום, אחרי האוכל.', 'טוואייס א דיי, אפטר פוד'],
+        ['Twice a day, after meals.', 'פעמיים ביום, אחרי האוכל.', 'טוואייס א דיי, אפטר מילז'],
         ['Do I need a prescription?', 'אני צריך מרשם?', 'דו איי ניד א פריסקריפשן?'],
         ['Call an ambulance!', 'תזמינו אמבולנס!', 'קול אן אמבולנס']
       ],
@@ -885,7 +885,7 @@ window.COURSE = [
       ['stomach', 'בטן, קיבה', 'סטאמק', 'I have a stomachache.', 'כואבת לי הבטן.'],
       ['leg', 'רגל', 'לג', 'I hurt my leg.', 'נפגעתי ברגל.'],
       ['back', 'גב', 'בק', 'My back hurts from work.', 'הגב כואב לי מהעבודה.'],
-      ['pain', 'כאב', 'פיין', 'I have a lot of pain.', 'יש לי הרבה כאבים.'],
+      ['pain', 'כאב', 'פיין', 'I\'m in a lot of pain.', 'כואב לי מאוד.'],
       ['medicine', 'תרופה', 'מדיסין', 'Take this medicine after meals.', 'קח את התרופה הזו אחרי האוכל.']
     ],
     dialog: {
@@ -910,7 +910,7 @@ window.COURSE = [
         ['The doctor asks: How long have you been sick?', 'הרופא שואל: כמה זמן אתה חולה?'],
         ['Two days, I say.', 'יומיים, אני אומר.'],
         ['He says: Open your mouth, please.', 'הוא אומר: תפתח את הפה, בבקשה.'],
-        ['It\'s just a cold. Drink a lot of water and rest.', 'זה רק הצטננות. תשתה הרבה מים ותנוח.'],
+        ['It\'s just a cold. Drink a lot of water and rest.', 'זו רק הצטננות. תשתה הרבה מים ותנוח.'],
         ['He gives me medicine.', 'הוא נותן לי תרופה.'],
         ['I stay home for two days.', 'אני נשאר בבית יומיים.'],
         ['Now I feel much better.', 'עכשיו אני מרגיש הרבה יותר טוב.']
@@ -943,7 +943,7 @@ window.COURSE = [
         ['It was a long day.', 'זה היה יום ארוך.', 'איט ווז א לונג דיי']
       ],
       [
-        ['Last week I fixed a big panel.', 'בשבוע שעבר תיקנתי לוח גדול.', 'לאסט וויק איי פיקסט א ביג פאנל'],
+        ['Last week I fixed a big electrical panel.', 'בשבוע שעבר תיקנתי לוח גדול.', 'לאסט וויק איי פיקסט א ביג אילקטריקל פאנל'],
         ['I started my business a few years ago.', 'פתחתי את העסק שלי לפני כמה שנים.', 'איי סטארטד מאי ביזנס א פיו ירז אגו'],
         ['I called you this morning.', 'התקשרתי אליך הבוקר.', 'איי קולד יו דיס מורנינג'],
         ['I forgot my keys.', 'שכחתי את המפתחות.', 'איי פורגוט מאי קיז'],
@@ -968,7 +968,7 @@ window.COURSE = [
       ['cry', 'לבכות', 'קראי', 'The baby cried all night.', 'התינוק בכה כל הלילה.'],
       ['news', 'חדשות', 'ניוז', 'Did you hear the news?', 'שמעת את החדשות?'],
       ['surprise', 'הפתעה', 'סרפרייז', 'What a nice surprise!', 'איזו הפתעה נחמדה!'],
-      ['real', 'אמיתי', 'ריל', 'Is it a real story?', 'זה סיפור אמיתי?'],
+      ['real', 'אמיתי', 'ריל', 'Is that your real name?', 'זה השם האמיתי שלך?'],
       ['guess', 'לנחש', 'גס', 'Guess what happened!', 'נחש מה קרה!']
     ],
     dialog: {
@@ -1205,7 +1205,7 @@ window.COURSE = [
         ['I\'m here on vacation.', 'אני כאן בחופשה.', 'איים הייר און וקיישן'],
         ['I\'m here for a week.', 'אני כאן לשבוע.', 'איים הייר פור א וויק'],
         ['Excuse me, is this seat free?', 'סליחה, המקום הזה פנוי?', 'אקסקיוז מי, איז דיס סיט פרי?'],
-        ['My bag is lost.', 'התיק שלי אבד.', 'מאי בג איז לוסט']
+        ['My suitcase didn\'t arrive.', 'המזוודה שלי לא הגיעה.', 'מאי סוטקייס דידנט אראייב']
       ]
     ],
     words: [
@@ -1240,7 +1240,7 @@ window.COURSE = [
         ['We get to the airport three hours early.', 'אנחנו מגיעים לשדה התעופה שלוש שעות לפני.'],
         ['Passports, please.', 'דרכונים, בבקשה.'],
         ['Our suitcases are very heavy.', 'המזוודות שלנו מאוד כבדות.'],
-        ['The flight is one hour late.', 'הטיסה מאחרת בשעה.'],
+        ['The flight is an hour late.', 'הטיסה מאחרת בשעה.'],
         ['We drink coffee and wait.', 'אנחנו שותים קפה ומחכים.'],
         ['In Rome we take a taxi to the hotel.', 'ברומא אנחנו לוקחים מונית למלון.'],
         ['Hi, we have a reservation for Cohen.', 'היי, יש לנו הזמנה על שם כהן.'],
@@ -1300,7 +1300,7 @@ window.COURSE = [
       ['bird', 'ציפור', 'ברד', 'Listen to the birds.', 'תקשיב לציפורים.'],
       ['animal', 'חיה', 'אנימל', 'What\'s your favorite animal?', 'מה החיה האהובה עליך?'],
       ['view', 'נוף', 'וויו', 'The view is amazing.', 'הנוף מדהים.'],
-      ['wonderful', 'נפלא', 'וואנדרפול', 'We had a wonderful time.', 'היה לנו זמן נפלא.'],
+      ['wonderful', 'נפלא', 'וואנדרפול', 'We had a wonderful time.', 'היה לנו נפלא.'],
       ['map', 'מפה', 'מפ', 'Can I have a map, please?', 'אפשר לקבל מפה, בבקשה?']
     ],
     dialog: {
@@ -1323,10 +1323,10 @@ window.COURSE = [
         ['The road is beautiful.', 'הדרך יפהפייה.'],
         ['We stop at a small lake.', 'אנחנו עוצרים ליד אגם קטן.'],
         ['The water is very cold, but it\'s clean.', 'המים מאוד קרים, אבל הם נקיים.'],
-        ['We walk for two hours between the trees.', 'אנחנו הולכים שעתיים בין העצים.'],
+        ['We walk among the trees for two hours.', 'אנחנו הולכים שעתיים בין העצים.'],
         ['At the top, the view is amazing.', 'למעלה, הנוף מדהים.'],
         ['We take a lot of pictures.', 'אנחנו מצלמים הרבה תמונות.'],
-        ['For lunch we eat at a small village.', 'לארוחת צהריים אנחנו אוכלים בכפר קטן.'],
+        ['For lunch we eat in a small village.', 'לארוחת צהריים אנחנו אוכלים בכפר קטן.'],
         ['The people there are very friendly.', 'האנשים שם מאוד חביבים.'],
         ['It was a wonderful day.', 'זה היה יום נפלא.']
       ]
@@ -1875,12 +1875,12 @@ window.COURSE = [
     words: [
       ['anyway', 'בכל מקרה', 'אניוויי', 'Anyway, how was your day?', 'בכל מקרה, איך היה היום שלך?'],
       ['someone', 'מישהו', 'סאמוואן', 'Someone is at the door.', 'מישהו בדלת.'],
-      ['nothing', 'כלום', 'נאת\'ינג', 'Nothing special.', 'כלום מיוחד.'],
+      ['nothing', 'כלום', 'נאת\'ינג', 'Nothing special.', 'שום דבר מיוחד.'],
       ['thing', 'דבר', 'ת\'ינג', 'That\'s a good thing.', 'זה דבר טוב.'],
       ['health', 'בריאות', 'הלת\'', 'Health is the most important thing.', 'בריאות זה הדבר הכי חשוב.'],
       ['neighbor', 'שכן', 'נייבור', 'My neighbor is very nice.', 'השכן שלי מאוד נחמד.'],
-      ['lately', 'לאחרונה', 'לייטלי', 'I\'m very busy lately.', 'אני מאוד עסוק לאחרונה.'],
-      ['honestly', 'בכנות', 'אונסטלי', 'Honestly, I don\'t know.', 'בכנות, אני לא יודע.'],
+      ['lately', 'לאחרונה', 'לייטלי', 'I\'ve been really busy lately.', 'אני מאוד עסוק לאחרונה.'],
+      ['honestly', 'בכנות, האמת', 'אונסטלי', 'Honestly, I don\'t know.', 'האמת, אני לא יודע.'],
       ['weird', 'מוזר', 'ווירד', 'That\'s weird!', 'זה מוזר!'],
       ['kind of', 'די, בערך', 'קיינד אוב', 'I\'m kind of tired.', 'אני די עייף.']
     ],
@@ -1940,7 +1940,7 @@ window.COURSE = [
       ],
       [
         ['I\'ve worked as an electrician for years.', 'אני עובד כחשמלאי כבר שנים.', 'איב וורקט אז אן אילקטרישן פור ירז'],
-        ['I\'ve lived here all my life.', 'גרתי פה כל החיים.', 'איב ליבד הייר אול מאי לייף'],
+        ['I\'ve lived here all my life.', 'אני גר פה כל החיים.', 'איב ליבד הייר אול מאי לייף'],
         ['How long have you known him?', 'כמה זמן אתה מכיר אותו?', 'האו לונג הב יו נואון הים?'],
         ['I\'ve known him for ten years.', 'אני מכיר אותו עשר שנים.', 'איב נואון הים פור טן ירז'],
         ['I\'ve learned a lot this year.', 'למדתי הרבה השנה.', 'איב לרנד א לוט דיס יר'],
@@ -1957,7 +1957,7 @@ window.COURSE = [
     ],
     words: [
       ['alone', 'לבד', 'אלון', 'I traveled alone.', 'טיילתי לבד.'],
-      ['scared', 'מפוחד', 'סקרד', 'I was so scared!', 'כל כך פחדתי!'],
+      ['scared', 'מפחד, פוחד', 'סקרד', 'I was so scared!', 'כל כך פחדתי!'],
       ['jump', 'לקפוץ', 'ג\'אמפ', 'Did you jump into the water?', 'קפצת למים?'],
       ['climb', 'לטפס', 'קליים', 'Have you ever climbed a mountain?', 'טיפסת פעם על הר?'],
       ['ride', 'לרכוב', 'רייד', 'Can you ride a horse?', 'אתה יודע לרכוב על סוס?'],
@@ -1984,7 +1984,7 @@ window.COURSE = [
       title: 'פעם אחת בחיים',
       lines: [
         ['Have you ever done something crazy?', 'עשית פעם משהו מטורף?'],
-        ['I have. Five years ago, I jumped from a plane!', 'אני כן. לפני חמש שנים, קפצתי ממטוס!'],
+        ['I have! Five years ago, I jumped out of a plane!', 'אני כן. לפני חמש שנים, קפצתי ממטוס!'],
         ['It was my birthday gift.', 'זו הייתה מתנת יום ההולדת שלי.'],
         ['Before the jump, I was so scared.', 'לפני הקפיצה, כל כך פחדתי.'],
         ['My heart was beating very fast.', 'הלב שלי דפק מאוד מהר.'],
@@ -2044,8 +2044,8 @@ window.COURSE = [
       ['middle', 'אמצע', 'מידל', 'In the middle of the night.', 'באמצע הלילה.'],
       ['top', 'למעלה, ראש', 'טופ', 'It\'s on the top shelf.', 'זה על המדף העליון.'],
       ['bottom', 'תחתית, למטה', 'בוטום', 'It\'s at the bottom of the bag.', 'זה בתחתית התיק.'],
-      ['catch', 'לתפוס', 'קץ\'', 'Catch the ball!', 'תתפוס את הכדור!'],
-      ['carry', 'לסחוב, לשאת', 'קרי', 'Can you help me carry this?', 'אתה יכול לעזור לי לסחוב את זה?'],
+      ['catch', 'לתפוס', 'קאץ\'', 'Catch the ball!', 'תתפוס את הכדור!'],
+      ['carry', 'לסחוב, לשאת', 'קארי', 'Can you help me carry this?', 'אתה יכול לעזור לי לסחוב את זה?'],
       ['hurry', 'למהר', 'הארי', 'Hurry up, we\'re late!', 'תמהר, אנחנו מאחרים!'],
       ['nobody', 'אף אחד', 'נובודי', 'Nobody was home.', 'אף אחד לא היה בבית.'],
       ['noise', 'רעש', 'נויז', 'What was that noise?', 'מה היה הרעש הזה?']
@@ -2074,7 +2074,7 @@ window.COURSE = [
         ['I turned on the light.', 'הדלקתי את האור.'],
         ['And then I saw it.', 'ואז ראיתי את זה.'],
         ['It was our cat, on top of the fridge!', 'זה היה החתול שלנו, על המקרר!'],
-        ['A glass was on the floor, broken.', 'כוס הייתה על הרצפה, שבורה.'],
+        ['There was a broken glass on the floor.', 'על הרצפה הייתה כוס שבורה.'],
         ['I laughed, cleaned up, and went back to bed.', 'צחקתי, ניקיתי, וחזרתי לישון.']
       ]
     }
@@ -2097,7 +2097,7 @@ window.COURSE = [
         ['I really like my job.', 'אני ממש אוהב את העבודה שלי.', 'איי רילי לייק מאי ג\'וב']
       ],
       [
-        ['On weekdays I work hard.', 'באמצע השבוע אני עובד קשה.', 'און וויקדייז איי וורק הארד'],
+        ['During the week, I work hard.', 'באמצע השבוע אני עובד קשה.', 'דיורינג דה וויק, איי וורק הארד'],
         ['On the weekend I spend time with my family.', 'בסוף השבוע אני מבלה עם המשפחה.', 'און דה וויקנד איי ספנד טיים וית\' מאי פמילי'],
         ['I like to go to the beach.', 'אני אוהב ללכת לים.', 'איי לייק טו גו טו דה ביץ\''],
         ['My favorite food is my wife\'s cooking.', 'האוכל האהוב עליי זה הבישול של אשתי.', 'מאי פייבוריט פוד איז מאי וואייפס קוקינג'],
@@ -2113,7 +2113,7 @@ window.COURSE = [
         ['I\'m proud of myself.', 'אני גאה בעצמי.', 'איים פראוד אוף מייסלף']
       ],
       [
-        ['Next, I want to watch movies in English.', 'עכשיו אני רוצה לראות סרטים באנגלית.', 'נקסט, איי וונט טו ווטץ\' מוביז אין אינגליש'],
+        ['Now I want to watch movies in English.', 'עכשיו אני רוצה לראות סרטים באנגלית.', 'נאו איי וונט טו ווטץ\' מוביז אין אינגליש'],
         ['I want to travel and talk to people.', 'אני רוצה לטייל ולדבר עם אנשים.', 'איי וונט טו טראבל אנד טוק טו פיפל'],
         ['I\'m going to keep practicing.', 'אני הולך להמשיך לתרגל.', 'איים גואינג טו קיפ פרקטיסינג'],
         ['English is not so hard anymore.', 'אנגלית כבר לא כל כך קשה.', 'אינגליש איז נוט סו הארד אנימור'],
@@ -2123,7 +2123,7 @@ window.COURSE = [
     ],
     words: [
       ['grandfather', 'סבא', 'גרנדפאדר', 'My grandfather came from Morocco.', 'סבא שלי הגיע ממרוקו.'],
-      ['grandmother', 'סבתא', 'גרנמאדר', 'My grandmother makes great food.', 'סבתא שלי מכינה אוכל מעולה.'],
+      ['grandmother', 'סבתא', 'גרנדמאדר', 'My grandmother makes great food.', 'סבתא שלי מכינה אוכל מעולה.'],
       ['proud', 'גאה', 'פראוד', 'I\'m proud of you.', 'אני גאה בך.'],
       ['childhood', 'ילדות', 'צ\'יילדהוד', 'I had a happy childhood.', 'הייתה לי ילדות מאושרת.'],
       ['since', 'מאז', 'סינס', 'I\'ve been an electrician since 2015.', 'אני חשמלאי מאז 2015.'],
@@ -2151,7 +2151,7 @@ window.COURSE = [
       lines: [
         ['My name is Dan, and this is my story.', 'קוראים לי דן, וזה הסיפור שלי.'],
         ['I grew up in a small town.', 'גדלתי בעיירה קטנה.'],
-        ['My father was an electrician too.', 'אבא שלי היה חשמלאי גם.'],
+        ['My father was an electrician too.', 'גם אבא שלי היה חשמלאי.'],
         ['When I was a boy, I helped him at work.', 'כשהייתי ילד, עזרתי לו בעבודה.'],
         ['After the army, I studied electricity.', 'אחרי הצבא, למדתי חשמל.'],
         ['Ten years ago, I opened my own business.', 'לפני עשר שנים, פתחתי עסק משלי.'],

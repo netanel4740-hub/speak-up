@@ -32,13 +32,13 @@ window.COURSE = (window.COURSE || []).concat([
         ["I was in the middle of a job when the phone rang.", "הייתי באמצע עבודה כשהטלפון צלצל.", "איי ווז אין דה מידל אוף א ג'וב ון דה פון רנג"],
         ["Everyone was talking at the same time.", "כולם דיברו באותו זמן.", "אבריוואן ווז טוקינג את דה סיים טיים"],
         ["I couldn't hear anything.", "לא יכולתי לשמוע כלום.", "איי קודנט היר אניתינג"],
-        ["After a while, it got quiet.", "אחרי זמן מה, נהיה שקט.", "אפטר א וויל, איט גוט קוויאט"],
+        ["After a while, it got quiet.", "אחרי זמן מה, נהיה שקט.", "אפטר א וויל, איט גוט קוואייט"],
         ["That's when I realized something was wrong.", "ואז הבנתי שמשהו לא בסדר.", "דאטס ון איי ריאלייזד סאמתינג ווז רונג"]
       ],
       [
         ["Anyway, to make a long story short...", "בכל אופן, בקיצור...", "אניוויי, טו מייק א לונג סטורי שורט"],
         ["Guess what happened next.", "נחש מה קרה אחר כך.", "גס ווט הפנד נקסט"],
-        ["It was the funniest thing ever.", "זה היה הדבר הכי מצחיק שיש.", "איט ווז דה פאניאסט תינג אבר"],
+        ["It was the funniest thing ever.", "זה היה הדבר הכי מצחיק בעולם.", "איט ווז דה פאניאסט תינג אבר"],
         ["I'll never forget that day.", "לעולם לא אשכח את היום ההוא.", "איל נבר פורגט דאט דיי"],
         ["What about you? Has anything like that happened to you?", "ומה איתך? קרה לך פעם משהו כזה?", "ווט אבאוט יו? הז אניתינג לייק דאט הפנד טו יו?"],
         ["You should have seen his face!", "היית צריך לראות את הפרצוף שלו!", "יו שוד הב סין היז פייס"]
@@ -101,7 +101,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["In my opinion, it's a good idea.", "לדעתי, זה רעיון טוב.", "אין מאי אופיניון, איטס א גוד איידיאה"],
         ["I think so too.", "גם אני חושב ככה.", "איי תינק סו טו"],
         ["I'm afraid I disagree.", "אני חושש שאני לא מסכים.", "איים אפרייד איי דיסאגרי"],
-        ["To be honest, I'm not sure.", "אם להיות כן, אני לא בטוח.", "טו בי אונסט, איים נוט שור"],
+        ["To be honest, I'm not sure.", "האמת, אני לא בטוח.", "טו בי אונסט, איים נוט שור"],
         ["It depends on the situation.", "זה תלוי במצב.", "איט דיפנדז און דה סיטואיישן"]
       ],
       [
@@ -133,19 +133,19 @@ window.COURSE = (window.COURSE || []).concat([
       ["opinion", "דעה", "אופיניון", "Everyone has an opinion about it.", "לכל אחד יש דעה על זה."],
       ["agree", "להסכים", "אגרי", "We don't always agree.", "אנחנו לא תמיד מסכימים."],
       ["believe", "להאמין", "ביליב", "I believe it's the right thing to do.", "אני מאמין שזה הדבר הנכון לעשות."],
-      ["point", "נקודה, טענה", "פוינט", "What's your point?", "מה הטענה שלך?"],
+      ["point", "נקודה, טענה", "פוינט", "What's your point?", "מה אתה בעצם רוצה להגיד?"],
       ["experience", "ניסיון, חוויה", "אקספיריינס", "He has a lot of experience.", "יש לו הרבה ניסיון."],
       ["better", "טוב יותר", "בטר", "This one is much better.", "הזה הרבה יותר טוב."],
       ["worse", "גרוע יותר", "וורס", "The traffic is getting worse.", "הפקקים נהיים גרועים יותר."],
       ["mind", "דעה, ראש", "מיינד", "I changed my mind.", "שיניתי את דעתי."],
-      ["fair", "הוגן", "פר", "That's not fair!", "זה לא הוגן!"],
+      ["fair", "הוגן", "פייר", "That's not fair!", "זה לא הוגן!"],
       ["probably", "כנראה", "פרובבלי", "It will probably rain tomorrow.", "כנראה ירד גשם מחר."]
     ],
     dialog: {
-      title: "לבנות לבד או לשכור מישהו?", partner: "Anna",
+      title: "לשפץ לבד או להביא מישהו?", partner: "Anna",
       lines: [
-        ["them", "I want to fix my kitchen by myself. What do you think?", "אני רוצה לשפץ את המטבח לבד. מה אתה חושב?"],
-        ["me", "To be honest, I'm not sure. It depends on the job.", "אם להיות כן, אני לא בטוח. זה תלוי בעבודה."],
+        ["them", "I want to renovate my kitchen myself. What do you think?", "אני רוצה לשפץ את המטבח לבד. מה אתה חושב?"],
+        ["me", "To be honest, I'm not sure. It depends on the job.", "האמת, אני לא בטוח. זה תלוי בעבודה."],
         ["them", "On the one hand, it's cheaper.", "מצד אחד, זה זול יותר."],
         ["me", "That's a good point. On the other hand, it takes more time.", "זו נקודה טובה. מצד שני, זה לוקח יותר זמן."],
         ["them", "Time is not a problem for me.", "זמן זה לא בעיה בשבילי."],
@@ -194,7 +194,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["The good news is that it's an easy fix.", "החדשות הטובות הן שזה תיקון קל.", "דה גוד ניוז איז דאט איטס אן איזי פיקס"],
         ["The bad news is that we need to replace it.", "החדשות הרעות הן שצריך להחליף את זה.", "דה בד ניוז איז דאט וי ניד טו ריפלייס איט"],
         ["It should take about two hours.", "זה אמור לקחת בערך שעתיים.", "איט שוד טייק אבאוט טו אוארז"],
-        ["The price includes parts and work.", "המחיר כולל חלקים ועבודה.", "דה פרייס אינקלודז פארטס אנד וורק"],
+        ["The price includes parts and labor.", "המחיר כולל חלקים ועבודה.", "דה פרייס אינקלודז פארטס אנד לייבר"],
         ["I'll send you a quote today.", "אני אשלח לך הצעת מחיר היום.", "איל סנד יו א קווט טודיי"],
         ["If you have any questions, just call me.", "אם יש לך שאלות, פשוט תתקשר אליי.", "איף יו הב אני קווסצ'נז, ג'אסט קול מי"]
       ],
@@ -225,14 +225,14 @@ window.COURSE = (window.COURSE || []).concat([
       ["available", "פנוי, זמין", "אווילבל", "Are you available on Sunday?", "אתה פנוי ביום ראשון?"],
       ["client", "לקוח", "קליינט", "I have a meeting with a new client.", "יש לי פגישה עם לקוח חדש."],
       ["appointment", "פגישה, תור", "אפוינטמנט", "I have an appointment at ten.", "יש לי פגישה בעשר."],
-      ["warranty", "אחריות", "וורנטי", "The work has a one year warranty.", "לעבודה יש שנה אחריות."]
+      ["warranty", "אחריות", "וורנטי", "The work comes with a one-year warranty.", "על העבודה יש שנה אחריות."]
     ],
     dialog: {
       title: "לקוח מתקשר", partner: "Emma",
       lines: [
-        ["them", "Hi, I have a problem with the lights in my living room.", "היי, יש לי בעיה עם האורות בסלון."],
+        ["them", "Hi, I need an electrician.", "היי, אני צריכה חשמלאי."],
         ["me", "Hi, how can I help you? Can you tell me what the problem is?", "היי, איך אני יכול לעזור? את יכולה להגיד לי מה הבעיה?"],
-        ["them", "They turn on and off by themselves.", "הם נדלקים ונכבים לבד."],
+        ["them", "The lights in my living room turn on and off by themselves.", "האורות בסלון נדלקים ונכבים לבד."],
         ["me", "When did it start? Has it happened before?", "מתי זה התחיל? זה קרה כבר בעבר?"],
         ["them", "It started last week. It's the first time.", "זה התחיל בשבוע שעבר. זו הפעם הראשונה."],
         ["me", "OK. I'll come and take a look. When is a good time for you?", "בסדר. אני אבוא ואסתכל. מתי זמן טוב בשבילך?"],
@@ -253,7 +253,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["The man explains the problem, and Dan understands almost everything.", "האיש מסביר את הבעיה, ודן מבין כמעט הכל."],
         ["When he doesn't understand, he asks: Sorry, can you say that again?", "כשהוא לא מבין, הוא שואל: סליחה, אתה יכול להגיד את זה שוב?"],
         ["The next day, Dan fixes the problem in two hours.", "למחרת, דן מתקן את הבעיה בשעתיים."],
-        ["The man is very happy, and tells all his English friends.", "האיש מאוד מרוצה, ומספר לכל החברים שלו שמדברים אנגלית."],
+        ["The man is very happy, and tells all his English-speaking friends.", "האיש מאוד מרוצה, ומספר לכל החברים שלו שמדברים אנגלית."],
         ["Now Dan has a lot of new customers.", "עכשיו יש לדן הרבה לקוחות חדשים."],
         ["English is not just a hobby anymore. It's good for business.", "אנגלית כבר לא רק תחביב. היא טובה לעסק."]
       ]
@@ -306,7 +306,7 @@ window.COURSE = (window.COURSE || []).concat([
       ["complain", "להתלונן", "קומפליין", "He always complains about the weather.", "הוא תמיד מתלונן על מזג האוויר."],
       ["refund", "החזר כספי", "ריפאנד", "I got a full refund.", "קיבלתי החזר מלא."],
       ["broken", "שבור, מקולקל", "ברוקן", "The washing machine is broken.", "מכונת הכביסה מקולקלת."],
-      ["fault", "אשמה, תקלה", "פולט", "It's nobody's fault.", "זו לא אשמה של אף אחד."],
+      ["fault", "אשמה, תקלה", "פולט", "It's nobody's fault.", "אף אחד לא אשם."],
       ["manager", "מנהל", "מנג'ר", "The manager was very nice.", "המנהל היה מאוד נחמד."],
       ["patience", "סבלנות", "פיישנס", "Kids need a lot of patience.", "ילדים צריכים הרבה סבלנות."],
       ["leak", "לנזול, דליפה", "ליק", "There's a leak under the sink.", "יש דליפה מתחת לכיור."],
@@ -323,7 +323,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["me", "Yes, I've already tried that. Nothing helps.", "כן, כבר ניסיתי. שום דבר לא עוזר."],
         ["them", "Let me see what I can do.", "תן לי לראות מה אני יכול לעשות."],
         ["me", "Thank you. Can you send someone today?", "תודה. אתה יכול לשלוח מישהו היום?"],
-        ["them", "The earliest is tomorrow morning.", "הכי מוקדם זה מחר בבוקר."],
+        ["them", "The earliest we can do is tomorrow morning.", "הכי מוקדם שאפשר זה מחר בבוקר."],
         ["me", "OK, but I'd like a refund for this month. It's not my fault.", "בסדר, אבל הייתי רוצה החזר על החודש הזה. זו לא אשמתי."],
         ["them", "I understand. I'll give you a discount on your next bill.", "אני מבין. אני אתן לך הנחה בחשבון הבא."],
         ["me", "Great. Can I have that in writing?", "מצוין. אפשר לקבל את זה בכתב?"]
@@ -338,7 +338,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["Dan goes down to the front desk.", "דן יורד לקבלה."],
         ["He says politely: Excuse me, there's a problem with our room.", "הוא אומר בנימוס: סליחה, יש בעיה בחדר שלנו."],
         ["The man at the desk says: I'm sorry to hear that. We'll send someone.", "האיש בקבלה אומר: צר לי לשמוע. נשלח מישהו."],
-        ["An hour later, nobody comes.", "שעה אחר כך, אף אחד לא מגיע."],
+        ["An hour goes by, and nobody comes.", "עוברת שעה, ואף אחד לא מגיע."],
         ["So Dan goes back and says: I'd like to speak to the manager, please.", "אז דן חוזר ואומר: הייתי רוצה לדבר עם המנהל, בבקשה."],
         ["The manager gives them a new room, with a view of the sea.", "המנהל נותן להם חדר חדש, עם נוף לים."],
         ["Maya laughs: Your English just got us a better room!", "מאיה צוחקת: האנגלית שלך השיגה לנו חדר יותר טוב!"]
@@ -357,7 +357,7 @@ window.COURSE = (window.COURSE || []).concat([
     lessons: [
       [
         ["Have you ever been to America?", "היית פעם באמריקה?", "הב יו אבר בין טו אמריקה?"],
-        ["Yes, I've been there twice.", "כן, הייתי שם פעמיים.", "יס, אייב בין דר טוויס"],
+        ["Yes, I've been there twice.", "כן, הייתי שם פעמיים.", "יס, אייב בין דר טוואייס"],
         ["No, I've never been there.", "לא, אף פעם לא הייתי שם.", "נואו, אייב נבר בין דר"],
         ["I've always wanted to go there.", "תמיד רציתי לנסוע לשם.", "אייב אולווייז וונטד טו גו דר"],
         ["Have you ever tried Indian food?", "ניסית פעם אוכל הודי?", "הב יו אבר טרייד אינדיאן פוד?"],
@@ -394,7 +394,7 @@ window.COURSE = (window.COURSE || []).concat([
       ["already", "כבר", "אולרדי", "I've already eaten, thanks.", "כבר אכלתי, תודה."],
       ["yet", "עדיין (בשאלה ובשלילה)", "יט", "Is he here yet?", "הוא כבר פה?"],
       ["memories", "זיכרונות", "ממוריז", "We have great memories from that trip.", "יש לנו זיכרונות נהדרים מהטיול ההוא."],
-      ["twice", "פעמיים", "טוויס", "I call my mother twice a day.", "אני מתקשר לאמא שלי פעמיים ביום."],
+      ["twice", "פעמיים", "טוואייס", "I call my mother twice a day.", "אני מתקשר לאמא שלי פעמיים ביום."],
       ["abroad", "בחו״ל", "אברוד", "We go abroad once a year.", "אנחנו נוסעים לחו״ל פעם בשנה."],
       ["moment", "רגע", "מומנט", "Wait a moment, please.", "חכה רגע, בבקשה."],
       ["try", "לנסות", "טריי", "You should try this cake.", "כדאי לך לנסות את העוגה הזו."],
@@ -447,7 +447,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["If I finish early, I'll pick up the kids.", "אם אסיים מוקדם, אאסוף את הילדים.", "איף איי פיניש ארלי, איל פיק אפ דה קידז"],
         ["If you don't hurry, you'll be late.", "אם לא תמהר, תאחר.", "איף יו דונט הארי, יול בי לייט"],
         ["Unless it's urgent, I'll do it on Sunday.", "אלא אם זה דחוף, אני אעשה את זה ביום ראשון.", "אנלס איטס ארג'נט, איל דו איט און סאנדיי"],
-        ["Let me know if anything changes.", "תעדכן אותי אם משהו משתנה.", "לט מי נואו איף אניתינג צ'יינג'ז"]
+        ["Let me know if anything changes.", "תעדכן אותי אם משהו ישתנה.", "לט מי נואו איף אניתינג צ'יינג'ז"]
       ],
       [
         ["If I had more time, I would learn to play guitar.", "אם היה לי יותר זמן, הייתי לומד לנגן בגיטרה.", "איף איי הד מור טיים, איי וד לרן טו פליי גיטאר"],
@@ -455,12 +455,12 @@ window.COURSE = (window.COURSE || []).concat([
         ["What would you do if you won the lottery?", "מה היית עושה אם היית זוכה בלוטו?", "ווט וד יו דו איף יו וון דה לוטרי?"],
         ["I would buy a house by the sea.", "הייתי קונה בית ליד הים.", "איי וד באיי א האוס באיי דה סי"],
         ["I wouldn't stop working.", "לא הייתי מפסיק לעבוד.", "איי וודנט סטופ וורקינג"],
-        ["I wish I spoke English when I was young.", "הלוואי שהייתי מדבר אנגלית כשהייתי צעיר.", "איי וויש איי ספוק אינגליש ון איי ווז יאנג"]
+        ["I wish I had learned English when I was young.", "הלוואי שהייתי לומד אנגלית כשהייתי צעיר.", "איי וויש איי הד לרנד אינגליש ון איי ווז יאנג"]
       ],
       [
         ["I might be a little late.", "יכול להיות שאאחר קצת.", "איי מייט בי א ליטל לייט"],
         ["Maybe we can meet next week.", "אולי נוכל להיפגש בשבוע הבא.", "מייבי וי קן מיט נקסט וויק"],
-        ["It may be a problem with the wires.", "זה עשוי להיות בעיה בחוטים.", "איט מיי בי א פרובלם וית' דה ווירז"],
+        ["It may be a problem with the wires.", "יכול להיות שזו בעיה בחוטים.", "איט מיי בי א פרובלם וית' דה ווירז"],
         ["I'm not sure, but I think so.", "אני לא בטוח, אבל אני חושב שכן.", "איים נוט שור, באט איי תינק סו"],
         ["It could be anything.", "זה יכול להיות כל דבר.", "איט קוד בי אניתינג"],
         ["We'll see.", "נראה.", "וויל סי"]
@@ -468,7 +468,7 @@ window.COURSE = (window.COURSE || []).concat([
       [
         ["I'd rather stay home tonight.", "אני מעדיף להישאר בבית הערב.", "איד ראדר סטיי הום טונייט"],
         ["Would you rather live in the city or in the country?", "היית מעדיף לגור בעיר או בכפר?", "וד יו ראדר ליב אין דה סיטי אור אין דה קאנטרי?"],
-        ["It would be nice to have a garden.", "היה נחמד שיהיה גינה.", "איט וד בי נייס טו הב א גארדן"],
+        ["It would be nice to have a garden.", "היה נחמד שתהיה לנו גינה.", "איט וד בי נייס טו הב א גארדן"],
         ["You should see a doctor.", "כדאי לך ללכת לרופא.", "יו שוד סי א דוקטור"],
         ["You'd better take an umbrella.", "כדאי לך לקחת מטרייה.", "יוד בטר טייק אן אמברלה"],
         ["If only I had known!", "אילו רק הייתי יודע!", "איף אונלי איי הד נואון"]
@@ -477,9 +477,9 @@ window.COURSE = (window.COURSE || []).concat([
     words: [
       ["in case", "למקרה ש", "אין קייס", "Take a jacket in case it gets cold.", "קח מעיל למקרה שיהיה קר."],
       ["unless", "אלא אם", "אנלס", "I won't go unless you come with me.", "לא אלך אלא אם תבוא איתי."],
-      ["would", "הייתי (עושה)", "וד", "I would love a cup of coffee.", "הייתי שמח לכוס קפה."],
+      ["would", "הייתי (עושה)", "וד", "I'd love a cup of coffee.", "הייתי שמח לכוס קפה."],
       ["might", "אולי, ייתכן ש", "מייט", "It might rain later.", "ייתכן שירד גשם אחר כך."],
-      ["wish", "הלוואי, לאחל", "וויש", "I wish you good luck.", "אני מאחל לך בהצלחה."],
+      ["wish", "הלוואי, לאחל", "וויש", "I wish you all the best.", "אני מאחל לך כל טוב."],
       ["rather", "מעדיף (I'd rather)", "ראדר", "I'd rather walk.", "אני מעדיף ללכת ברגל."],
       ["urgent", "דחוף", "ארג'נט", "Call me if it's urgent.", "תתקשר אליי אם זה דחוף."],
       ["lottery", "לוטו, הגרלה", "לוטרי", "He never wins the lottery.", "הוא אף פעם לא זוכה בלוטו."],
@@ -639,7 +639,7 @@ window.COURSE = (window.COURSE || []).concat([
         ["You know what I mean?", "אתה מבין מה אני אומר?", "יו נואו ווט איי מין?"],
         ["I mean, it's not that bad.", "כלומר, זה לא כזה נורא.", "איי מין, איטס נוט דאט בד"],
         ["Kind of.", "בערך, משהו כזה.", "קיינד אוף"],
-        ["Fair enough.", "הוגן, מקובל.", "פר אינאף"],
+        ["Fair enough.", "הוגן, מקובל.", "פייר אינאף"],
         ["Same here.", "גם אצלי.", "סיים היר"],
         ["Sounds good to me.", "נשמע לי טוב.", "סאונדז גוד טו מי"]
       ]
@@ -676,7 +676,7 @@ window.COURSE = (window.COURSE || []).concat([
       lines: [
         ["Eight months ago, Dan couldn't say a full sentence in English.", "לפני שמונה חודשים, דן לא יכול היה להגיד משפט שלם באנגלית."],
         ["He was embarrassed, and he almost gave up.", "הוא התבייש, וכמעט ויתר."],
-        ["But he made a simple plan, and he stuck to it.", "אבל הוא עשה תוכנית פשוטה, ונצמד אליה."],
+        ["But he made a simple plan, and he stuck to it.", "אבל הוא עשה תוכנית פשוטה, ועמד בה."],
         ["Every day, a short lesson. Every drive, a podcast.", "כל יום, שיעור קצר. כל נסיעה, פודקאסט."],
         ["Some days were hard. Some days he was too tired.", "חלק מהימים היו קשים. בחלק מהימים הוא היה עייף מדי."],
         ["But he kept going, one day at a time.", "אבל הוא המשיך, יום אחרי יום."],
