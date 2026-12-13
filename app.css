@@ -665,3 +665,19 @@ b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding
 .flow-weeks small { font-weight: 700; color: var(--ink); font-size: 14px; min-height: 18px; }
 .flow-card b.big { font-size: 26px; color: var(--ink); }
 .flow-card .up { color: var(--ok); font-weight: 700; }
+
+/* ---------- אנגלית במהירות אמיתית ---------- */
+.fast-t bdi { unicode-bidi: isolate; }
+.fast-full { direction: ltr; text-align: left; font-size: 20px; font-weight: 700; color: var(--ink) !important; margin: 0 !important; }
+.fast-sound { direction: ltr; text-align: left; font-size: 24px; font-weight: 800; color: var(--ink) !important; background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; margin: 0 0 4px !important; }
+.fast-he { display: block; color: var(--muted); font-size: 16px; }
+.fast-btns { margin-top: 14px; }
+.fast-btns .btn { flex: 1 1 0; padding: 0 10px; }
+.fast-q .icon-btn.big { margin: 4px auto 10px; }
+.fast-opts { text-align: start; margin-top: 4px; }
+.fast-opts .item { min-height: 56px; box-shadow: none; border: 2px solid var(--line); }
+.fast-opts .item .en { direction: ltr; }
+.fast-opts .item.good { border-color: var(--ok); background: var(--ok-bg); }
+.fast-opts .item.bad { border-color: var(--bad); background: var(--bad-bg); }
+.fast-opts .item[disabled] { opacity: 1; }
+.fast-ans { text-align: start; margin-top: 16px; }

@@ -496,7 +496,7 @@
       const M = ttsMode();
       if (v && M.voice) u.voice = v;
       u.lang = (v && v.lang) || 'en-US';
-      u.rate = opt.slow ? 0.6 : (S.settings.rate === 'slow' ? 0.8 : M.rate ? 0.95 : 1);
+      u.rate = opt.rate || (opt.slow ? 0.6 : (S.settings.rate === 'slow' ? 0.8 : M.rate ? 0.95 : 1));
       u.onend = u.onerror = () => resolve();
       ttsGo(u);
     });
@@ -555,6 +555,7 @@
     // הזיהוי לפעמים מוריד את הגרש
     its: 'it is', whats: 'what is', thats: 'that is', im: 'i am', dont: 'do not', doesnt: 'does not', didnt: 'did not', ill: 'i will', youre: 'you are',
     "i've": 'i have', "you've": 'you have', "we've": 'we have', "haven't": 'have not', "couldn't": 'could not', "wasn't": 'was not',
+    gonna: 'going to', wanna: 'want to', gotta: 'got to', kinda: 'kind of', lemme: 'let me', gimme: 'give me', dunno: 'do not know',
     "aren't": 'are not', "it'll": 'it will', "we'll": 'we will', "he'll": 'he will', ive: 'i have', havent: 'have not', couldnt: 'could not', cant: 'cannot', wont: 'will not'
   };
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -768,11 +769,11 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'fast') { FA.quiz = null; FA.open = ''; } if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress', 'fast'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -784,7 +785,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress, fast: viewFast };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -915,6 +916,7 @@
         <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>משימה בקול, והמורה מתקן אותך</small></a>
         <a href="#/flow"><span class="badge now">${icon('clock')}</span><b>דיבור רציף</b><small>${(S.flow || []).length ? `בפעם האחרונה: ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה` : 'מדברים בלי לעצור, ואז שוב מהר יותר'}</small></a>
         <a href="#/stress"><span class="badge now">${icon('speaker')}</span><b>הטעמה ומנגינה</b><small>איזה חלק במילה אומרים חזק</small></a>
+        <a href="#/fast"><span class="badge now">${icon('headphones')}</span><b>אנגלית במהירות אמיתית</b><small>gonna, wanna, ואיך מילים מתחברות</small></a>
         <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
         <button data-swap><span class="badge now">${icon('repeat')}</span><b>תחליף מילה</b><small>בונים משפטים חדשים ממשפטים שאתה מכיר</small></button>
         <a href="#/myday"><span class="badge now">${icon('pen')}</span><b>היום שלי באנגלית</b><small>${S.myday && S.myday.date === today() && S.myday.sent ? 'סיפרת היום. כל הכבוד!' : '3 שאלות על היום שלך, והמורה מתקן'}</small></a>
@@ -1411,6 +1413,118 @@
       <div class="progs talk-topics" role="radiogroup" aria-label="נושא">${Object.entries(FLOW_T).map(([k, [t]]) => `<button class="prog ${FL.topic === k ? 'on' : ''}" data-fl-topic="${k}" role="radio" aria-checked="${FL.topic === k}"><b>${t}</b></button>`).join('')}</div>
       <button class="btn block accent" data-fl-begin>${icon('play')} מתחילים</button>
       ${H.length ? `<h2 class="month-h">הקצב שלך</h2><div class="list">${H.map(h => `<div class="item"><span class="item__main"><b>${esc((FLOW_T[h.t] || ['דיבור'])[0])}</b><small>${new Date(h.d + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} · מ-${flowWpm(h.r[0])} ל-${flowWpm(h.r[h.r.length - 1])} מילים בדקה</small></span></div>`).join('')}</div>` : ''}`;
+  }
+
+  // ---------- מסך: אנגלית במהירות אמיתית ----------
+  // ככה באמת מדברים: מילים מתקצרות ומתחברות. כל דוגמה: [המשפט המלא, איך זה נשמע, תעתיק, תרגום]
+  // tts: true = הקול של הטלפון יודע להגיד את הצורה הקצרה. אחרת מקריאים את המשפט המלא, מהר
+  const FAST = [
+    { k: 'gonna', t: 'going to → gonna', s: 'הולך ל...', tts: true, x: 'כשמדברים מהר, going to הופך ל-gonna ("גאנה"). כמעט כל דובר אנגלית אומר את זה ככה. רק כשאחרי זה בא פועל: I\'m going to Tel Aviv נשאר going to.', ex: [
+      ["I'm going to call you.", "I'm gonna call you.", 'איים גאנה קול יו', 'אני אתקשר אליך.'],
+      ["We're going to be late.", "We're gonna be late.", 'וויר גאנה בי לייט', 'אנחנו הולכים לאחר.'],
+      ["It's going to rain.", "It's gonna rain.", 'איטס גאנה ריין', 'עומד לרדת גשם.']] },
+    { k: 'wanna', t: 'want to → wanna', s: 'רוצה ל...', tts: true, x: 'want to הופך ל-wanna ("וואנה"). רק עם I, you, we ו-they. אחרי he או she נשאר wants to.', ex: [
+      ['I want to go home.', 'I wanna go home.', 'איי וואנה גו הום', 'אני רוצה ללכת הביתה.'],
+      ['Do you want to eat?', 'Do you wanna eat?', 'דו יו וואנה איט?', 'אתה רוצה לאכול?'],
+      ["I don't want to work today.", "I don't wanna work today.", 'איי דונט וואנה וורק טודיי', 'אני לא רוצה לעבוד היום.']] },
+    { k: 'gotta', t: 'have got to → gotta', s: 'חייב', tts: true, x: 'I have got to הופך ל-I gotta ("גאדה"). זה אומר "אני חייב". ה-have כמעט נעלם.', ex: [
+      ['I have got to go.', 'I gotta go.', 'איי גאדה גו', 'אני חייב ללכת.'],
+      ["You've got to see this.", 'You gotta see this.', 'יו גאדה סי דיס', 'אתה חייב לראות את זה.'],
+      ['We have got to talk.', 'We gotta talk.', 'וי גאדה טוק', 'אנחנו חייבים לדבר.']] },
+    { k: 'lemme', t: 'let me → lemme', s: 'תן לי', tts: true, x: 'let me נשמע כמו lemme ("למי"), ו-give me נשמע כמו gimme ("גימי").', ex: [
+      ['Let me see.', 'Lemme see.', 'למי סי', 'תן לי לראות.'],
+      ['Let me think.', 'Lemme think.', 'למי ת׳ינק', 'תן לי לחשוב.'],
+      ['Give me a minute.', 'Gimme a minute.', 'גימי א מיניט', 'תן לי דקה.']] },
+    { k: 'dunno', t: "don't know → dunno", s: 'לא יודע, קצת', tts: true, x: 'I don\'t know נשמע הרבה פעמים כמו I dunno ("איי דאנו"). kind of נשמע כמו kinda ("קיינדה"), וזה אומר "די" או "קצת".', ex: [
+      ["I don't know.", 'I dunno.', 'איי דאנו', 'אני לא יודע.'],
+      ["It's kind of cold.", "It's kinda cold.", 'איטס קיינדה קולד', 'די קר.'],
+      ["I'm kind of tired.", "I'm kinda tired.", 'איים קיינדה טייערד', 'אני קצת עייף.']] },
+    { k: 'didja', t: 'did you → didja', s: 'שאלה על עבר', x: 'כש-d פוגשת את you, הן מתחברות לצליל ג׳. did you נשמע כמו "דיג׳ו", ו-would you נשמע כמו "וודג׳ו".', ex: [
+      ['Did you eat?', 'Didja eat?', 'דיג׳ו איט?', 'אכלת?'],
+      ['Did you see that?', 'Didja see that?', 'דיג׳ו סי דאט?', 'ראית את זה?'],
+      ['Would you like some coffee?', 'Wouldja like some coffee?', 'וודג׳ו לייק סאם קופי?', 'תרצה קפה?']] },
+    { k: 'whaddaya', t: 'what do you → whaddaya', s: 'מה אתה...', x: 'what do you מתקצר ל"וואדאיה". what are you נשמע כמו "וואצ׳ה" (whatcha).', ex: [
+      ['What do you want?', 'Whaddaya want?', 'וואדאיה וואנט?', 'מה אתה רוצה?'],
+      ['What do you think?', 'Whaddaya think?', 'וואדאיה ת׳ינק?', 'מה אתה חושב?'],
+      ['What are you doing?', 'Whatcha doing?', 'וואצ׳ה דואינג?', 'מה אתה עושה?']] },
+    { k: 'link', t: 'מילים שמתחברות', s: 'נשמע כמו מילה אחת', x: 'כשמילה נגמרת בעיצור, והמילה הבאה מתחילה בתנועה (a, e, i, o, u), הן נשמעות כמו מילה אחת. turn it off נשמע כמו "טרניטוף".', ex: [
+      ['Turn it off.', 'Tur-ni-toff.', 'טרניטוף', 'תכבה את זה.'],
+      ['Pick it up.', 'Pi-ki-tup.', 'פיקיטאפ', 'תרים את זה.'],
+      ['Come on in.', 'Co-mo-nin.', 'קאמונין', 'תיכנס, בוא פנימה.']] },
+    { k: 'him', t: 'ה-h שנעלמת', s: 'him, her, his', x: 'במילים הקטנות him, her ו-his, ה-h נעלמת באמצע משפט. tell him נשמע כמו "טלים".', ex: [
+      ['Tell him to call me.', 'Tell-im to call me.', 'טלים טו קול מי', 'תגיד לו להתקשר אליי.'],
+      ['Ask her.', 'As-ker.', 'אסקר', 'תשאל אותה.'],
+      ['Give him the keys.', 'Giv-im the keys.', 'גיבים דה קיז', 'תן לו את המפתחות.']] },
+    { k: 't', t: 'ה-t הרכה של אמריקה', s: 'water, a lot of', x: 'באמריקה, t שבאה בין שתי תנועות נשמעת כמו d רכה. water נשמע כמו "וואדר", ו-a lot of נשמע כמו "א לאדה".', ex: [
+      ['A lot of water.', 'A lodda wader.', 'א לאדה וואדר', 'הרבה מים.'],
+      ['Get up!', 'Ge-dup!', 'גדאפ!', 'קום!'],
+      ['Put it on the table.', 'Pu-di-ton the table.', 'פודיטון דה טייבל', 'תשים את זה על השולחן.']] },
+    { k: 'and', t: 'and, or, of שנבלעות', s: 'מילים קטנות', x: 'המילים הקטנות כמעט לא נשמעות: and נשמע כמו "אן", or נשמע כמו "ר", ו-of נשמע כמו "אה".', ex: [
+      ['Salt and pepper.', "Salt 'n' pepper.", 'סולטן פפר', 'מלח ופלפל.'],
+      ['Coffee or tea?', 'Coffee-r tea?', 'קופיר טי?', 'קפה או תה?'],
+      ['A cup of coffee.', 'A cuppa coffee.', 'א קאפה קופי', 'כוס קפה.']] }
+  ];
+  const FAST_RATE = 1.2;
+  const fastSay = (P, e) => P.tts ? e[1] : e[0];
+  const FA = { open: '', quiz: null };
+  function fastQuizStart() {
+    const all = FAST.flatMap(P => P.ex.map(e => ({ P, e })));
+    const pick = shuffle(all).slice(0, 10);
+    FA.quiz = { list: pick.map(q => ({ ...q, opts: shuffle([q.e[0], ...shuffle(all.filter(x => x.e[0] !== q.e[0])).slice(0, 2).map(x => x.e[0])]) })), i: 0, ok: 0, pick: -1, said: -1, t0: Date.now() };
+    render();
+  }
+  function fastPlay(q, slow) { return slow ? speak(q.e[0], { slow: true }) : speak(fastSay(q.P, q.e), { rate: FAST_RATE }); }
+  function viewFast() {
+    const head = `<header class="top"><div><small>ככה באמת מדברים, ברחוב ובסרטים</small><h1>אנגלית במהירות אמיתית</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const seen = S.fastSeen || {};
+    const Q = FA.quiz;
+    if (Q && Q.i < Q.list.length) {
+      const q = Q.list[Q.i], done = Q.pick >= 0, right = done && Q.list[Q.i].opts[Q.pick] === q.e[0];
+      return head + `<section class="card sq fast-q">
+        <p class="ask">משפט ${Q.i + 1} מתוך ${Q.list.length}</p>
+        <button class="icon-btn big" data-fq-play aria-label="השמע שוב">${icon('speaker')}</button>
+        <h3>${done ? (right ? 'נכון!' : 'לא בדיוק') : 'מה הוא אמר? הקשב ובחר.'}</h3>
+        <div class="list fast-opts">${q.opts.map((o, j) => `<button class="item ${done && o === q.e[0] ? 'good' : done && j === Q.pick ? 'bad' : ''}" data-fq-pick="${j}" ${done ? 'disabled' : ''}><span class="item__main"><span class="en">${esc(o)}</span></span></button>`).join('')}</div>
+        ${done ? `<div class="fast-ans"><p class="ask">נשמע כמו:</p><p class="en fast-sound">${esc(q.e[1])}</p><small>${esc(q.e[2])} · ${esc(q.e[3])}</small><p class="note"><bdi>${esc(q.P.t)}</bdi></p></div>
+          <div class="row" style="margin-top:14px"><button class="btn ghost small" data-fq-slow>${icon('slow')} לאט</button><button class="btn small" data-fq-next>${Q.i + 1 < Q.list.length ? 'הבא' : 'סיום'}</button></div>` : '<button class="btn ghost small" data-fq-slow style="margin-top:12px">' + icon('slow') + ' לא הבנתי, תשמיע לאט</button>'}
+      </section>
+      <button class="btn line small block" data-fq-quit>יציאה מהתרגיל</button>`;
+    }
+    if (FA.open) {
+      const i = FAST.findIndex(P => P.k === FA.open), P = FAST[i], nx = FAST[i + 1];
+      return head + `<section class="card fast-p">
+          <p class="ask">${i + 1} מתוך ${FAST.length} · ${esc(P.s)}</p>
+          <h3 class="fast-t"><bdi>${esc(P.t)}</bdi></h3>
+          <p>${esc(P.x)}</p>
+        </section>
+        ${P.ex.map(e => `<section class="card fast-ex">
+          <p class="en fast-full">${esc(e[0])}</p>
+          <small class="fast-he">${esc(e[3])}</small>
+          <p class="ask" style="margin-top:12px">נשמע כמו:</p>
+          <p class="en fast-sound">${esc(e[1])}</p>
+          <small class="fast-he">${esc(e[2])}</small>
+          <div class="row fast-btns">
+            <button class="btn small" data-say="${esc(fastSay(P, e))}" data-rate="${FAST_RATE}">${icon('play')} מהר</button>
+            <button class="btn ghost small" data-say="${esc(e[0])}">${icon('speaker')} רגיל</button>
+            <button class="btn ghost small" data-say="${esc(e[0])}" data-slow>${icon('slow')} לאט</button>
+          </div>
+          ${CAN_REC ? `<button class="rec-btn" data-rec="${esc(fastSay(P, e))}">${icon('headphones')}<span data-rec-label>תגיד מהר, ושמע את עצמך מול הדובר</span></button>` : ''}
+        </section>`).join('')}
+        <p class="note">אתה לא חייב לדבר ככה. "I'm going to" מלא זה נכון לגמרי. העיקר שתבין כשאחרים מדברים ככה.</p>
+        <div class="row" style="margin:14px 0">${nx ? `<button class="btn small" data-fast-open="${nx.k}">הבא: <bdi>${esc(nx.t)}</bdi></button>` : `<button class="btn accent small" data-fq-start>${icon('headphones')} לתרגיל: מה הוא אמר?</button>`}</div>
+        <button class="btn line small block" data-fast-close>לכל הנושאים</button>`;
+    }
+    const R = S.fastRes;
+    const qDone = Q && Q.i >= Q.list.length ? `<section class="card sq-done"><h3>${Q.ok} מתוך ${Q.list.length} נכון${Q.ok >= Q.list.length - 1 ? '. מצוין!' : Q.ok >= Q.list.length / 2 ? '. יפה מאוד!' : '. זה בא עם הזמן.'}</h3><p>האוזן מתרגלת למהירות רק עם הרבה שמיעה. כדאי לחזור על התרגיל כמה פעמים בשבוע.</p></section>` : '';
+    return head + qDone + `
+      <section class="card">
+        <p>בשיעורים, המשפטים נאמרים ברור, מילה אחרי מילה. ברחוב ובסרטים מדברים מהר, ומילים מתקצרות ומתחברות: going to הופך ל-gonna, ו-did you נשמע כמו "דיג׳ו". לכן הרבה אנשים מבינים את המורה, אבל לא מבינים סרט.</p>
+        <p style="margin-top:10px">כאן לומדים את התבניות האלה אחת-אחת, ואז מתרגלים לשמוע אותן מהר.</p>
+      </section>
+      <button class="btn block accent" data-fq-start>${icon('headphones')} תרגיל: מה הוא אמר? (10 משפטים)</button>
+      ${R ? `<p class="talk-count">בפעם האחרונה: ${R.ok} מתוך ${R.n}</p>` : ''}
+      <h2 class="month-h">${FAST.length} תבניות, מהקלה לקשה</h2>
+      <div class="list">${FAST.map((P, i) => `<button class="item" data-fast-open="${P.k}"><span class="badge ${seen[P.k] ? 'done' : 'now'}">${seen[P.k] ? icon('check') : i + 1}</span><span class="item__main"><b class="fast-t"><bdi>${esc(P.t)}</bdi></b><small>${esc(P.s)} · ${esc(P.ex[0][1])}</small></span>${icon('back')}</button>`).join('')}</div>`;
   }
 
   // ---------- מסך: בדיקת הקראה ----------
@@ -2503,7 +2617,7 @@
   function bind(view) {
     app.querySelectorAll('[data-lesson]').forEach(b => b.addEventListener('click', () => startLesson(b.dataset.lesson)));
     app.querySelectorAll('[data-go="review"]').forEach(b => b.addEventListener('click', startReview));
-    app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say, { slow: b.hasAttribute('data-slow'), partner: b.hasAttribute('data-partner') }); }));
+    app.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); speak(b.dataset.say, { slow: b.hasAttribute('data-slow'), partner: b.hasAttribute('data-partner'), rate: b.dataset.rate ? +b.dataset.rate : 0 }); }));
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
@@ -2739,6 +2853,38 @@
         SQ.said = SQ.i;
         const q = SQ.list[SQ.i];
         setTimeout(() => { if (SQ.mode === 'words') speak(q.w); else if (SQ.mode === 'focus') speak(q[0], { partner: true }); }, 300);
+      }
+    }
+    if (view === 'fast') {
+      const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      on('[data-fast-open]', b => { FA.open = b.dataset.fastOpen; FA.quiz = null; S.fastSeen = S.fastSeen || {}; S.fastSeen[FA.open] = today(); save(); render(); });
+      on('[data-fast-close]', () => { FA.open = ''; render(); });
+      on('[data-fq-start]', () => { FA.open = ''; fastQuizStart(); });
+      on('[data-fq-quit]', () => { FA.quiz = null; render(); });
+      const Q = FA.quiz;
+      if (Q && Q.i < Q.list.length) {
+        const q = Q.list[Q.i];
+        on('[data-fq-play]', () => fastPlay(q));
+        on('[data-fq-slow]', () => fastPlay(q, true));
+        on('[data-fq-pick]', b => {
+          if (Q.pick >= 0) return;
+          Q.pick = +b.dataset.fqPick;
+          const right = q.opts[Q.pick] === q.e[0];
+          if (right) Q.ok++;
+          beep(right);
+          render();
+          setTimeout(() => fastPlay(q), 400);
+        });
+        on('[data-fq-next]', () => {
+          Q.i++; Q.pick = -1;
+          if (Q.i >= Q.list.length) {
+            logDay(Math.min(15 * 60, (Date.now() - Q.t0) / 1000), Q.ok);
+            S.fastRes = { d: today(), ok: Q.ok, n: Q.list.length }; save();
+          }
+          render();
+        });
+        // בכל שאלה חדשה: משמיעים פעם אחת, מהר
+        if (Q.pick < 0 && Q.said !== Q.i) { Q.said = Q.i; setTimeout(() => { if (FA.quiz === Q) fastPlay(q); }, 300); }
       }
     }
     if (view === 'report') {
