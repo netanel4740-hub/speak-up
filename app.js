@@ -763,6 +763,32 @@
     } catch { /* ריק */ }
   }
 
+  // בלוטוס ברכב: כשאין צליל, הערוץ לרכב "נרדם", ותחילת כל משפט הולכת לאיבוד עד שהוא מתעורר.
+  // מוזיקה לא נקטעת כי היא רציפה. לכן בזמן הנגן משמיעים ברצף רחש חלש מאוד, שלא שומעים, והערוץ נשאר ער
+  let btSrc = null;
+  const btOn = () => S.settings.btKeep !== false;
+  function btKeep(on) {
+    try {
+      if (on && btOn()) {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        if (btSrc) return;
+        const len = actx.sampleRate * 2, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.001;
+        const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+        src.connect(actx.destination); src.start();
+        btSrc = src;
+        plog('בלוטוס: ערוץ פתוח');
+      } else if (btSrc) {
+        try { btSrc.stop(); } catch { /* ריק */ }
+        btSrc.disconnect(); btSrc = null;
+        plog('בלוטוס: ערוץ סגור');
+      }
+    } catch { /* בלי זה הנגן עובד כרגיל */ }
+  }
+  // אם הטלפון השהה את הצליל (שיחה, אפליקציה אחרת), מחזירים אותו כשחוזרים
+  document.addEventListener('visibilitychange', () => { if (btSrc && actx && actx.state === 'suspended') actx.resume(); });
+
   // ---------- ניווט ----------
   function route() {
     const h = location.hash.replace(/^#\/?/, '');
@@ -2378,7 +2404,8 @@
       navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); S.micOk = 1; save(); }).catch(() => {});
     }
     ttsStop();
-    plog(`--- התחלה: ${DR.prog} · גרסה ${APP_V} · ${TTS_MODES[S.settings.ttsMode] ? S.settings.ttsMode : 'A'}`);
+    plog(`--- התחלה: ${DR.prog} · גרסה ${APP_V} · ${TTS_MODES[S.settings.ttsMode] ? S.settings.ttsMode : 'A'} · בלוטוס ${btOn() ? 'ער' : 'כבוי'}`);
+    btKeep(true);
     keepAwake(true);
     const tok = DR.tok;
     setTimeout(() => driveLoop(tok), 250);
@@ -2391,6 +2418,7 @@
     plog('--- עצירה');
     stopListening(); DR.listening = false;
     if (TTS) ttsStop();
+    btKeep(false);
     keepAwake(false);
     drawNow();
   }
@@ -2425,6 +2453,7 @@
       <section class="card">
         <label class="switch"><span><b>תרגום לעברית</b><br><small style="color:var(--muted)">${heVoice ? 'כל משפט מוקרא גם בעברית' : 'לא נמצא קול בעברית במכשיר, אז התרגום מופיע רק על המסך'}</small></span><input type="checkbox" data-dr-he ${DR.he ? 'checked' : ''} aria-label="תרגום לעברית"></label>
         <label class="switch"><span><b>קצב איטי</b><br><small style="color:var(--muted)">טוב להתחלה, או כשיש רעש ברכב</small></span><input type="checkbox" data-dr-slow ${DR.slow ? 'checked' : ''} aria-label="קצב איטי"></label>
+        <label class="switch"><span><b>בלוטוס ברכב</b><br><small style="color:var(--muted)">משאיר את החיבור לרכב פתוח כל הזמן, כדי שתחילת המשפטים לא תיחתך</small></span><input type="checkbox" data-dr-bt ${btOn() ? 'checked' : ''} aria-label="בלוטוס ברכב"></label>
       </section>
       <section class="tip">
         <h3>איך משתמשים בנסיעה</h3>
@@ -2919,6 +2948,7 @@
         drawNow();
       }));
       app.querySelector('[data-dr-he]').addEventListener('change', e => { DR.he = e.target.checked; });
+      app.querySelector('[data-dr-bt]').addEventListener('change', e => { S.settings.btKeep = e.target.checked; save(); if (DR.on) btKeep(e.target.checked); });
       app.querySelector('[data-dr-slow]').addEventListener('change', e => { DR.slow = e.target.checked; });
     }
 
