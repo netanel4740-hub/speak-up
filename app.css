@@ -681,3 +681,55 @@ b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding
 .fast-opts .item.bad { border-color: var(--bad); background: var(--bad-bg); }
 .fast-opts .item[disabled] { opacity: 1; }
 .fast-ans { text-align: start; margin-top: 16px; }
+
+/* ---------- משחק: טיולים ---------- */
+.tg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 6px 0 8px; color: var(--muted); font-weight: 700; font-size: 15px; }
+.tg-wallet { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); color: var(--ink); padding: 6px 12px; border-radius: 99px; font: 800 17px 'Rubik', sans-serif; direction: ltr; }
+.tg-wallet .i { width: 18px; height: 18px; color: var(--accent); }
+.tg-bar { margin-bottom: 14px; }
+.tg-intro { font-size: 17px; margin: 0 0 12px; }
+.tg-char { border-inline-start: 6px solid var(--accent); }
+.tg-char.you { border-inline-start-color: var(--primary); }
+.tg-char .ask { margin: 0 0 8px; }
+.tg-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; direction: ltr; border: 0; background: var(--surface-2); color: var(--ink); border-radius: var(--radius-sm); padding: 14px 16px; font: 700 20px/1.4 'Heebo', sans-serif; cursor: pointer; }
+.tg-line .i { width: 22px; height: 22px; flex: none; color: var(--muted); }
+.tg-he { margin: 10px 0 4px; color: var(--muted); }
+.tg-tr { display: block; margin: 10px 0 2px; }
+.tg-task h3 { margin: 4px 0 12px; }
+.tg-task .ask .i, .tg-char .ask .i { width: 18px; height: 18px; vertical-align: -3px; }
+.tg-hint { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px 14px; margin: 0 0 10px; }
+.tg-hint bdi, .tg-en { direction: ltr; unicode-bidi: isolate; font-weight: 700; }
+.tg-en { display: block; text-align: left; font-size: 18px; }
+.tg-help { flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.tg-help [hidden] { display: none; }
+.tg-ok { border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 12px; }
+.tg-ok.good { background: var(--ok-bg); }
+.tg-ok.bad { background: var(--bad-bg); }
+.tg-ok b { display: block; margin-bottom: 4px; }
+.tg-ok p { margin: 4px 0; }
+.tg-ok small { display: block; color: var(--muted); }
+.tg-opts .item { min-height: 56px; box-shadow: none; border: 2px solid var(--line); }
+.tg-opts .item.good { border-color: var(--ok); background: var(--ok-bg); }
+.tg-opts .item.bad { border-color: var(--bad); background: var(--bad-bg); }
+.tg-opts .item[disabled] { opacity: 1; }
+.tg-trip.locked { opacity: .55; }
+.stars { display: inline-flex; gap: 2px; flex: none; direction: ltr; }
+.stars i { font-style: normal; font-size: 20px; color: var(--line); }
+.stars i.on { color: var(--accent); }
+.tg-end { text-align: center; }
+.big-stars .stars i { font-size: 44px; }
+
+/* ---------- משחק: זיכרון ---------- */
+.mem-top { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-weight: 700; margin: 6px 0 12px; }
+.mem-top b { color: var(--ink); font: 800 18px 'Rubik', sans-serif; }
+.mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mem-grid.hard { grid-template-columns: repeat(4, 1fr); }
+.mem-card { position: relative; aspect-ratio: 3 / 4; border: 0; padding: 0; border-radius: var(--radius-sm); background: var(--primary); color: var(--on-primary); cursor: pointer; perspective: 600px; box-shadow: var(--shadow); }
+.mem-card span { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border-radius: inherit; backface-visibility: hidden; transition: transform .35s ease; text-align: center; overflow-wrap: anywhere; }
+.mem-back { font: 900 30px 'Rubik', sans-serif; color: var(--accent); }
+.mem-face { transform: rotateY(180deg); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 16px; line-height: 1.25; border: 2px solid var(--line); }
+.mem-face.en { background: var(--surface-2); }
+.mem-card.up .mem-back { transform: rotateY(-180deg); }
+.mem-card.up .mem-face { transform: rotateY(0); }
+.mem-card.found .mem-face { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.mem-grid.hard .mem-face { font-size: 15px; }

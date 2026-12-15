@@ -795,11 +795,11 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'fast') { FA.quiz = null; FA.open = ''; } if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'fast') { FA.quiz = null; FA.open = ''; } if (route().name !== 'trip') { TG.k = ''; TG.st = -1; TG.end = false; } if (route().name !== 'memory') { MG.cards = []; MG.done = false; } if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress', 'fast'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress', 'fast', 'trip', 'memory'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -811,7 +811,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress, fast: viewFast };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress, fast: viewFast, trip: viewTrip, memory: viewMemory };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -934,6 +934,11 @@
         <div class="week">${week.join('')}</div>
       </section>
       ${!S.settings.remind && S.placed ? remindCard(true) : ''}
+      <h2 class="month-h">משחקים</h2>
+      <div class="more">
+        <a href="#/trip"><span class="badge now">${icon('flag')}</span><b>טיולים באנגלית</b><small>${(() => { const open = TRIPS.filter(tripOpen).length; return `${open} מתוך ${TRIPS.length} טיולים פתוחים · מדברים עם הדמויות`; })()}</small></a>
+        <a href="#/memory"><span class="badge now">${icon('star')}</span><b>משחק הזיכרון</b><small>${S.memBest && (S.memBest.easy || S.memBest.hard) ? `השיא שלך: ${(S.memBest.easy || S.memBest.hard).moves} מהלכים` : 'מוצאים זוגות: אנגלית ועברית'}</small></a>
+      </div>
       <h2 class="month-h">עוד דרכים לתרגל</h2>
       <div class="more">
         <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
@@ -1551,6 +1556,237 @@
       ${R ? `<p class="talk-count">בפעם האחרונה: ${R.ok} מתוך ${R.n}</p>` : ''}
       <h2 class="month-h">${FAST.length} תבניות, מהקלה לקשה</h2>
       <div class="list">${FAST.map((P, i) => `<button class="item" data-fast-open="${P.k}"><span class="badge ${seen[P.k] ? 'done' : 'now'}">${seen[P.k] ? icon('check') : i + 1}</span><span class="item__main"><b class="fast-t"><bdi>${esc(P.t)}</bdi></b><small>${esc(P.s)} · ${esc(P.ex[0][1])}</small></span>${icon('back')}</button>`).join('')}</div>`;
+  }
+
+  // ---------- משחק: טיולים ----------
+  // כל טיול נפתח לפי השבוע בקורס. בכל משחק הפרטים (מחירים, שעות, מספרים) מוגרלים מחדש
+  const TRIPS = window.TRIPS || [];
+  const TG = { k: '', st: -1, q: 0, V: {}, money: 0, pts: 0, max: 0, tries: 0, hint: 0, done: false, pick: -1, said: -1, miss: [], all: false, res: null, heard: '', start: 0, ok: false, end: false };
+  const tripOpen = T => curUnit() >= T.unit || (S.trips && S.trips[T.k]);
+  const fill = (s, V, lang) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => V[k] ? (lang === 'he' ? V[k][1] : V[k][0]) : '');
+  const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const tripMoney = (n, cur) => `${cur}${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  function tripStation(T, i, all) {
+    const ST = T.st[i];
+    TG.k = T.k; TG.st = i; TG.q = 0; TG.pts = 0; TG.max = 0; TG.all = all; TG.end = false; TG.t1 = Date.now();
+    TG.V = Object.fromEntries(Object.entries(ST.v || {}).map(([k, opts]) => [k, opts[Math.floor(Math.random() * opts.length)]]));
+    if (i === 0 || !all) { TG.money = T.money; TG.miss = []; TG.start = Date.now(); TG.stars = []; }
+    tripTurn();
+  }
+  function tripTurn() { TG.showHe = false; TG.tries = 0; TG.hint = 0; TG.done = false; TG.pick = -1; TG.said = -1; TG.res = null; TG.heard = ''; TG.ok = false; TG.opts = null; render(); }
+  const tripCur = () => { const T = TRIPS.find(x => x.k === TG.k); return T && TG.st >= 0 && { T, ST: T.st[TG.st], Q: T.st[TG.st].q[TG.q] }; };
+  function tripSay(slow) { const c = tripCur(); if (!c) return; const line = fill(c.Q[1], TG.V, 'en'); if (line) speak(line, slow ? { slow: true, partner: true } : { partner: true }); }
+  // סיום תור: כמה נקודות הוא שווה
+  function tripScore(p) { TG.pts += p; TG.max += 3; TG.done = true; }
+  function tripNext() {
+    const c = tripCur();
+    if (TG.q + 1 < c.ST.q.length) { TG.q++; tripTurn(); return; }
+    // סוף התחנה
+    const ratio = TG.max ? TG.pts / TG.max : 1, stars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
+    S.trips = S.trips || {};
+    const R = S.trips[TG.k] || (S.trips[TG.k] = { stars: [] });
+    R.stars[TG.st] = Math.max(R.stars[TG.st] || 0, stars);
+    TG.stars.push(stars);
+    logDay(Math.min(10 * 60, (Date.now() - TG.t1) / 1000), TG.pts);
+    save();
+    TG.end = true; TG.lastStars = stars;
+    render();
+  }
+  async function tripMic(b) {
+    const c = tripCur(); if (!c || TG.done) return;
+    if (rec) { stopListening(); return; }
+    const out = app.querySelector('[data-tg-heard]'), lbl = b.querySelector('span:last-child');
+    b.classList.add('on'); lbl.textContent = 'רגע...'; out.textContent = '';
+    try {
+      const alts = await listen(t => { out.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו'; });
+      b.classList.remove('on');
+      if (!alts.length) { lbl.textContent = 'לחץ ודבר'; out.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
+      const answers = c.Q[4].map(a => capFirst(fill(a, TG.V, 'en')));
+      let best = null, bestA = answers[0];
+      for (const a of answers) { const r = scoreSpeech(a, alts); if (!best || (passed(r) && !passed(best)) || (passed(r) === passed(best) && r.score > best.score)) { best = r; bestA = a; } }
+      TG.tries++;
+      TG.heard = best.heard; TG.res = { r: best, a: bestA };
+      if (passed(best)) {
+        TG.ok = true; beep(true);
+        tripScore(TG.hint >= 2 ? 1 : TG.hint === 1 || TG.tries > 1 ? 2 : 3);
+      } else {
+        beep(false);
+        if (TG.tries >= 3) { TG.miss.push([answers[0], fill(c.Q[3], TG.V, 'he')]); tripScore(0); }
+      }
+      render();
+    } catch (err) { b.classList.remove('on'); lbl.textContent = 'לחץ ודבר'; out.textContent = micError(err); }
+  }
+  function viewTrip() {
+    const head = (sub, title) => `<header class="top"><div><small>${sub}</small><h1>${title}</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const R = S.trips || {};
+    const starsHtml = n => `<span class="stars" aria-label="${n} כוכבים">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+    const c = TG.k ? tripCur() : null;
+    // סוף התחנה, או סוף הטיול
+    if (c && TG.end) {
+      const T = c.T, last = TG.st + 1 >= T.st.length, isPay = T.st.some(s => s.q.some(q => q[0] === 'p'));
+      if (TG.all && !last) return head(esc(T.t), 'התחנה הושלמה') + `<section class="card tg-end"><div class="big-stars">${starsHtml(TG.lastStars)}</div>
+          <h3>${esc(c.ST.t)}: ${TG.lastStars === 3 ? 'מושלם!' : TG.lastStars === 2 ? 'יפה מאוד!' : 'עברת!'}</h3>
+          ${isPay ? `<p>נשאר לך בארנק: <b>${tripMoney(TG.money, T.cur)}</b></p>` : ''}
+          <p>התחנה הבאה: <b>${esc(T.st[TG.st + 1].t)}</b></p></section>
+        <button class="btn block accent" data-tg-next-st>${icon('play')} ממשיכים</button>
+        <button class="btn line small block" data-tg-quit style="margin-top:10px">עצירה, אמשיך אחר כך</button>`;
+      const tot = TG.stars.reduce((a, b) => a + b, 0), maxS = TG.stars.length * 3;
+      return head(esc(T.t), TG.all ? 'You made it!' : 'התחנה הושלמה') + `<section class="card tg-end">
+          <div class="big-stars">${starsHtml(TG.all ? Math.round(tot / Math.max(1, TG.stars.length)) : TG.lastStars)}</div>
+          <h3>${TG.all ? `סיימת את כל הטיול! ${tot} כוכבים מתוך ${maxS}.` : `${esc(c.ST.t)}: ${TG.lastStars === 3 ? 'מושלם!' : TG.lastStars === 2 ? 'יפה מאוד!' : 'עברת!'}`}</h3>
+          ${isPay && TG.all ? `<p>נשאר לך בארנק: <b>${tripMoney(TG.money, T.cur)}</b></p>` : ''}
+          <p>בפעם הבאה הפרטים יהיו אחרים: מחירים, שעות ומספרים. צריך להקשיב מחדש.</p>
+        </section>
+        ${TG.miss.length ? `<section class="card"><h3>משפטים שכדאי לתרגל</h3><p>כאן נתקעת. אפשר לשמור אותם ל"המשפטים שלי", והם ייכנסו לחזרות ולנסיעה.</p>
+          <div class="list" style="margin-top:12px">${TG.miss.map(([en, he]) => `<div class="item"><span class="item__main"><span class="en tg-en">${esc(en)}</span><small>${esc(he)}</small></span><button class="icon-btn" data-say="${esc(en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+          <button class="btn block ghost" data-tg-save style="margin-top:12px">${icon('check')} שמור לתרגול</button></section>` : ''}
+        <div class="row"><button class="btn ghost small" data-tg-again>${icon('repeat')} שוב</button><button class="btn small" data-tg-quit>לכל הטיולים</button></div>`;
+    }
+    // באמצע תור
+    if (c) {
+      const { T, ST, Q } = c, line = fill(Q[1], TG.V, 'en'), lineHe = fill(Q[2], TG.V, 'he');
+      const isPay = T.st.some(s => s.q.some(q => q[0] === 'p'));
+      const top = `<div class="tg-top"><span>${esc(T.t)} · תחנה ${TG.st + 1} מתוך ${T.st.length}</span>${isPay ? `<b class="tg-wallet">${icon('star')} ${tripMoney(TG.money, T.cur)}</b>` : ''}</div>
+        <div class="bar tg-bar"><i style="width:${Math.round(TG.q / ST.q.length * 100)}%"></i></div>`;
+      const intro = TG.q === 0 ? `<p class="tg-intro">${esc(ST.he)}</p>` : '';
+      const speech = line ? `<section class="card tg-char">
+          <p class="ask">${esc(ST.who)}:</p>
+          <button class="tg-line en" data-tg-say>${esc(line)} ${icon('speaker')}</button>
+          ${TG.showHe || TG.done || TG.pick >= 0 ? `<p class="tg-he">${esc(lineHe)}</p>` : '<button class="link-btn tg-tr" data-tg-he>מה הוא אמר? תרגום</button>'}
+          <button class="link-btn" data-tg-slow>${icon('slow')} שוב לאט</button>
+        </section>` : `<section class="card tg-char you"><p class="ask">אתה פונה אל: ${esc(ST.who)}</p></section>`;
+      let body;
+      if (Q[0] === 's') {
+        const answers = Q[4].map(a => capFirst(fill(a, TG.V, 'en'))), model = answers[0];
+        const words = model.split(' ');
+        const hints = [
+          '',
+          `<p class="tg-hint">מתחיל כך: <bdi class="en">${esc(words.slice(0, Math.min(2, words.length - 1) || 1).join(' '))} ${words.slice(2).map(w => '_'.repeat(Math.min(6, w.replace(/[^a-z']/gi, '').length || 1))).join(' ')}</bdi></p>`,
+          `<p class="tg-hint">התשובה: <bdi class="en">${esc(model)}</bdi></p>`
+        ];
+        body = `<section class="card tg-task">
+            <p class="ask">${icon('flag')} התור שלך</p>
+            <h3>${esc(fill(Q[3], TG.V, 'he'))}</h3>
+            ${TG.hint ? hints.slice(1, TG.hint + 1).join('') : ''}
+            ${TG.done ? `<div class="tg-ok ${TG.ok ? 'good' : 'bad'}"><b>${TG.ok ? (TG.tries === 1 && !TG.hint ? 'מצוין!' : 'יפה!') : 'נעבור הלאה. ככה אומרים:'}</b><p class="en tg-en">${esc(TG.ok && TG.res ? TG.res.a : model)}</p>${answers.length > 1 ? `<small>אפשר גם: <bdi class="en">${esc(answers.filter(a => a !== (TG.ok && TG.res ? TG.res.a : model)).slice(0, 2).join(' / '))}</bdi></small>` : ''}</div>`
+              : `${SR ? `<button class="mic tg-mic" data-tg-mic><span class="ring">${icon('mic')}</span><span>לחץ ודבר</span></button>` : ''}
+                <p class="heard" data-tg-heard aria-live="polite">${esc(TG.heard)}</p>
+                ${TG.res && !TG.ok ? `${TG.res.r.score >= 0.5 ? `<div class="score">${scoreHtml(TG.res.a, TG.res.r)}</div>` : ''}<p class="note center">${TG.res.r.score >= 0.5 ? 'כמעט. ' : 'זה לא מה שהוא צריך לשמוע. '}${TG.tries === 1 ? 'נסה שוב. אפשר גם רמז.' : 'עוד ניסיון אחד.'}</p>` : ''}
+                <div class="row tg-help">
+                  ${TG.hint < 2 ? `<button class="btn ghost small" data-tg-hint>${icon('star')} רמז</button>` : ''}
+                  <button class="btn ghost small" data-say="${esc(model)}" ${TG.hint < 2 ? 'hidden' : ''}>${icon('speaker')} שמע את התשובה</button>
+                  ${TG.tries >= 2 ? `<button class="btn line small" data-tg-trust>אמרתי נכון, הטלפון לא קלט</button>` : ''}
+                </div>
+                ${!SR ? '<p class="note">בטלפון הזה אין זיהוי דיבור. תגיד את התשובה בקול, ואז לחץ "אמרתי נכון".</p><button class="btn line small block" data-tg-trust>אמרתי נכון</button>' : ''}`}
+          </section>`;
+      } else {
+        const opts = TG.opts || (TG.opts = shuffle(Object.keys(ST.v[Q[4]]).map(Number)));
+        const right = ST.v[Q[4]].indexOf(TG.V[Q[4]]);
+        body = `<section class="card tg-task">
+            <p class="ask">${icon('headphones')} תקשיב טוב</p>
+            <h3>${esc(Q[3])}</h3>
+            <div class="list tg-opts">${opts.map(j => `<button class="item ${TG.pick >= 0 && j === right ? 'good' : TG.pick === j ? 'bad' : ''}" data-tg-pick="${j}" ${TG.pick >= 0 ? 'disabled' : ''}><span class="item__main"><b>${esc(ST.v[Q[4]][j][1])}</b></span></button>`).join('')}</div>
+            ${TG.pick >= 0 ? `<div class="tg-ok ${TG.pick === right ? 'good' : 'bad'}"><b>${TG.pick === right ? 'נכון!' : `לא בדיוק. הוא אמר: ${esc(TG.V[Q[4]][1])}`}</b>${Q[0] === 'p' ? `<p>שילמת ${esc(TG.V[Q[4]][1])}. בארנק נשאר ${tripMoney(TG.money, T.cur)}.</p>` : ''}</div>` : ''}
+          </section>`;
+      }
+      return `${top}${intro}${speech}${body}
+        ${TG.done ? `<button class="btn block accent" data-tg-next>${TG.q + 1 < ST.q.length ? 'הבא' : 'סיום התחנה'}</button>` : ''}
+        <button class="btn line small block" data-tg-quit style="margin-top:10px">יציאה</button>`;
+    }
+    // דף של טיול אחד
+    if (TG.k && TG.st < 0) {
+      const T = TRIPS.find(x => x.k === TG.k), r = R[T.k] || { stars: [] };
+      return head(esc(T.s), esc(T.t)) + `<button class="btn block accent" data-tg-all>${icon('play')} יוצאים לטיול: כל ${T.st.length} התחנות</button>
+        <p class="note center">כ-${T.st.length * 2} דקות. אפשר גם לבחור תחנה אחת.</p>
+        <div class="list" style="margin-top:14px">${T.st.map((s, i) => `<button class="item" data-tg-st="${i}"><span class="badge ${r.stars[i] ? 'done' : 'now'}">${i + 1}</span><span class="item__main"><b>${esc(s.t)}</b><small>${esc(s.who)}</small></span>${r.stars[i] ? starsHtml(r.stars[i]) : icon('back')}</button>`).join('')}</div>
+        <button class="btn line small block" data-tg-list style="margin-top:14px">לכל הטיולים</button>`;
+    }
+    // רשימת הטיולים
+    return head('מדברים באנגלית בתוך סיפור', 'טיולים באנגלית') + `
+      <section class="card"><p>בכל טיול עוברים תחנות: שדה תעופה, מונית, מסעדה, חנות. הדמויות מדברות אליך, ואתה עונה בקול. בכל משחק המחירים, השעות והמספרים משתנים, אז צריך באמת להקשיב. טיול חדש נפתח כשמתקדמים בקורס.</p></section>
+      <div class="list">${TRIPS.map(T => { const open = tripOpen(T), r = R[T.k] || { stars: [] }, got = r.stars.filter(Boolean).length; return `<button class="item tg-trip ${open ? '' : 'locked'}" data-tg-trip="${T.k}" ${open ? '' : 'disabled'}>
+        <span class="badge ${got >= T.st.length ? 'done' : open ? 'now' : ''}">${open ? icon('flag') : icon('lock')}</span>
+        <span class="item__main"><b>${esc(T.t)}</b><small>${open ? `${esc(T.s)}${got ? ` · ${got} מתוך ${T.st.length} תחנות` : ''}` : `נפתח בשבוע ${T.unit}`}</small></span>${open ? icon('back') : ''}</button>`; }).join('')}</div>`;
+  }
+
+  // ---------- משחק: זיכרון ----------
+  // הופכים קלפים ומחפשים זוגות: מילה באנגלית והפירוש שלה. כל קלף באנגלית גם מושמע
+  const MG = { level: 'easy', cards: [], open: [], found: new Set(), moves: 0, t0: 0, done: false, lock: false };
+  function memPool(n) {
+    const short = c => c.en.split(' ').length <= 4 && c.en.length <= 26 && c.he.length <= 26;
+    const learned = shuffle(Object.values(CARDS).filter(c => S.cards[c.id] && S.cards[c.id].box > 0 && !c.mine && short(c)));
+    let pick = learned.slice(0, n);
+    if (pick.length < n) pick = pick.concat(shuffle(unitCards(curUnit()).map(id => CARDS[id]).filter(c => short(c) && !pick.includes(c))).slice(0, n - pick.length));
+    if (pick.length < n) pick = pick.concat(shuffle(Object.values(CARDS).filter(c => c.unit === 1 && short(c) && !pick.includes(c))).slice(0, n - pick.length));
+    // שני קלפים עם אותו תרגום יבלבלו
+    const seen = new Set();
+    return pick.filter(c => { const k = c.he; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  function memStart(level) {
+    MG.level = level || MG.level;
+    const n = MG.level === 'easy' ? 6 : 8;
+    const pool = memPool(n);
+    MG.cards = shuffle(pool.flatMap(c => [{ id: c.id, side: 'en', t: c.en }, { id: c.id, side: 'he', t: c.he }]));
+    MG.open = []; MG.found = new Set(); MG.moves = 0; MG.t0 = Date.now(); MG.done = false; MG.lock = false;
+    render();
+  }
+  function memFlip(i) {
+    const c = MG.cards[i];
+    if (MG.lock || MG.done || MG.found.has(c.id) || MG.open.includes(i)) return;
+    MG.open.push(i);
+    if (c.side === 'en') speak(c.t);
+    memPaint();
+    if (MG.open.length < 2) return;
+    MG.moves++;
+    const [a, b] = MG.open.map(j => MG.cards[j]);
+    if (a.id === b.id) {
+      MG.found.add(a.id); MG.open = [];
+      beep(true);
+      if (MG.found.size * 2 === MG.cards.length) memEnd();
+      memPaint();
+    } else {
+      MG.lock = true;
+      setTimeout(() => { MG.open = []; MG.lock = false; memPaint(); }, 1100);
+    }
+  }
+  function memEnd() {
+    MG.done = true;
+    const sec = Math.round((Date.now() - MG.t0) / 1000);
+    MG.sec = sec;
+    S.memBest = S.memBest || {};
+    const B = S.memBest[MG.level];
+    MG.record = !B || MG.moves < B.moves || (MG.moves === B.moves && sec < B.sec);
+    if (MG.record) S.memBest[MG.level] = { moves: MG.moves, sec, d: today() };
+    logDay(Math.min(10 * 60, sec), MG.found.size);
+    save();
+    setTimeout(render, 700);
+  }
+  function memPaint() {
+    app.querySelectorAll('[data-mem]').forEach(el => {
+      const i = +el.dataset.mem, c = MG.cards[i];
+      el.classList.toggle('up', MG.open.includes(i) || MG.found.has(c.id));
+      el.classList.toggle('found', MG.found.has(c.id));
+    });
+    const m = app.querySelector('[data-mem-moves]'); if (m) m.textContent = MG.moves;
+  }
+  function viewMemory() {
+    const head = `<header class="top"><div><small>מוצאים זוגות: אנגלית ועברית</small><h1>משחק הזיכרון</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const B = S.memBest || {};
+    const best = k => B[k] ? `השיא שלך: ${B[k].moves} מהלכים` : 'עוד אין שיא';
+    if (!MG.cards.length) return head + `<section class="card"><p>הקלפים הפוכים. הופכים שניים בכל פעם, ומחפשים ביטוי באנגלית ואת הפירוש שלו בעברית. כל קלף באנגלית גם מושמע, אז זה מתרגל גם שמיעה. המילים הן ממה שכבר למדת.</p></section>
+      <div class="list">
+        <button class="item" data-mem-go="easy"><span class="badge now">6</span><span class="item__main"><b>קל: 6 זוגות</b><small>${best('easy')}</small></span>${icon('back')}</button>
+        <button class="item" data-mem-go="hard"><span class="badge now">8</span><span class="item__main"><b>רגיל: 8 זוגות</b><small>${best('hard')}</small></span>${icon('back')}</button>
+      </div>`;
+    if (MG.done) return head + `<section class="card tg-end"><div class="big-stars"><span class="stars">${'<i class="on">★</i>'.repeat(3)}</span></div>
+        <h3>${MG.record ? 'שיא חדש!' : 'כל הכבוד!'} ${MG.moves} מהלכים, ${MG.sec} שניות.</h3>
+        <p>${MG.record ? 'זה השיא שלך ברמה הזאת.' : `השיא שלך: ${B[MG.level].moves} מהלכים.`}</p></section>
+      <h2 class="month-h">הזוגות שמצאת</h2>
+      <div class="list">${[...MG.found].map(id => CARDS[id]).filter(Boolean).map(c => `<div class="item"><span class="item__main"><span class="en tg-en">${esc(c.en)}</span><small>${esc(c.he)}</small></span><button class="icon-btn" data-say="${esc(c.en)}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><button class="btn small" data-mem-again>${icon('repeat')} עוד משחק</button><button class="btn ghost small" data-mem-menu>בחירת רמה</button></div>`;
+    return head + `<div class="mem-top"><span>מהלכים: <b data-mem-moves>${MG.moves}</b></span><span>${best(MG.level)}</span></div>
+      <div class="mem-grid ${MG.level}">${MG.cards.map((c, i) => `<button class="mem-card" data-mem="${i}" aria-label="קלף ${i + 1}"><span class="mem-back">?</span><span class="mem-face ${c.side}" ${c.side === 'en' ? 'dir="ltr"' : ''}>${esc(c.t)}</span></button>`).join('')}</div>
+      <button class="btn line small block" data-mem-menu style="margin-top:14px">משחק חדש</button>`;
   }
 
   // ---------- מסך: בדיקת הקראה ----------
@@ -2883,6 +3119,58 @@
         const q = SQ.list[SQ.i];
         setTimeout(() => { if (SQ.mode === 'words') speak(q.w); else if (SQ.mode === 'focus') speak(q[0], { partner: true }); }, 300);
       }
+    }
+    if (view === 'trip') {
+      const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      const T = () => TRIPS.find(x => x.k === TG.k);
+      on('[data-tg-trip]', b => { TG.k = b.dataset.tgTrip; TG.st = -1; TG.end = false; render(); });
+      on('[data-tg-list]', () => { TG.k = ''; TG.st = -1; render(); });
+      on('[data-tg-all]', () => tripStation(T(), 0, true));
+      on('[data-tg-st]', b => tripStation(T(), +b.dataset.tgSt, false));
+      on('[data-tg-next-st]', () => tripStation(T(), TG.st + 1, true));
+      on('[data-tg-again]', () => tripStation(T(), TG.all ? 0 : TG.st, TG.all));
+      on('[data-tg-quit]', () => { ttsStop(); stopListening(); TG.st = -1; TG.end = false; render(); });
+      on('[data-tg-save]', b => {
+        S.mine = S.mine || [];
+        let n = 0;
+        TG.miss.forEach(([en, he]) => {
+          if (S.mine.some(m => m.en.toLowerCase() === en.toLowerCase())) return;
+          const m = { id: 'my-' + Date.now().toString(36) + n, en, he, date: today(), src: 'trip' };
+          S.mine.push(m); addMineCard(m); n++;
+        });
+        save(); b.disabled = true; b.textContent = n ? `נשמר: ${n === 1 ? 'משפט אחד' : `${n} משפטים`}` : 'כבר שמור';
+      });
+      const c = TG.k && TG.st >= 0 && !TG.end ? tripCur() : null;
+      if (c) {
+        on('[data-tg-say]', () => tripSay());
+        on('[data-tg-slow]', () => tripSay(true));
+        on('[data-tg-he]', () => { TG.showHe = true; render(); });
+        on('[data-tg-hint]', () => { TG.hint++; render(); });
+        on('[data-tg-trust]', () => { if (TG.done) return; TG.ok = true; tripScore(TG.hint >= 2 ? 1 : 2); beep(true); render(); });
+        on('[data-tg-mic]', b => tripMic(b));
+        on('[data-tg-pick]', b => {
+          if (TG.pick >= 0) return;
+          const Q = c.Q, opts = c.ST.v[Q[4]], right = opts.indexOf(TG.V[Q[4]]);
+          TG.pick = +b.dataset.tgPick;
+          const ok = TG.pick === right;
+          beep(ok);
+          if (Q[0] === 'p') TG.money = Math.round((TG.money - (TG.V[Q[4]][2] || 0)) * 100) / 100;
+          tripScore(ok ? 3 : 0);
+          if (!ok) TG.miss.push([fill(Q[1], TG.V, 'en'), fill(Q[2], TG.V, 'he')]);
+          render();
+        });
+        on('[data-tg-next]', () => tripNext());
+        // בכל תור חדש: הדמות מדברת פעם אחת
+        const key = TG.k + TG.st + ':' + TG.q;
+        if (TG.said !== key) { TG.said = key; setTimeout(() => { if (TG.said === key && !TG.done) tripSay(); }, 350); }
+      }
+    }
+    if (view === 'memory') {
+      const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      on('[data-mem-go]', b => memStart(b.dataset.memGo));
+      on('[data-mem-again]', () => memStart());
+      on('[data-mem-menu]', () => { MG.cards = []; MG.done = false; render(); });
+      on('[data-mem]', b => memFlip(+b.dataset.mem));
     }
     if (view === 'fast') {
       const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
