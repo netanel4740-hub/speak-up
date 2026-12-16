@@ -683,6 +683,7 @@
     // מילה רגילה (לא מילת דקדוק): מספיק שהיא נשמעת קרוב
     return !SHORT_HARD.has(a) && !SHORT_HARD.has(b) && soundsLike(a, b);
   };
+  const strong = (a, b) => a === b || a + 's' === b || b + 's' === a || homo(a) === homo(b) || (a[0] === 'h' && a.slice(1) === b) || (b[0] === 'h' && b.slice(1) === a);
   // הזיהוי כותב they're כשאמרת their, ו-you're כשאמרת your. בודקים גם את הגרסה הזו
   const ALT_FORMS = [[/\bthey(?:'re| are)\b/gi, 'their'], [/\byou(?:'re| are)\b/gi, 'your'], [/\bwho(?:'s| is)\b/gi, 'whose']];
   const withForms = alts => [...alts, ...alts.flatMap(a => ALT_FORMS.map(([r, w]) => a.replace(r, w)).filter(x => x !== a))];
@@ -721,6 +722,10 @@
       const score = r.T.length ? r.hit.filter(Boolean).length / r.T.length : 0;
       if (score > best.score || !best.H.length) best = { ...r, score, heard: a };
     }
+    // צהוב = עבר, אבל הטלפון לא היה בטוח: המילה לא הופיעה בדיוק בניחוש הראשון שלו (רק משהו דומה, או ניחוש אחר)
+    const topT = withForms((alts || []).slice(0, 1)).map(a => tokens(a));
+    best.near = best.T.map((w, k) => best.hit[k] && !IGNORE.has(w) && !topT.some(H => H.some(h => strong(w, h))));
+    best.top = (alts || [])[0] || best.heard;
     return best;
   }
 
@@ -763,9 +768,10 @@
       const n = tokens(w).length;
       const parts = res.hit.slice(k, k + n);
       k += n;
-      if (n && !parts.every(Boolean)) {
+      const near = n && (res.near || []).slice(k - n, k).some(Boolean);
+      if (n && (!parts.every(Boolean) || near)) {
         const clean = w.replace(/[.,!?]/g, '');
-        return `<button class="miss" data-word="${esc(clean)}" aria-label="השמע את ${esc(clean)}">${esc(w)}</button>`;
+        return `<button class="${near && parts.every(Boolean) ? 'near' : 'miss'}" data-word="${esc(clean)}" aria-label="השמע את ${esc(clean)}">${esc(w)}</button>`;
       }
       return `<span class="${n ? 'hit' : ''}">${esc(w)}</span>`;
     }).join('');
@@ -781,6 +787,7 @@
   const TH_VOICED = new Set(['the', 'this', 'that', 'these', 'those', 'they', 'them', 'their', 'theirs', 'there', 'then', 'than', 'though', 'with',
     'other', 'mother', 'father', 'brother', 'weather', 'together', 'either', 'neither', 'rather', 'without', 'clothes', 'breathe', 'further', 'whether', 'themselves', 'another']);
   function wordTip(w) {
+    if (/^w(or|ere|er)(?=[kdlstn]|$)|[bcdfghjklmnpstvw](ir|ur|er)(?=[^aeiouy]|$)|ear(?=[lnt])/.test(w) && !/^(there|where|here|very|every)$/.test(w)) return ['יש כאן את הצליל ER האמריקאי, כמו ב-work, first, learn. לא אומרים "ווֹרק" עם O. הפה כמעט סגור, קצה הלשון נמשך אחורה בלי לגעת בכלום, ויוצא משהו כמו "וֶרְק", עם R רכה ובלי לגלגל.', false];
     if (/th/.test(w)) return [TH_VOICED.has(w)
       ? 'יש כאן TH עם קול. מוציאים את קצה הלשון קצת בין השיניים, ומפעילים קול. שים יד על הגרון ותרגיש רטט. לא ד׳.'
       : 'יש כאן TH בלי קול. מוציאים את קצה הלשון קצת בין השיניים, ונושפים אוויר. לא ס׳ ולא ט׳.', true];
@@ -796,11 +803,12 @@
   function resultHtml(target, res, passMark = 0.75) {
     const tips = res.score >= 0.95 ? [] : corrections(target, res);
     const ok = passed(res, passMark);
-    const mt = ok ? null : mouthTip(res);
+    const nw = nearWords(res);
+    const mt = ok ? nw.map(w => { const t = wordTip(w); return t && [w, ...t]; }).find(Boolean) : mouthTip(res);
     return `<div class="score">${scoreHtml(target, res)}</div>
       <p class="score-note">${scoreNote(res, passMark)}</p>
-      ${!ok || tips.length ? `<div class="fix">
-        <p><b>שמעתי:</b> <bdi class="en">${esc(res.heard)}</bdi></p>
+      ${!ok || tips.length || nw.length ? `<div class="fix">
+        <p><b>הטלפון כתב:</b> <bdi class="en">${esc(res.top || res.heard)}</bdi></p>
         ${tips.map(t => `<p>${mix(t)}</p>`).join('')}
         ${mt ? `<div class="fix__mouth"><b>איך אומרים <bdi class="en">${esc(mt[0])}</bdi></b><p>${esc(mt[1])}</p>${mt[2] ? '<small>יש תרגול מלא של הצליל הזה במסך "צלילים קשים".</small>' : ''}</div>` : ''}
         ${!ok ? '<p class="fix__how">הקשב לגרסה הנכונה, ותגיד שוב.</p>' : ''}
@@ -4163,11 +4171,11 @@
       if (IGNORE.has(w) || w === 'a') return;
       if (!res.hit[k] && !missed.has(w)) return;
       const r = S.pron[w] || (S.pron[w] = [0, 0, '']);
-      if (res.hit[k]) r[1]++; else { r[0]++; r[2] = today(); }
+      if (res.hit[k] && !(res.near && res.near[k])) r[1]++; else { r[0]++; r[2] = today(); }
     });
     if (!btn.dataset.tried) {
       btn.dataset.tried = '1';
-      const ok = passed(res, mark);
+      const ok = passed(res, mark) && !nearWords(res).length;
       const d = S.pronDays = S.pronDays || {};
       const x = d[today()] || (d[today()] = [0, 0]);
       x[0]++; if (ok) x[1]++;
@@ -4219,7 +4227,8 @@
       heardEl.textContent = micError(err);
     }
   }
-  const scoreNote = (res, mark) => passed(res, mark) ? (res.score >= 0.95 ? 'מושלם!' : 'יפה מאוד!') : res.score >= 0.5 ? 'כמעט! תקן את מה שאדום.' : 'עוד לא. הקשב ונסה שוב.';
+  const nearWords = res => (res.near || []).map((x, k) => x ? res.T[k] : null).filter(Boolean);
+  const scoreNote = (res, mark) => passed(res, mark) ? (res.score < 0.95 ? 'עבר, אבל את המילה באדום הטלפון לא שמע. לחץ עליה כדי לשמוע איך אומרים, ונסה שוב.' : nearWords(res).length ? 'עבר, אבל הטלפון לא היה בטוח במה שבצהוב. לחץ על המילה כדי לשמוע אותה, ונסה שוב.' : 'מושלם! הטלפון הבין כל מילה.') : res.score >= 0.5 ? 'כמעט! תקן את מה שאדום.' : 'עוד לא. הקשב ונסה שוב.';
 
   // שלב 1: לומדים ביטוי
   function stepLearn(s) {

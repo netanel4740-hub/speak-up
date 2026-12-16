@@ -757,3 +757,7 @@ b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding
 .sl-card h3 { margin: 0 0 10px; }
 .sl-ex { margin-top: 12px; box-shadow: none; background: var(--surface-2); }
 .sl-card [data-sl-save] { margin-top: 12px; }
+
+/* מילה שעברה, אבל הטלפון לא היה בטוח בה */
+.score .near { background: #FFF0C2; color: #7A5200; text-decoration: underline dotted; text-underline-offset: 4px; min-height: 40px; }
+[data-theme="night"] .score .near { background: rgb(249 185 20 / .22); color: #FFD66B; }
