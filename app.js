@@ -600,7 +600,7 @@
       try { rec.start(); } catch (err) { reject(err); }
     });
   }
-  function stopListening() { if (rec) { try { rec.abort(); } catch { /* ריק */ } rec = null; } }
+  function stopListening() { if (micSess) micSess.abort(); if (rec) { try { rec.abort(); } catch { /* ריק */ } rec = null; } }
   function micError(err) {
     const m = String(err && err.message);
     if (/not-allowed|service-not-allowed/.test(m)) return 'צריך לאשר גישה למיקרופון. לחץ על סמל המנעול ליד הכתובת, ואפשר "מיקרופון".';
@@ -3021,7 +3021,7 @@
       <section class="card">
         <h3>קול ומיקרופון</h3>
         <label class="switch" style="margin-top:12px"><span><b>קול טבעי</b><br><small style="color:var(--muted)">${CLIP.ready ? 'משפטי הקורס מוקלטים מראש בקול טבעי. משפטים שכתבת בעצמך מוקראים בקול של הטלפון.' : 'הקבצים עוד לא נטענו. צריך חיבור לאינטרנט בפעם הראשונה.'}</small></span><input type="checkbox" data-clips ${clipsOn() ? 'checked' : ''} aria-label="קול טבעי"></label>
-        ${CAN_REC && SR ? `<label class="switch" style="margin-top:12px"><span><b>אוזן שנייה</b><br><small style="color:var(--muted)">כשגוגל לא מבין אותך, מנוע נוסף בתוך הטלפון מקשיב לאותה הקלטה ומכריע. יורד פעם אחת, בערך 60 מגה, עדיף בוויי-פיי.</small>${st.ear2 !== false ? `<br><small data-e2-status style="color:var(--ok);font-weight:700">${e2State === 'ready' ? 'מוכנה, ושמורה בטלפון.' : e2State === 'loading' ? `מוריד: ${e2Pct}%` : e2State === 'fail' ? 'לא הצלחתי להוריד. בדוק אינטרנט.' : 'תרד בפעם הראשונה שתדבר.'}</small>` : ''}</span><input type="checkbox" data-ear2 ${st.ear2 !== false ? 'checked' : ''} aria-label="אוזן שנייה"></label>` : ''}
+        ${CAN_REC && SR ? `<label class="switch" style="margin-top:12px"><span><b>אוזן שנייה (ניסיוני)</b><br><small style="color:var(--muted)">כבויה כברירת מחדל. כשגוגל לא מבין אותך, מנוע נוסף בתוך הטלפון מקשיב לאותה הקלטה ומכריע. יורד פעם אחת, בערך 60 מגה, עדיף בוויי-פיי.</small>${st.ear2 === true ? `<br><small data-e2-status style="color:var(--ok);font-weight:700">${e2State === 'ready' ? 'מוכנה, ושמורה בטלפון.' : e2State === 'loading' ? `מוריד: ${e2Pct}%` : e2State === 'fail' ? 'לא הצלחתי להוריד. בדוק אינטרנט.' : 'תרד בפעם הראשונה שתדבר.'}</small>` : ''}</span><input type="checkbox" data-ear2 ${st.ear2 === true ? 'checked' : ''} aria-label="אוזן שנייה"></label>` : ''}
         <label class="field" style="margin-top:12px"><span>${clipsOn() ? 'הקול של הטלפון (למשפטים שלך)' : 'הקול שמקריא'}</span><select data-voice>${vopts}</select></label>
         <div class="field"><span>מהירות דיבור</span><div class="chips"><button class="chip ${st.rate === 'normal' ? 'on' : ''}" data-rate="normal">רגילה</button><button class="chip ${st.rate === 'slow' ? 'on' : ''}" data-rate="slow">איטית</button></div></div>
         <div class="row"><button class="btn ghost small" data-test-voice>${icon('speaker')} בדיקת קול</button><button class="btn ghost small" data-test-mic>${icon('mic')} בדיקת מיקרופון</button></div>
@@ -4227,13 +4227,13 @@
   }
   // ---------- האוזן השנייה ----------
   // כשגוגל לא מבין מבטא, מנוע נוסף בתוך הטלפון (ear2.js) מקשיב להקלטה של אותו ניסיון ומכריע
-  const ear2On = () => S.settings.ear2 !== false && CAN_REC;
+  const ear2On = () => S.settings.ear2 === true && CAN_REC; // ניסיוני: כבוי עד שמדליקים בהגדרות
   let E2 = null, e2State = '', e2Pct = 0;
   function ear2Load() {
     if (!ear2On()) return Promise.resolve(null);
     if (!E2) {
       e2State = 'loading';
-      E2 = import('./ear2.js?v=43').then(m => m.load(p => { e2Pct = p; const el = document.querySelector('[data-e2-status]'); if (el) el.textContent = `מוריד: ${p}%`; }).then(() => {
+      E2 = import('./ear2.js?v=44').then(m => m.load(p => { e2Pct = p; const el = document.querySelector('[data-e2-status]'); if (el) el.textContent = `מוריד: ${p}%`; }).then(() => {
         e2State = 'ready';
         const el = document.querySelector('[data-e2-status]'); if (el) el.textContent = 'מוכנה, ושמורה בטלפון.';
         return m;
@@ -4246,7 +4246,7 @@
   function ear2Warm() {
     if (e2Asked || !ear2On()) return;
     e2Asked = true;
-    import('./ear2.js?v=43').then(m => m.cached()).then(c => { if (!c) toast('מוריד את האוזן השנייה. פעם אחת, בערך 60 מגה.'); }).catch(() => {});
+    import('./ear2.js?v=44').then(m => m.cached()).then(c => { if (!c) toast('מוריד את האוזן השנייה. פעם אחת, בערך 60 מגה.'); }).catch(() => {});
     ear2Load().catch(() => {});
   }
   const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), ms))]);
@@ -4263,7 +4263,7 @@
     lastRec = blob ? { blob, url: URL.createObjectURL(blob) } : null;
   }
   async function capStart() {
-    if (!CAN_REC || S.settings.micParBad) return null;
+    if (!ear2On() || S.settings.micParBad) return null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream), chunks = [];
@@ -4271,6 +4271,7 @@
       mr.start();
       const end = () => stream.getTracks().forEach(t => t.stop());
       return {
+        stream,
         stop: () => new Promise(res => {
           if (mr.state !== 'recording') { end(); return res(null); }
           mr.onstop = () => { end(); res(chunks.length ? new Blob(chunks, { type: mr.mimeType || 'audio/webm' }) : null); };
@@ -4298,29 +4299,131 @@
   });
   const cmpBtn = target => lastRec ? `<button class="btn ghost block" data-cmp-self="${esc(target)}">${icon('headphones')} <span>שמע אותי מול הדוברת</span></button>` : '';
 
+  // מזהה מתי אתה מדבר ומתי שקט, מתוך ההקלטה
+  function makeVad(stream) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize), hist = [];
+      let spoke = false, last = Date.now(), n = 0;
+      const iv = setInterval(() => {
+        if (ctx.state !== 'running') return;
+        an.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        n++;
+        hist.push(rms); if (hist.length > 60) hist.shift();
+        // רעש הרקע = מה ששקט ב-3 השניות האחרונות. דיבור = הרבה מעליו
+        const floor = [...hist].sort((a, b) => a - b)[Math.floor(hist.length * 0.1)] || 0;
+        if (rms > Math.max(0.012, floor * 2.5)) { spoke = true; last = Date.now(); }
+      }, 50);
+      return { ok: () => ctx.state === 'running' && n > 4, spoke: () => spoke, silentFor: () => Date.now() - last, close: () => { clearInterval(iv); try { ctx.close(); } catch { /* ריק */ } } };
+    } catch { return null; }
+  }
+  // קטע אחד של גוגל: מקשיב עד שהוא עוצר
+  function srSeg(onText, onStart) {
+    const r = new SR();
+    r.lang = 'en-US';
+    r.interimResults = true;
+    r.maxAlternatives = 10;
+    r.continuous = false;
+    let alts = [], failed = null;
+    const seen = new Set();
+    const p = new Promise(res => {
+      r.onresult = e => {
+        const R = Array.from(e.results);
+        if (!R.length) return;
+        const best = R.map(x => x[0].transcript).join(' ').trim();
+        onText(best);
+        const last = R[R.length - 1], head = R.slice(0, -1).map(x => x[0].transcript).join(' ');
+        alts = [best, ...Array.from(last).slice(1).map(a => (head + ' ' + a.transcript).trim())];
+        alts.forEach(a => seen.add(a));
+      };
+      r.onerror = e => { failed = e.error; };
+      r.onstart = () => { if (onStart) onStart(); };
+      r.onend = () => res({ alts: [...new Set([...alts, ...seen])].filter(Boolean), failed });
+    });
+    try { r.start(); } catch (err) { return { r, p: Promise.resolve({ alts: [], failed: 'start' }) }; }
+    return { r, p };
+  }
+  let micSess = null;
+  async function listenLong(onText, onStart) {
+    if (!SR) throw new Error('unsupported');
+    if (TTS) ttsStop();
+    stopListening();
+    const cap = await capStart();
+    const vad = cap && cap.stream ? makeVad(cap.stream) : null;
+    const segs = [];
+    let finished = false, cur = null, err = null, aborted = false;
+    const t0 = Date.now();
+    const show = t => onText([...segs.map(x => x.alts[0] || ''), t || ''].join(' ').replace(/\s+/g, ' ').trim());
+    let doneRes;
+    const done = new Promise(r => { doneRes = r; });
+    const finish = () => { if (finished) return; finished = true; try { if (cur) cur.r.stop(); } catch { /* ריק */ } doneRes(); };
+    micSess = { finish, abort: () => { aborted = true; try { if (cur) cur.r.abort(); } catch { /* ריק */ } finish(); } };
+    const loop = (async () => {
+      let first = true;
+      while (!finished) {
+        cur = srSeg(show, first ? onStart : null);
+        first = false;
+        rec = cur.r;
+        const out = await cur.p;
+        rec = null;
+        if (out.failed && !['no-speech', 'aborted'].includes(out.failed)) { err = out.failed; finish(); break; }
+        if (out.alts.length) segs.push(out);
+        if (finished) break;
+        // גוגל עצר. בלי הקלטה אי אפשר לדעת אם עוד מדברים, אז מסיימים כמו קודם
+        if (!vad || !vad.ok() || (vad.spoke() && vad.silentFor() > 1200) || Date.now() - t0 > 20000) { finish(); break; }
+        await new Promise(r => setTimeout(r, 60));
+      }
+    })();
+    // סיימת לדבר = שקט של שנייה וחצי אחרי שדיברת
+    const timer = setInterval(() => {
+      if (!vad || !vad.ok()) return;
+      if ((vad.spoke() && vad.silentFor() > 1500) || (!vad.spoke() && Date.now() - t0 > 9000) || Date.now() - t0 > 20000) finish();
+    }, 100);
+    await done;
+    clearInterval(timer);
+    await Promise.race([loop, new Promise(r => setTimeout(r, 2500))]);
+    rec = null;
+    micSess = null;
+    if (vad) vad.close();
+    const blob = cap ? await cap.stop() : null;
+    if (err) { const e = new Error(err); e.cap = !!cap; throw e; }
+    // כל הקטעים ביחד: כמה גרסאות של כל קטע, מחוברות
+    let alts = [];
+    for (const sg of segs) alts = alts.length ? alts.slice(0, 4).flatMap(a => sg.alts.slice(0, 4).map(b => a + ' ' + b)) : sg.alts.slice(0, 10);
+    return { alts, blob: aborted ? null : blob, aborted };
+  }
+
   async function runMic(target, onDone, trustMark = 0) {
     const btn = $('[data-mic]');
     const heardEl = $('[data-heard]');
     const lbl = $('[data-mic-label]');
     if (recSelf) recSelf.cancel();
+    // לחיצה בזמן שמקשיבים = סיימתי לדבר
+    if (micSess) { micSess.finish(); return; }
     if (rec) { stopListening(); return; }
     ear2Warm();
     const mark = trustMark || 0.75;
     btn.classList.add('on');
     lbl.textContent = 'רגע...';
     heardEl.textContent = '';
-    const cap = await capStart();
-    let blob = null;
     try {
-      let alts;
-      try { alts = await listen(t => { heardEl.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו'; }); }
-      finally { blob = cap ? await cap.stop() : null; }
+      const L = await listenLong(t => { heardEl.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו. לחץ כשסיימת'; });
+      if (L.aborted || !btn.isConnected) return;
+      const alts = L.alts, blob = L.blob;
       setLastRec(blob);
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
       let res = alts.length ? scoreSpeech(target, alts) : null;
-      // עצרת באמצע לחשוב, והטלפון סגר את המיקרופון? ממשיכים להקשיב להמשך, ומחברים
-      if (res && !passed(res, mark) && cutShort(res)) {
+      // בלי הקלטה (בטלפון שלא מאפשר): עצרת באמצע, והטלפון סגר? ממשיכים להקשיב להמשך, ומחברים
+      if (!blob && res && !passed(res, mark) && cutShort(res)) {
         const said = res.heard;
         btn.classList.add('on');
         lbl.textContent = 'ממשיך להקשיב, תגיד את ההמשך';
@@ -4365,7 +4468,7 @@
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
       // בטלפון הזה אי אפשר להקליט ולזהות ביחד: מוותרים על ההקלטה, ומנסים שוב
-      if (cap && /audio-capture/.test(String(err && err.message)) && !S.settings.micParBad) {
+      if (err && err.cap && /audio-capture/.test(String(err.message)) && !S.settings.micParBad) {
         S.settings.micParBad = true; save();
         return runMic(target, onDone, trustMark);
       }

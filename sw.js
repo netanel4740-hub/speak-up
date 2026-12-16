@@ -1,5 +1,5 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v43';
+const CACHE = 'speakup-v44';
 // קבצי הקול לא משתנים לעולם (השם שלהם נגזר מהמשפט), אז שומרים אותם בנפרד, גם אחרי עדכון
 const AUDIO = 'speakup-audio-v1';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'trips.js', 'slang.js', 'say-he.js', 'ear2.js', 'icon.svg', 'manifest.webmanifest'];
