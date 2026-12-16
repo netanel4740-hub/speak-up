@@ -423,6 +423,55 @@
   };
   const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
+  // ---------- קול: קבצי שמע מוכנים ----------
+  // לכל משפט ומילה בקורס יש קובץ שמע מוכן, בקול טבעי אחד (ובשיחות, הדמות השנייה בקול של גבר).
+  // קובץ שמע מתנגן כמו מוזיקה, ולכן לא נחתך בבלוטוס. אין קובץ (משפט שכתבת בעצמך)? מקריאים כמו קודם.
+  const CLIP = { w: new Set(), m: new Set(), ready: false };
+  fetch('audio/index.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    CLIP.w = new Set(j.w); CLIP.m = new Set(j.m); CLIP.ready = true;
+  }).catch(() => { /* בלי קבצים: מקריאים כמו קודם */ });
+  const clipKey = t => { const s = String(t).toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim(); return s ? s + (/\?\s*$/.test(t) ? '?' : '') : ''; };
+  const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const clipName = k => fnv(k).toString(36) + fnv([...k].reverse().join('')).toString(36);
+  const clipsOn = () => S.settings.clips !== false;
+  function clipUrl(text, partner) {
+    if (!CLIP.ready || !clipsOn()) return null;
+    const k = clipKey(text);
+    if (!k) return null;
+    const n = clipName(k);
+    if (partner && CLIP.m.has(n)) return `audio/${n}-m.mp3`;
+    if (CLIP.w.has(n)) return `audio/${n}.mp3`;
+    return null;
+  }
+  const clipEl = typeof Audio === 'function' ? new Audio() : null;
+  if (clipEl) clipEl.preload = 'auto';
+  let clipDone = null;
+  const clipBusy = () => !!clipEl && !!clipDone;
+  function clipStop() {
+    if (!clipEl) return;
+    try { clipEl.pause(); } catch { /* ריק */ }
+    const d = clipDone; clipDone = null;
+    if (d) d(true);
+  }
+  // מנגן קובץ. מחזיר true אם נוגן (או נעצר), false אם לא הצליח, ואז מקריאים במקום
+  function clipPlay(url, rate = 1) {
+    return new Promise(res => {
+      clipStop();
+      let fin = false;
+      const end = ok => { if (fin) return; fin = true; clearTimeout(hard); clipEl.onended = clipEl.onerror = null; if (clipDone === end) clipDone = null; res(ok); };
+      clipDone = end;
+      clipEl.onended = () => end(true);
+      clipEl.onerror = () => end(false);
+      const hard = setTimeout(() => end(true), 30000);
+      clipEl.src = url;
+      try { clipEl.preservesPitch = true; clipEl.playbackRate = rate; } catch { /* ריק */ }
+      const pr = clipEl.play();
+      if (pr && pr.catch) pr.catch(() => end(false));
+    });
+  }
+  const clipRate = opt => opt.rate ? Math.min(1.3, opt.rate * 0.95) : opt.slow ? 0.7 : S.settings.rate === 'slow' ? 0.85 : 1;
+
   // ---------- קול: הקראה ----------
   const TTS = 'speechSynthesis' in window;
   const ANDROID = /Android/i.test(navigator.userAgent);
@@ -472,6 +521,7 @@
   let ttsTimer = 0, ttsWait = null;
   // עוצר הקראה, וגם הקראה שמחכה לרגע הקטן. מי שחיכה לה לא נשאר תקוע
   function ttsStop() {
+    clipStop();
     if (!TTS) return;
     if (ttsTimer) { clearTimeout(ttsTimer); ttsTimer = 0; const w = ttsWait; ttsWait = null; if (w && w.onend) w.onend(); }
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -485,6 +535,17 @@
     else speechSynthesis.speak(u);
   }
   function speak(text, opt = {}) {
+    const url = clipUrl(text, opt.partner);
+    if (url) {
+      const now = Date.now();
+      if (text === lastSay.t && now - lastSay.at < 900 && clipBusy()) return Promise.resolve();
+      lastSay = { t: text, at: now };
+      if (TTS && (speechSynthesis.speaking || speechSynthesis.pending || ttsTimer)) { const t = ttsTimer; ttsTimer = 0; clearTimeout(t); const w = ttsWait; ttsWait = null; if (w && w.onend) w.onend(); speechSynthesis.cancel(); }
+      return clipPlay(url, clipRate(opt)).then(ok => ok ? undefined : ttsSpeak(text, opt));
+    }
+    return ttsSpeak(text, opt);
+  }
+  function ttsSpeak(text, opt = {}) {
     return new Promise(resolve => {
       if (!TTS) return resolve();
       // אותו משפט פעמיים ברצף: לא קוטעים את הראשון באמצע
@@ -2414,6 +2475,20 @@
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function utter(text, o = {}) {
+    const url = !o.he && clipUrl(text, o.partner);
+    if (url) return (async () => {
+      const myTok = DR.tok;
+      if (TTS && (speechSynthesis.speaking || speechSynthesis.pending)) await ttsIdle(6000);
+      if (myTok !== DR.tok) return;
+      plog(`קובץ "${text.slice(0, 28)}"`);
+      const iv = setInterval(() => { if (myTok !== DR.tok) clipStop(); }, 150);
+      const ok = await clipPlay(url, o.slow || DR.slow ? 0.8 : 1);
+      clearInterval(iv);
+      if (!ok && myTok === DR.tok) { plog('הקובץ לא נוגן, מקריא במקום'); return utterTTS(text, o); }
+    })();
+    return utterTTS(text, o);
+  }
+  function utterTTS(text, o = {}) {
     if (!TTS) return wait(1500);
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(text);
@@ -2454,10 +2529,10 @@
   // מחכים שהטלפון יסיים לדבר (למשל לפני שפותחים מיקרופון)
   function ttsIdle(max = 4000) {
     return new Promise(r => {
-      if (!TTS) return r();
+      if (!TTS && !clipBusy()) return r();
       let n = 0, quiet = 0;
       const iv = setInterval(() => {
-        if (speechSynthesis.speaking || speechSynthesis.pending) quiet = 0; else quiet++;
+        if ((TTS && (speechSynthesis.speaking || speechSynthesis.pending)) || clipBusy()) quiet = 0; else quiet++;
         if (quiet >= 2 || (n += 100) >= max) { clearInterval(iv); r(); }
       }, 100);
     });
@@ -2817,7 +2892,8 @@
       ${remindCard(false)}
       <section class="card">
         <h3>קול ומיקרופון</h3>
-        <label class="field" style="margin-top:12px"><span>הקול שמקריא</span><select data-voice>${vopts}</select></label>
+        <label class="switch" style="margin-top:12px"><span><b>קול טבעי</b><br><small style="color:var(--muted)">${CLIP.ready ? 'משפטי הקורס מוקלטים מראש בקול טבעי. משפטים שכתבת בעצמך מוקראים בקול של הטלפון.' : 'הקבצים עוד לא נטענו. צריך חיבור לאינטרנט בפעם הראשונה.'}</small></span><input type="checkbox" data-clips ${clipsOn() ? 'checked' : ''} aria-label="קול טבעי"></label>
+        <label class="field" style="margin-top:12px"><span>${clipsOn() ? 'הקול של הטלפון (למשפטים שלך)' : 'הקול שמקריא'}</span><select data-voice>${vopts}</select></label>
         <div class="field"><span>מהירות דיבור</span><div class="chips"><button class="chip ${st.rate === 'normal' ? 'on' : ''}" data-rate="normal">רגילה</button><button class="chip ${st.rate === 'slow' ? 'on' : ''}" data-rate="slow">איטית</button></div></div>
         <div class="row"><button class="btn ghost small" data-test-voice>${icon('speaker')} בדיקת קול</button><button class="btn ghost small" data-test-mic>${icon('mic')} בדיקת מיקרופון</button></div>
         <p class="heard" data-mic-out></p>
@@ -3251,6 +3327,7 @@
       app.querySelector('[data-set="name"]').addEventListener('change', e => { st.name = e.target.value.trim() || 'נתנאל'; save(); toast('נשמר'); });
       app.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => { st.goal = +b.dataset.goal; save(); render(); }));
       app.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => { st.rate = b.dataset.rate; save(); render(); speak('How are you today?'); }));
+      app.querySelector('[data-clips]').addEventListener('change', e => { st.clips = e.target.checked; save(); render(); speak('Hello! Nice to meet you.'); });
       app.querySelector('[data-voice]').addEventListener('change', e => { st.voice = e.target.value; save(); speak('Hello! Nice to meet you.'); });
       app.querySelector('[data-test-voice]').addEventListener('click', () => speak('Hello! Nice to meet you.'));
       app.querySelector('[data-test-mic]').addEventListener('click', async () => {
