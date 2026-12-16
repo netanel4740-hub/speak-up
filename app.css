@@ -733,3 +733,27 @@ b.st { color: var(--ink); background: var(--accent); border-radius: 6px; padding
 .mem-card.up .mem-face { transform: rotateY(0); }
 .mem-card.found .mem-face { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
 .mem-grid.hard .mem-face { font-size: 15px; }
+
+/* ---------- התרגול של היום ---------- */
+.item.daily { border: 2px solid var(--accent); }
+.item.daily.locked { border-style: dashed; border-color: var(--line); opacity: .8; }
+.item.daily.locked .badge .i { width: 22px; height: 22px; }
+.item.daily.done { border-color: var(--ok); background: var(--ok-bg); }
+.all-practice { margin-top: 18px; }
+.dplan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
+.dplan__d { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 4px; border-radius: 12px; background: var(--surface-2); color: var(--ink); text-decoration: none; text-align: center; min-height: 92px; }
+.dplan__d small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.dplan__d b { font-size: 12.5px; line-height: 1.25; }
+.dplan__d.now { background: var(--accent); }
+.dplan__d.now small { color: var(--ink); }
+.dplan__d.done { background: var(--ok-bg); }
+.dplan__d .i { width: 16px; height: 16px; color: var(--ok); margin: 0 auto; }
+@media (max-width: 420px) {
+  .dplan { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ---------- סלנג ---------- */
+.sl-card .tg-line { margin-bottom: 14px; font-size: 22px; }
+.sl-card h3 { margin: 0 0 10px; }
+.sl-ex { margin-top: 12px; box-shadow: none; background: var(--surface-2); }
+.sl-card [data-sl-save] { margin-top: 12px; }

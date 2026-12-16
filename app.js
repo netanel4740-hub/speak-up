@@ -136,6 +136,7 @@
     d.sec += Math.min(sec, 45 * 60);
     d.xp += correct;
     d.sessions++;
+    try { const rn = route().name; if (DAILY[rn] && rn === dailyKey() && !dailyDone()) markDaily(); } catch { /* ריק */ }
     save();
   }
   function streak() {
@@ -856,11 +857,11 @@
     const [name, arg] = h.split('/');
     return { name: name || 'home', arg };
   }
-  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'fast') { FA.quiz = null; FA.open = ''; } if (route().name !== 'trip') { TG.k = ''; TG.st = -1; TG.end = false; } if (route().name !== 'memory') { MG.cards = []; MG.done = false; } if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
+  window.addEventListener('hashchange', () => { if (route().name !== 'drive') driveStop(); if (route().name !== 'flow') flowStop(); if (route().name !== 'stress') SQ.mode = ''; if (route().name !== 'fast') { FA.quiz = null; FA.open = ''; } if (route().name !== 'trip') { TG.k = ''; TG.st = -1; TG.end = false; } if (route().name !== 'memory') { MG.cards = []; MG.done = false; } if (route().name !== 'slang') SL.list = null; if (route().name !== 'ttstest' && TT.stage === 'play') ttStop(); if (!player) render(); });
 
   function nav(active) {
     const items = [['home', 'היום', 'home'], ['path', 'מסלול', 'path'], ['drive', 'נסיעה', 'headphones'], ['words', 'מילים', 'book'], ['settings', 'הגדרות', 'settings']];
-    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress', 'fast', 'trip', 'memory'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
+    return `<nav class="nav" aria-label="ניווט ראשי">${items.map(([r, l, i]) => `<a href="#/${r}" class="${active === r || (active === 'unit' && r === 'path') || (['talk', 'report', 'mine', 'sounds', 'plan', 'say', 'myday', 'mistakes', 'flow', 'stress', 'fast', 'trip', 'memory', 'more', 'slang'].includes(active) && r === 'home') || (active === 'ttstest' && r === 'settings') ? 'on' : ''}" ${active === r ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></a>`).join('')}</nav>`;
   }
 
   function applyTheme() {
@@ -872,7 +873,7 @@
   function render() {
     applyTheme();
     const r = route();
-    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress, fast: viewFast, trip: viewTrip, memory: viewMemory };
+    const views = { myday: viewMyday, home: viewHome, path: viewPath, unit: viewUnit, drive: viewDrive, talk: viewTalk, report: viewReport, mine: viewMine, sounds: viewSounds, say: viewSay, plan: viewPlan, words: viewWords, settings: viewSettings, ttstest: viewTtsTest, mistakes: viewMistakes, flow: viewFlow, stress: viewStress, fast: viewFast, trip: viewTrip, memory: viewMemory, more: viewMore, slang: viewSlang };
     const v = views[r.name] || viewHome;
     app.innerHTML = `<main class="shell">${v(r.arg)}</main>${nav(r.name)}`;
     bind(r.name);
@@ -933,10 +934,6 @@
         ${icon('back')}</button>` : '';
 
     const Y = S.yday !== today() ? ydayInfo() : null;
-    const eve = new Date().getHours() >= 17 && learnedIds().length && !(S.myday && S.myday.date === today() && S.myday.sent) ? `<a class="item yday" href="#/myday">
-        <span class="badge now">${icon('pen')}</span>
-        <span class="item__main"><b>היום שלך באנגלית</b><small>3 שאלות קצרות על היום שלך. עונים בקול, והמורה מתקן.</small></span>
-        ${icon('back')}</a>` : '';
     const yday = Y ? `<button class="item yday" data-yday>
         <span class="badge now">${icon('mic')}</span>
         <span class="item__main"><b>${Y.title}: ${Y.ids.length} משפטים</b><small>דקה או שתיים. תגיד כל אחד לבד מעברית, לפני שיעור חדש.</small></span>
@@ -949,6 +946,7 @@
         <span class="item__main"><b>דיבור רציף: 3 דקות</b><small>${flAgo === null ? 'פעמיים בשבוע. מדברים דקה בלי לעצור, ואז שוב מהר יותר.' : `פעמיים בשבוע. בפעם האחרונה: לפני ${flAgo} ימים, ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה.`}</small></span>
         ${icon('back')}</a>` : '';
     const FC = forecastInfo();
+    const daily = S.placed || doneCount() ? dailyItem(doneToday || !L) : '';
     const planStrip = PI ? `<a class="item" href="#/plan">
         <span class="badge ${PI.behind > 0 || (PI.left && PI.mem.weak) ? 'late' : 'done'}">${icon('flag')}</span>
         <span class="item__main"><b>${esc(PI.status[0])}</b><small>יעד: ${fmtDate(PI.target)} · ${!PI.left ? 'הקורס הושלם' : FC && FC.end ? `בקצב שלך: ${fmtMonth(FC.end)}` : `${PI.perWeek} שיעורים בשבוע`}</small></span>
@@ -980,7 +978,7 @@
     return `
       <header class="top"><div><small>${greeting()}</small><h1>${esc(S.settings.name)}</h1></div></header>
       ${hero}
-      ${yday || eve || flowItem || planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${yday}${eve}${flowItem}${planStrip}${review}${quick}</div>` : ''}
+      ${daily || yday || planStrip || review || quick ? `<div class="list" style="margin-bottom:14px">${daily}${yday}${planStrip}${review}${quick}</div>` : ''}
       ${S.placed || doneCount() ? rulerHtml() : ''}
       ${phraseDay}
       <div class="tiles">
@@ -995,27 +993,8 @@
         <div class="week">${week.join('')}</div>
       </section>
       ${!S.settings.remind && S.placed ? remindCard(true) : ''}
-      <h2 class="month-h">משחקים</h2>
-      <div class="more">
-        <a href="#/trip"><span class="badge now">${icon('flag')}</span><b>טיולים באנגלית</b><small>${(() => { const open = TRIPS.filter(tripOpen).length; return `${open} מתוך ${TRIPS.length} טיולים פתוחים · מדברים עם הדמויות`; })()}</small></a>
-        <a href="#/memory"><span class="badge now">${icon('star')}</span><b>משחק הזיכרון</b><small>${S.memBest && (S.memBest.easy || S.memBest.hard) ? `השיא שלך: ${(S.memBest.easy || S.memBest.hard).moves} מהלכים` : 'מוצאים זוגות: אנגלית ועברית'}</small></a>
-      </div>
-      <h2 class="month-h">עוד דרכים לתרגל</h2>
-      <div class="more">
-        <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
-        <a href="#/mistakes"><span class="badge now">${icon('repeat')}</span><b>המשפטים שטעיתי בהם</b><small>${missIds().length ? `${missIds().length === 1 ? 'משפט אחד' : `${missIds().length} משפטים`} לתקן` : 'כל טעות נשמרת כאן לתרגול'}</small></a>
-        <a href="#/drive"><span class="badge now">${icon('headphones')}</span><b>האזנה בנסיעה</b><small>פודקאסט, שמע וחזור ושיחות ברמה שלך</small></a>
-        <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>משימה בקול, והמורה מתקן אותך</small></a>
-        <a href="#/flow"><span class="badge now">${icon('clock')}</span><b>דיבור רציף</b><small>${(S.flow || []).length ? `בפעם האחרונה: ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה` : 'מדברים בלי לעצור, ואז שוב מהר יותר'}</small></a>
-        <a href="#/stress"><span class="badge now">${icon('speaker')}</span><b>הטעמה ומנגינה</b><small>איזה חלק במילה אומרים חזק</small></a>
-        <a href="#/fast"><span class="badge now">${icon('headphones')}</span><b>אנגלית במהירות אמיתית</b><small>gonna, wanna, ואיך מילים מתחברות</small></a>
-        <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
-        <button data-swap><span class="badge now">${icon('repeat')}</span><b>תחליף מילה</b><small>בונים משפטים חדשים ממשפטים שאתה מכיר</small></button>
-        <a href="#/myday"><span class="badge now">${icon('pen')}</span><b>היום שלי באנגלית</b><small>${S.myday && S.myday.date === today() && S.myday.sent ? 'סיפרת היום. כל הכבוד!' : '3 שאלות על היום שלך, והמורה מתקן'}</small></a>
-        <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
-        <a href="#/say"><span class="badge now">${icon('speaker')}</span><b>ההגייה שלי</b><small>${hardSay().length ? `${hardSay().length} מילים לחזק` : firstTry().pct != null ? `הטלפון מבין אותך ב-${firstTry().pct}%` : 'מה הטלפון מבין, ומה לחזק'}</small></a>
-        <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
-      </div>`;
+      <a class="item all-practice" href="#/more"><span class="badge now">${icon('book')}</span>
+        <span class="item__main"><b>כל התרגולים</b><small>משחקים, סלנג, שיחה עם מורה, הגייה ועוד ${'·'} מתי שבא לך</small></span>${icon('back')}</a>`;
   }
 
   // ---------- מסך: שיחה חופשית עם מורה ----------
@@ -1848,6 +1827,142 @@
     return head + `<div class="mem-top"><span>מהלכים: <b data-mem-moves>${MG.moves}</b></span><span>${best(MG.level)}</span></div>
       <div class="mem-grid ${MG.level}">${MG.cards.map((c, i) => `<button class="mem-card" data-mem="${i}" aria-label="קלף ${i + 1}"><span class="mem-back">?</span><span class="mem-face ${c.side}" ${c.side === 'en' ? 'dir="ltr"' : ''}>${esc(c.t)}</span></button>`).join('')}</div>
       <button class="btn line small block" data-mem-menu style="margin-top:14px">משחק חדש</button>`;
+  }
+
+  // ---------- התרגול של היום ----------
+  // אחרי השיעורים: תרגול אחד של 5 דקות, כל יום משהו אחר. בתוך שבועיים עוברים על הכל.
+  // [שם, מה עושים, אייקון]
+  const DAILY = {
+    flow: ['דיבור רציף', 'נושא אחד, מדברים בלי לעצור', 'clock'],
+    stress: ['הטעמה ומנגינה', 'תרגיל קצר: איפה הכוח במילה', 'speaker'],
+    trip: ['טיול באנגלית', 'תחנה אחת בטיול', 'flag'],
+    talk: ['שיחה עם המורה', 'שיחה קצרה בקול', 'chat'],
+    slang: ['יום סלנג', '5 ביטויים שאמריקאים אומרים כל הזמן', 'chat'],
+    mistakes: ['המשפטים שטעיתי בהם', 'מתקנים את המשפטים שנתקעת בהם', 'repeat'],
+    myday: ['היום שלי באנגלית', '3 שאלות על היום שלך', 'pen'],
+    fast: ['אנגלית במהירות אמיתית', 'נושא אחד, ו"מה הוא אמר?"', 'headphones'],
+    say: ['ההגייה שלי', 'המילים שהטלפון לא הבין', 'mic'],
+    memory: ['משחק הזיכרון', 'משחק אחד', 'star'],
+    sounds: ['צלילים קשים', 'צליל אחד שישראלים מתבלבלים בו', 'mic']
+  };
+  // לפי היום בשבוע (ראשון = 0). שבוע אחד כך, ושבוע אחד כך
+  const DAILY_WEEKS = [
+    ['flow', 'stress', 'trip', 'talk', 'slang', 'mistakes', 'myday'],
+    ['flow', 'fast', 'trip', 'say', 'slang', 'memory', 'myday']
+  ];
+  const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  function dailyKey(d = today()) {
+    const dt = new Date(d + 'T12:00:00');
+    const wk = Math.floor((Math.floor(dt.getTime() / 864e5) + 4) / 7);
+    let k = DAILY_WEEKS[wk % 2][dt.getDay()];
+    if (k === 'mistakes' && !missIds().length) k = 'sounds';
+    if (k === 'say' && !hardSay().length) k = 'stress';
+    return k;
+  }
+  const dailyDone = (d = today()) => !!(S.dailyDone && S.dailyDone[d]);
+  function markDaily() {
+    S.dailyDone = S.dailyDone || {};
+    S.dailyDone[today()] = dailyKey();
+    const old = addDays(today(), -60);
+    for (const d of Object.keys(S.dailyDone)) if (d < old) delete S.dailyDone[d];
+  }
+  function dailyItem(ready) {
+    const k = dailyKey(), D = DAILY[k];
+    if (dailyDone()) return `<div class="item daily done"><span class="badge done">${icon('check')}</span>
+        <span class="item__main"><b>התרגול של היום: ${esc(D[0])}</b><small>סיימת. כל הכבוד! מחר: ${esc(DAILY[dailyKey(addDays(today(), 1))][0])}.</small></span></div>`;
+    if (!ready) return `<div class="item daily locked"><span class="badge">${icon('lock')}</span>
+        <span class="item__main"><b>אחרי השיעורים: ${esc(D[0])}</b><small>נפתח כשתסיים את השיעורים של היום · 5 דקות</small></span></div>`;
+    return `<a class="item daily" href="#/${k}"><span class="badge now">${icon(D[2])}</span>
+        <span class="item__main"><b>התרגול של היום: ${esc(D[0])}</b><small>${esc(D[1])} · 5 דקות. לא חובה, ובלי עונש אם מדלגים.</small></span>${icon('back')}</a>`;
+  }
+  // מערכת השבוע: מה בכל יום, ומה כבר עשית
+  function weekPlanHtml() {
+    const t = today(), dow = new Date(t + 'T12:00:00').getDay();
+    return `<div class="dplan">${[0, 1, 2, 3, 4, 5, 6].map(i => {
+      const d = addDays(t, i - dow), k = dailyKey(d), done = dailyDone(d);
+      return `<a class="dplan__d ${d === t ? 'now' : ''} ${done ? 'done' : ''}" href="#/${k}"><small>${DAY_NAMES[i]}</small><b>${esc(DAILY[k][0])}</b>${done ? icon('check') : ''}</a>`;
+    }).join('')}</div>`;
+  }
+
+  // ---------- מסך: כל התרגולים ----------
+  function viewMore() {
+    const PI = planInfo(), FC = forecastInfo();
+    return `<header class="top"><div><small>הכל כאן, מתי שבא לך</small><h1>כל התרגולים</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>
+      <section class="card"><h3>התרגול של כל יום</h3>
+        <p>כל יום, אחרי השיעורים, מחכה לך תרגול אחד של 5 דקות. ככה בתוך שבועיים עוברים על הכל.</p>
+        ${weekPlanHtml()}</section>
+      <h2 class="month-h">משחקים</h2>
+      <div class="more">
+        <a href="#/trip"><span class="badge now">${icon('flag')}</span><b>טיולים באנגלית</b><small>${TRIPS.filter(tripOpen).length} מתוך ${TRIPS.length} טיולים פתוחים · מדברים עם הדמויות</small></a>
+        <a href="#/memory"><span class="badge now">${icon('star')}</span><b>משחק הזיכרון</b><small>${S.memBest && (S.memBest.easy || S.memBest.hard) ? `השיא שלך: ${(S.memBest.easy || S.memBest.hard).moves} מהלכים` : 'מוצאים זוגות: אנגלית ועברית'}</small></a>
+        <a href="#/slang"><span class="badge now">${icon('chat')}</span><b>סלנג</b><small>${Object.keys(S.slangSeen || {}).length ? `למדת ${Object.keys(S.slangSeen).length} מתוך ${SLANG.length} ביטויים` : 'ביטויים שאמריקאים אומרים כל הזמן'}</small></a>
+      </div>
+      <h2 class="month-h">עוד דרכים לתרגל</h2>
+      <div class="more">
+        <a href="#/plan" class="more-plan"><span class="badge now">${icon('flag')}</span><b>מצב אינטנסיבי</b><small>${PI && PI.left ? `${esc(PI.status[0])}${FC && FC.end ? ` · בקצב שלך: ${fmtMonth(FC.end)}` : ''}` : FC && FC.end ? `בקצב שלך תסיים ב${fmtMonth(FC.end)}. רוצה מהר יותר?` : 'קובעים תאריך יעד, ומסיימים מהר יותר'}</small></a>
+        <a href="#/mistakes"><span class="badge now">${icon('repeat')}</span><b>המשפטים שטעיתי בהם</b><small>${missIds().length ? `${missIds().length === 1 ? 'משפט אחד' : `${missIds().length} משפטים`} לתקן` : 'כל טעות נשמרת כאן לתרגול'}</small></a>
+        <a href="#/drive"><span class="badge now">${icon('headphones')}</span><b>האזנה בנסיעה</b><small>פודקאסט, שמע וחזור ושיחות ברמה שלך</small></a>
+        <a href="#/talk"><span class="badge now">${icon('chat')}</span><b>שיחה עם מורה</b><small>משימה בקול, והמורה מתקן אותך</small></a>
+        <a href="#/flow"><span class="badge now">${icon('clock')}</span><b>דיבור רציף</b><small>${(S.flow || []).length ? `בפעם האחרונה: ${flowWpm(S.flow[S.flow.length - 1].r.slice(-1)[0])} מילים בדקה` : 'מדברים בלי לעצור, ואז שוב מהר יותר'}</small></a>
+        <a href="#/stress"><span class="badge now">${icon('speaker')}</span><b>הטעמה ומנגינה</b><small>איזה חלק במילה אומרים חזק</small></a>
+        <a href="#/fast"><span class="badge now">${icon('headphones')}</span><b>אנגלית במהירות אמיתית</b><small>gonna, wanna, ואיך מילים מתחברות</small></a>
+        <a href="#/mine"><span class="badge now">${icon('pen')}</span><b>המשפטים שלי</b><small>${(S.mine || []).length ? `${S.mine.length} משפטים מהחיים שלך` : 'משפטים שאתה אומר ביום-יום'}</small></a>
+        <button data-swap><span class="badge now">${icon('repeat')}</span><b>תחליף מילה</b><small>בונים משפטים חדשים ממשפטים שאתה מכיר</small></button>
+        <a href="#/myday"><span class="badge now">${icon('pen')}</span><b>היום שלי באנגלית</b><small>${S.myday && S.myday.date === today() && S.myday.sent ? 'סיפרת היום. כל הכבוד!' : '3 שאלות על היום שלך, והמורה מתקן'}</small></a>
+        <a href="#/sounds"><span class="badge now">${icon('mic')}</span><b>צלילים קשים</b><small>צלילים שישראלים מתבלבלים בהם</small></a>
+        <a href="#/say"><span class="badge now">${icon('speaker')}</span><b>ההגייה שלי</b><small>${hardSay().length ? `${hardSay().length} מילים לחזק` : firstTry().pct != null ? `הטלפון מבין אותך ב-${firstTry().pct}%` : 'מה הטלפון מבין, ומה לחזק'}</small></a>
+        <a href="#/report"><span class="badge now">${icon('star')}</span><b>הסיכום השבועי</b><small>כמה תרגלת ומה כדאי לחזק. אפשר לשלוח בוואטסאפ.</small></a>
+      </div>`;
+  }
+
+  // ---------- מסך: סלנג ----------
+  // 5 ביטויים בכל פעם: שומעים, מנחשים מה זה אומר באמת, ורואים מה זה אומר מילה במילה
+  const SLANG = window.SLANG || [];
+  const SL = { list: null, i: 0, pick: -1, ok: 0, t0: 0, said: -1, saved: new Set() };
+  function slangStart() {
+    const seen = S.slangSeen || {};
+    const fresh = shuffle(SLANG.filter(x => !seen[x[0]]));
+    const old = shuffle(SLANG.filter(x => seen[x[0]])).sort((a, b) => (seen[a[0]] < seen[b[0]] ? -1 : 1));
+    SL.list = [...fresh, ...old].slice(0, 5).map(x => {
+      const wrong = shuffle(SLANG.filter(y => y !== x)).slice(0, 3).map(y => y[2]);
+      return { x, opts: shuffle([x[2], ...wrong]) };
+    });
+    SL.i = 0; SL.pick = -1; SL.ok = 0; SL.t0 = Date.now(); SL.said = -1; SL.saved = new Set();
+    render();
+  }
+  function viewSlang() {
+    const head = `<header class="top"><div><small>מה אמריקאים באמת אומרים</small><h1>סלנג</h1></div><a class="back" href="#/home" aria-label="חזרה">${icon('back')}</a></header>`;
+    const seen = S.slangSeen || {};
+    if (SL.list && SL.i < SL.list.length) {
+      const q = SL.list[SL.i], [en, lit, real, ex, exHe] = q.x;
+      return head + `<div class="tg-top"><span>ביטוי ${SL.i + 1} מתוך ${SL.list.length}</span></div>
+        <div class="bar tg-bar"><i style="width:${Math.round(SL.i / SL.list.length * 100)}%"></i></div>
+        <section class="card sl-card">
+          <button class="tg-line en" data-sl-play>${esc(en)} ${icon('speaker')}</button>
+          <h3>מה זה אומר באמת?</h3>
+          <div class="list tg-opts">${q.opts.map((o, j) => `<button class="item ${SL.pick >= 0 && o === real ? 'good' : SL.pick === j ? 'bad' : ''}" data-sl-pick="${j}" ${SL.pick >= 0 ? 'disabled' : ''}><span class="item__main"><b>${esc(o)}</b></span></button>`).join('')}</div>
+          ${SL.pick >= 0 ? `<div class="tg-ok ${q.opts[SL.pick] === real ? 'good' : 'bad'}">
+              <b>${q.opts[SL.pick] === real ? 'נכון!' : `לא בדיוק. זה אומר: ${esc(real)}`}</b>
+              <p>מילה במילה: "${esc(lit)}". אבל אמריקאים מתכוונים: <b>${esc(real)}</b>.</p>
+            </div>
+            <div class="item sl-ex"><span class="item__main"><span class="en tg-en">${esc(ex)}</span><small>${esc(exHe)}</small></span><button class="icon-btn" data-say="${esc(ex)}" aria-label="השמע">${icon('speaker')}</button></div>
+            <button class="btn ghost small block" data-sl-save ${SL.saved.has(en) || (S.mine || []).some(m => m.en.toLowerCase() === ex.toLowerCase()) ? 'disabled' : ''}>${icon('check')} ${SL.saved.has(en) ? 'נשמר' : 'שמור למשפטים שלי'}</button>` : ''}
+        </section>
+        ${SL.pick >= 0 ? `<button class="btn block accent" data-sl-next>${SL.i + 1 < SL.list.length ? 'הבא' : 'סיום'}</button>` : ''}
+        <button class="btn line small block" data-sl-quit style="margin-top:10px">יציאה</button>`;
+    }
+    if (SL.list) {
+      return head + `<section class="card tg-end"><div class="big-stars"><span class="stars">${[1, 2, 3].map(i => `<i class="${SL.ok >= [2, 4, 5][i - 1] ? 'on' : ''}">★</i>`).join('')}</span></div>
+          <h3>ניחשת נכון ${SL.ok} מתוך ${SL.list.length}.</h3>
+          <p>נסה להשתמש באחד הביטויים היום, אפילו רק לעצמך.</p></section>
+        <div class="list">${SL.list.map(({ x }) => `<div class="item"><span class="item__main"><span class="en tg-en">${esc(x[0])}</span><small>${esc(x[2])}</small></span><button class="icon-btn" data-say="${esc(x[3])}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>
+        <div class="row" style="margin-top:14px"><button class="btn small" data-sl-start>${icon('repeat')} עוד 5</button><button class="btn ghost small" data-sl-quit>לכל הביטויים</button></div>`;
+    }
+    const known = SLANG.filter(x => seen[x[0]]);
+    return head + `<section class="card"><p>ביטויים שאמריקאים אומרים כל הזמן, בעבודה, ברחוב ובסדרות. מילה במילה הם נשמעים מוזר, אבל כל אחד אומר משהו אחר לגמרי. בכל פעם: 5 ביטויים, ומנחשים מה הם אומרים באמת.</p>
+        <button class="btn block accent" data-sl-start style="margin-top:12px">${icon('play')} 5 ביטויים</button></section>
+      ${known.length ? `<h2 class="month-h">ביטויים שלמדת (${known.length} מתוך ${SLANG.length})</h2>
+      <div class="list">${known.map(x => `<div class="item"><span class="item__main"><span class="en tg-en">${esc(x[0])}</span><small>${esc(x[2])}</small></span><button class="icon-btn" data-say="${esc(x[3])}" aria-label="השמע">${icon('speaker')}</button></div>`).join('')}</div>` : ''}`;
   }
 
   // ---------- מסך: בדיקת הקראה ----------
@@ -3247,6 +3362,38 @@
       on('[data-mem-again]', () => memStart());
       on('[data-mem-menu]', () => { MG.cards = []; MG.done = false; render(); });
       on('[data-mem]', b => memFlip(+b.dataset.mem));
+    }
+    if (view === 'slang') {
+      const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));
+      on('[data-sl-start]', () => slangStart());
+      on('[data-sl-quit]', () => { ttsStop(); SL.list = null; render(); });
+      const q = SL.list && SL.list[SL.i];
+      if (q) {
+        on('[data-sl-play]', () => speak(q.x[0]));
+        on('[data-sl-pick]', b => {
+          if (SL.pick >= 0) return;
+          SL.pick = +b.dataset.slPick;
+          const ok = q.opts[SL.pick] === q.x[2];
+          if (ok) SL.ok++;
+          beep(ok);
+          S.slangSeen = S.slangSeen || {}; S.slangSeen[q.x[0]] = today(); save();
+          render();
+          setTimeout(() => { if (SL.list && SL.list[SL.i] === q) speak(q.x[3]); }, 500);
+        });
+        on('[data-sl-save]', b => {
+          S.mine = S.mine || [];
+          const m = { id: 'my-' + Date.now().toString(36), en: q.x[3], he: `${q.x[4]} (${q.x[0]} = ${q.x[2]})`, date: today(), src: 'slang' };
+          S.mine.push(m); addMineCard(m); save();
+          SL.saved.add(q.x[0]); b.disabled = true; b.textContent = 'נשמר';
+        });
+        on('[data-sl-next]', () => {
+          SL.i++; SL.pick = -1;
+          if (SL.i >= SL.list.length) logDay(Math.min(10 * 60, (Date.now() - SL.t0) / 1000), SL.ok);
+          render();
+        });
+        // בכל ביטוי חדש: משמיעים אותו פעם אחת
+        if (SL.pick < 0 && SL.said !== SL.i) { SL.said = SL.i; setTimeout(() => { if (SL.list && SL.list[SL.i] === q) speak(q.x[0]); }, 300); }
+      }
     }
     if (view === 'fast') {
       const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => fn(b)));

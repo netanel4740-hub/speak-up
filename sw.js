@@ -1,8 +1,8 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v39';
+const CACHE = 'speakup-v40';
 // קבצי הקול לא משתנים לעולם (השם שלהם נגזר מהמשפט), אז שומרים אותם בנפרד, גם אחרי עדכון
 const AUDIO = 'speakup-audio-v1';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'trips.js', 'icon.svg', 'manifest.webmanifest'];
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'trips.js', 'slang.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
