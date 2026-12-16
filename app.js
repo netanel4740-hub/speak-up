@@ -805,11 +805,12 @@
     const tips = res.score >= 0.95 ? [] : corrections(target, res);
     const ok = passed(res, passMark);
     const nw = nearWords(res);
-    const mt = ok ? nw.map(w => { const t = wordTip(w); return t && [w, ...t]; }).find(Boolean) : mouthTip(res);
+    const mt = ok ? res.ear2 ? null : nw.map(w => { const t = wordTip(w); return t && [w, ...t]; }).find(Boolean) : mouthTip(res);
     return `<div class="score">${scoreHtml(target, res)}</div>
       <p class="score-note">${scoreNote(res, passMark)}</p>
       ${!ok || tips.length || nw.length ? `<div class="fix">
-        <p><b>הטלפון כתב:</b> <bdi class="en">${esc(res.top || res.heard)}</bdi></p>
+        ${res.ear2 ? `<p><b>גוגל כתב:</b> <bdi class="en">${esc(res.gTop || '(כלום)')}</bdi></p><p><b>האוזן השנייה כתבה:</b> <bdi class="en">${esc(res.top)}</bdi></p>`
+          : `<p><b>הטלפון כתב:</b> <bdi class="en">${esc(res.top || res.heard)}</bdi></p>${res.ear2Top && res.ear2Top !== res.top ? `<p><b>גם האוזן השנייה לא שמעה נכון:</b> <bdi class="en">${esc(res.ear2Top)}</bdi></p>` : ''}${res.ear2Top ? '<p>שתי האוזניים לא שמעו את זה נכון, אז כנראה שכדאי לדייק את ההגייה. לחץ על המילה האדומה כדי לשמוע אותה לאט.</p>' : ''}`}
         ${tips.map(t => `<p>${mix(t)}</p>`).join('')}
         ${mt ? `<div class="fix__mouth"><b>איך אומרים <bdi class="en">${esc(mt[0])}</bdi></b><p>${esc(mt[1])}</p>${mt[2] ? '<small>יש תרגול מלא של הצליל הזה במסך "צלילים קשים".</small>' : ''}</div>` : ''}
         ${!ok ? '<p class="fix__how">הקשב לגרסה הנכונה, ותגיד שוב.</p>' : ''}
@@ -962,8 +963,11 @@
         ${icon('back')}</a>` : '';
     const quick = learnedCount() ? `<button class="item" data-quick>
         <span class="badge now">${icon('clock')}</span>
-        <span class="item__main"><b>חזרה של 2 דקות</b><small>5 ביטויים לרגע פנוי: בתור, בהפסקה, לפני שיחה.</small></span>
-        ${icon('back')}</button>` : '';
+        <span class="item__main"><b>חזרה של 2 דקות</b><small>5 ביטויים מכל מה שלמדת, לרגע פנוי.</small></span>
+        ${icon('back')}</button>${recentLessons().length ? `<button class="item" data-recent>
+        <span class="badge now">${icon('repeat')}</span>
+        <span class="item__main"><b>חזרה על השיעורים האחרונים</b><small>8 ביטויים רק מ${recentLessons().length === 1 ? 'השיעור האחרון' : `-${recentLessons().length} השיעורים האחרונים`}, כדי שהחדש ייכנס טוב.</small></span>
+        ${icon('back')}</button>` : ''}` : '';
 
     const learned = Object.keys(S.cards).filter(id => CARDS[id]).sort();
     const dayNum = Math.floor(new Date(today() + 'T12:00:00').getTime() / 864e5);
@@ -3017,6 +3021,7 @@
       <section class="card">
         <h3>קול ומיקרופון</h3>
         <label class="switch" style="margin-top:12px"><span><b>קול טבעי</b><br><small style="color:var(--muted)">${CLIP.ready ? 'משפטי הקורס מוקלטים מראש בקול טבעי. משפטים שכתבת בעצמך מוקראים בקול של הטלפון.' : 'הקבצים עוד לא נטענו. צריך חיבור לאינטרנט בפעם הראשונה.'}</small></span><input type="checkbox" data-clips ${clipsOn() ? 'checked' : ''} aria-label="קול טבעי"></label>
+        ${CAN_REC && SR ? `<label class="switch" style="margin-top:12px"><span><b>אוזן שנייה</b><br><small style="color:var(--muted)">כשגוגל לא מבין אותך, מנוע נוסף בתוך הטלפון מקשיב לאותה הקלטה ומכריע. יורד פעם אחת, בערך 60 מגה, עדיף בוויי-פיי.</small>${st.ear2 !== false ? `<br><small data-e2-status style="color:var(--ok);font-weight:700">${e2State === 'ready' ? 'מוכנה, ושמורה בטלפון.' : e2State === 'loading' ? `מוריד: ${e2Pct}%` : e2State === 'fail' ? 'לא הצלחתי להוריד. בדוק אינטרנט.' : 'תרד בפעם הראשונה שתדבר.'}</small>` : ''}</span><input type="checkbox" data-ear2 ${st.ear2 !== false ? 'checked' : ''} aria-label="אוזן שנייה"></label>` : ''}
         <label class="field" style="margin-top:12px"><span>${clipsOn() ? 'הקול של הטלפון (למשפטים שלך)' : 'הקול שמקריא'}</span><select data-voice>${vopts}</select></label>
         <div class="field"><span>מהירות דיבור</span><div class="chips"><button class="chip ${st.rate === 'normal' ? 'on' : ''}" data-rate="normal">רגילה</button><button class="chip ${st.rate === 'slow' ? 'on' : ''}" data-rate="slow">איטית</button></div></div>
         <div class="row"><button class="btn ghost small" data-test-voice>${icon('speaker')} בדיקת קול</button><button class="btn ghost small" data-test-mic>${icon('mic')} בדיקת מיקרופון</button></div>
@@ -3086,6 +3091,7 @@
     app.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', exportExcel));
     app.querySelectorAll('[data-placement]').forEach(b => b.addEventListener('click', startPlacement));
     app.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', startQuick));
+    app.querySelectorAll('[data-recent]').forEach(b => b.addEventListener('click', startRecent));
     app.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', startSwap));
     app.querySelectorAll('[data-yday]').forEach(b => b.addEventListener('click', startYday));
     app.querySelectorAll('[data-get-drill]').forEach(b => b.addEventListener('click', startGetDrill));
@@ -3483,6 +3489,8 @@
       app.querySelector('[data-set="name"]').addEventListener('change', e => { st.name = e.target.value.trim() || 'נתנאל'; save(); toast('נשמר'); });
       app.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => { st.goal = +b.dataset.goal; save(); render(); }));
       app.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => { st.rate = b.dataset.rate; save(); render(); speak('How are you today?'); }));
+      const e2 = app.querySelector('[data-ear2]');
+      if (e2) e2.addEventListener('change', e => { st.ear2 = e.target.checked; save(); render(); if (st.ear2) ear2Load().catch(() => toast('לא הצלחתי להוריד. צריך חיבור לאינטרנט.')); });
       app.querySelector('[data-clips]').addEventListener('change', e => { st.clips = e.target.checked; save(); render(); speak('Hello! Nice to meet you.'); });
       app.querySelector('[data-voice]').addEventListener('change', e => { st.voice = e.target.value; save(); speak('Hello! Nice to meet you.'); });
       app.querySelector('[data-test-voice]').addEventListener('click', () => speak('Hello! Nice to meet you.'));
@@ -3832,8 +3840,8 @@
         if (passed(res)) finish(true);
         else if (tries >= 3) finish(false);
         else { $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`; setTimeout(() => speak(en, { slow: true }), 600); }
-        if (!done && tries >= 2) {
-          $('[data-result]').insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת נכון, אפשר להמשיך.</p><button class="btn ghost block" data-trust-say>${icon('check')} אמרתי נכון, הטלפון לא קלט</button></div>`);
+        if (!done && tries >= 1) {
+          $('[data-result]').insertAdjacentHTML('beforeend', trustHtml(en, 'data-trust-say'));
           $('[data-trust-say]').addEventListener('click', () => finish(true));
         }
       }));
@@ -3849,6 +3857,28 @@
     const ids = [...new Set([...shuffle(dueCards()), ...shuffle(hard), ...shuffle(learned)])].slice(0, 5);
     const kinds = SR ? ['speak', 'listen', 'speak', 'build', 'listen'] : ['listen', 'build', 'listen', 'build', 'speak'];
     openPlayer({ title: 'חזרה של 2 דקות', steps: [...ids.map((id, i) => ({ t: 'quiz', id, kind: (S.cards[id].box || 0) <= 2 ? 'speak' : kinds[i] })), { t: 'done' }], review: true, doneTitle: 'עוד 2 דקות של אנגלית!', pool: poolFor(ids) });
+  }
+
+  // חזרה על השיעורים האחרונים: רק מה שלמדת בשלושת השיעורים האחרונים, כדי שהחדש ייכנס טוב
+  function recentLessons() {
+    const idx = new Map(LESSONS.map((L, i) => [L.id, i]));
+    return LESSONS.filter(L => (L.kind === 'learn' || L.kind === 'words') && S.done[L.id] && L.cards && L.cards.length)
+      .sort((a, b) => S.done[a.id] === S.done[b.id] ? idx.get(a.id) - idx.get(b.id) : S.done[a.id] < S.done[b.id] ? -1 : 1)
+      .slice(-3);
+  }
+  const lessonName = L => L.kind === 'words' ? `המילים של שבוע ${L.unit}` : `שבוע ${L.unit}, שיעור ${L.k}`;
+  function startRecent() {
+    const ls = recentLessons();
+    const ids = [...new Set(ls.flatMap(L => L.cards))].filter(id => CARDS[id]);
+    if (!ids.length) { toast('עוד אין שיעורים לחזור עליהם. מתחילים בשיעור הראשון.'); return; }
+    // קודם מה שקשה לך ומה שעוד לא נאמר בקול, ואז השאר
+    const weak = ids.filter(id => !S.cards[id] || cardState(id) === 'hard' || S.cards[id].say !== 'ok');
+    const pick = [...new Set([...shuffle(weak), ...shuffle(ids)])].slice(0, 8);
+    const kinds = SR ? ['speak', 'listen', 'speak', 'build'] : ['listen', 'build', 'listen', 'speak'];
+    openPlayer({ title: 'חזרה על השיעורים האחרונים', steps: [
+      { t: 'intro', html: `<p class="ask">חזרה על השיעורים האחרונים</p><h2 class="he-big">${pick.length} ביטויים מ${ls.length === 1 ? 'השיעור האחרון' : `-${ls.length} השיעורים האחרונים`}</h2><div class="card"><p>${ls.map(lessonName).join(' · ')}</p><p>רק מה שלמדת עכשיו, כדי שזה ייכנס טוב.</p></div>` },
+      ...shuffle(pick).map((id, i) => ({ t: 'quiz', id, kind: ((S.cards[id] || {}).box || 0) <= 2 && SR ? 'speak' : kinds[i % kinds.length] })),
+      { t: 'done' }], review: true, doneTitle: 'החדש נכנס עוד קצת!', pool: poolFor(ids) });
   }
 
   // המשפטים שלי: משפטים חדשים נלמדים, ואז תרגול על הכל
@@ -4080,6 +4110,7 @@
   // כפתור מיקרופון משותף
   const CAN_REC = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   function micBlock(label = 'לחץ ותגיד בקול', recTarget = '') {
+    setTimeout(ear2Warm, 0); // האוזן השנייה מתחילה להיטען כבר עכשיו, כדי שתהיה מוכנה כשתדבר
     return `<button class="mic" data-mic><span class="ring">${icon('mic')}</span><span data-mic-label>${label}</span></button><p class="heard" data-heard aria-live="polite"></p>
       ${recTarget && CAN_REC ? `<button class="rec-btn" data-rec="${esc(recTarget)}">${icon('headphones')}<span data-rec-label>הקלט ושמע את עצמך מול הדובר</span></button>` : ''}`;
   }
@@ -4149,17 +4180,20 @@
     });
     save();
   }
+  const trustHtml = (target, attr) => `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. שמע את עצמך מול הדוברת, ואם זה נשמע אותו דבר, ממשיכים.</p>
+      ${cmpBtn(target)}<button class="btn ghost block" ${attr}>${icon('check')} אמרתי נכון, ממשיכים</button><small>בלי עונש: המשפט לא חוזר ולא נכנס לרשימות.</small></div>`;
   function trustBlock(btn, target, res, mark) {
     if (passed(res, mark)) return;
-    btn.dataset.fails = (+btn.dataset.fails || 0) + 1;
-    if (+btn.dataset.fails < 2) return;
     const box = $('[data-result]');
     if (!box || box.querySelector('[data-trust]')) return;
-    box.insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת כמו הדובר, אפשר להמשיך.</p>
-      <button class="btn ghost block" data-trust>${icon('check')} אמרתי נכון, ממשיכים</button><small>המשפט ייכנס לחזרה של מחר, כדי שתתרגל אותו שוב.</small></div>`);
+    box.insertAdjacentHTML('beforeend', trustHtml(target, 'data-trust'));
     box.querySelector('[data-trust]').addEventListener('click', () => {
-      markHard(target);
-      toast('נכנס לחזרה של מחר');
+      // מבטלים את מה שנרשם כטעות בניסיונות האלה
+      (btn._pm || []).forEach(w => { const r = S.pron && S.pron[w]; if (r) { r[0] = Math.max(0, r[0] - 1); r[1]++; } });
+      btn._pm = [];
+      if (btn._dayFail) { const x = (S.pronDays || {})[today()]; if (x) x[1]++; if (player && player.mic1) player.mic1[1]++; btn._dayFail = false; }
+      save();
+      toast('סומן כנכון');
       const nb = $('[data-next]');
       if (nb) nb.click();
     });
@@ -4172,14 +4206,14 @@
       if (IGNORE.has(w) || w === 'a') return;
       if (!res.hit[k] && !missed.has(w)) return;
       const r = S.pron[w] || (S.pron[w] = [0, 0, '']);
-      if (res.hit[k] && !(res.near && res.near[k])) r[1]++; else { r[0]++; r[2] = today(); }
+      if (res.okW ? res.okW[k] : res.hit[k] && !(res.near && res.near[k])) r[1]++; else { r[0]++; r[2] = today(); (btn._pm = btn._pm || []).push(w); }
     });
     if (!btn.dataset.tried) {
       btn.dataset.tried = '1';
-      const ok = passed(res, mark) && !nearWords(res).length;
+      const ok = passed(res, mark) && (res.ear2 || !nearWords(res).length);
       const d = S.pronDays = S.pronDays || {};
       const x = d[today()] || (d[today()] = [0, 0]);
-      x[0]++; if (ok) x[1]++;
+      x[0]++; if (ok) x[1]++; else btn._dayFail = true;
       if (player) { player.mic1 = player.mic1 || [0, 0]; player.mic1[0]++; if (ok) player.mic1[1]++; }
     }
     save();
@@ -4191,23 +4225,102 @@
     const rest = real.slice(last + 1).filter(x => x !== null);
     return res.T.length >= 3 && last >= 0 && rest.length > 0 && rest.every(x => !x) && res.H.length < res.T.length;
   }
+  // ---------- האוזן השנייה ----------
+  // כשגוגל לא מבין מבטא, מנוע נוסף בתוך הטלפון (ear2.js) מקשיב להקלטה של אותו ניסיון ומכריע
+  const ear2On = () => S.settings.ear2 !== false && CAN_REC;
+  let E2 = null, e2State = '', e2Pct = 0;
+  function ear2Load() {
+    if (!ear2On()) return Promise.resolve(null);
+    if (!E2) {
+      e2State = 'loading';
+      E2 = import('./ear2.js?v=43').then(m => m.load(p => { e2Pct = p; const el = document.querySelector('[data-e2-status]'); if (el) el.textContent = `מוריד: ${p}%`; }).then(() => {
+        e2State = 'ready';
+        const el = document.querySelector('[data-e2-status]'); if (el) el.textContent = 'מוכנה, ושמורה בטלפון.';
+        return m;
+      })).catch(err => { E2 = null; e2State = 'fail'; throw err; });
+    }
+    return E2;
+  }
+  // מתחילים להוריד בפעם הראשונה שמשתמשים במיקרופון
+  let e2Asked = false;
+  function ear2Warm() {
+    if (e2Asked || !ear2On()) return;
+    e2Asked = true;
+    import('./ear2.js?v=43').then(m => m.cached()).then(c => { if (!c) toast('מוריד את האוזן השנייה. פעם אחת, בערך 60 מגה.'); }).catch(() => {});
+    ear2Load().catch(() => {});
+  }
+  const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), ms))]);
+  async function ear2Hear(blob) {
+    try {
+      const m = await within(ear2Load(), e2State === 'ready' ? 15000 : 6000);
+      return m ? await within(m.hear(blob), 25000) : [];
+    } catch { return e2State === 'loading' ? null : []; }
+  }
+  // ההקלטה של הניסיון האחרון, בשביל "שמע אותי מול הדוברת"
+  let lastRec = null;
+  function setLastRec(blob) {
+    if (lastRec) URL.revokeObjectURL(lastRec.url);
+    lastRec = blob ? { blob, url: URL.createObjectURL(blob) } : null;
+  }
+  async function capStart() {
+    if (!CAN_REC || S.settings.micParBad) return null;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream), chunks = [];
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.start();
+      const end = () => stream.getTracks().forEach(t => t.stop());
+      return {
+        stop: () => new Promise(res => {
+          if (mr.state !== 'recording') { end(); return res(null); }
+          mr.onstop = () => { end(); res(chunks.length ? new Blob(chunks, { type: mr.mimeType || 'audio/webm' }) : null); };
+          mr.stop();
+        })
+      };
+    } catch { return null; }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cmp-self]');
+    if (!b || !lastRec) return;
+    ttsStop();
+    const lbl = b.querySelector('span');
+    const a = new Audio(lastRec.url);
+    b.disabled = true;
+    if (lbl) lbl.textContent = 'ככה אתה נשמע...';
+    let went = false;
+    const after = () => {
+      if (went) return; went = true;
+      if (lbl) lbl.textContent = 'וככה הדוברת...';
+      setTimeout(() => speak(b.dataset.cmpSelf).then(() => { b.disabled = false; if (lbl) lbl.textContent = 'שמע שוב: אני מול הדוברת'; }), 300);
+    };
+    a.onended = after; a.onerror = after;
+    a.play().catch(after);
+  });
+  const cmpBtn = target => lastRec ? `<button class="btn ghost block" data-cmp-self="${esc(target)}">${icon('headphones')} <span>שמע אותי מול הדוברת</span></button>` : '';
+
   async function runMic(target, onDone, trustMark = 0) {
     const btn = $('[data-mic]');
     const heardEl = $('[data-heard]');
     const lbl = $('[data-mic-label]');
     if (recSelf) recSelf.cancel();
     if (rec) { stopListening(); return; }
+    ear2Warm();
+    const mark = trustMark || 0.75;
     btn.classList.add('on');
     lbl.textContent = 'רגע...';
     heardEl.textContent = '';
+    const cap = await capStart();
+    let blob = null;
     try {
-      const alts = await listen(t => { heardEl.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו'; });
+      let alts;
+      try { alts = await listen(t => { heardEl.textContent = t; }, () => { lbl.textContent = 'דבר עכשיו'; }); }
+      finally { blob = cap ? await cap.stop() : null; }
+      setLastRec(blob);
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
-      if (!alts.length) { heardEl.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
-      let res = scoreSpeech(target, alts);
+      let res = alts.length ? scoreSpeech(target, alts) : null;
       // עצרת באמצע לחשוב, והטלפון סגר את המיקרופון? ממשיכים להקשיב להמשך, ומחברים
-      if (!passed(res, trustMark || 0.75) && cutShort(res)) {
+      if (res && !passed(res, mark) && cutShort(res)) {
         const said = res.heard;
         btn.classList.add('on');
         lbl.textContent = 'ממשיך להקשיב, תגיד את ההמשך';
@@ -4219,17 +4332,48 @@
           if (r2.score > res.score) res = r2;
         }
       }
+      // גוגל לא הבין? האוזן השנייה מקשיבה לאותה הקלטה ומכריעה
+      // גם כשהמשפט עבר, אבל מילה אחת אדומה או צהובה: אולי גוגל טעה דווקא בה
+      const unsure = r => !r || !passed(r, mark) || r.hit.some((h, k) => !h && !IGNORE.has(r.T[k])) || nearWords(r).length;
+      if (unsure(res) && blob && ear2On()) {
+        lbl.textContent = 'האוזן השנייה בודקת...';
+        const t2 = await ear2Hear(blob);
+        lbl.textContent = 'לחץ ונסה שוב';
+        const t2s = t2 || [];
+        if (t2 === null) setTimeout(() => { if (heardEl.isConnected) heardEl.textContent = `האוזן השנייה עוד נטענת (${e2Pct}%). מהפעם הבאה היא תבדוק גם.`; }, 50);
+        if (t2s.length) {
+          const r2 = scoreSpeech(target, t2s), g = res, t2top = r2.heard;
+          const clean = k => !!(g && g.hit[k] && !g.near[k]);
+          const gained = r2.T.some((w, k) => r2.hit[k] && !clean(k) && !IGNORE.has(w));
+          if (gained) {
+            // מילה נחשבת נכונה אם אחת מהאוזניים שמעה אותה בבירור
+            const hit = r2.T.map((w, k) => r2.hit[k] || clean(k) || IGNORE.has(w));
+            res = { ...(g && g.score > r2.score ? g : r2), T: r2.T, hit, ear2: true, top: t2top, gTop: g ? g.top : '' };
+            res.score = hit.filter(Boolean).length / Math.max(1, hit.length);
+            res.okW = hit;
+            res.near = r2.T.map((w, k) => hit[k] && !clean(k) && !IGNORE.has(w));
+            res.ops = res.ops.filter(o => !(o.t && r2.T.includes(o.t) && hit[r2.T.indexOf(o.t)]));
+          } else if (!g) res = { ...r2, ear2Top: t2top, top: t2top };
+          else res.ear2Top = t2top;
+        }
+      }
+      if (!res) { heardEl.textContent = 'לא שמעתי כלום. לחץ ודבר קרוב יותר לטלפון.'; return; }
       if (trustMark && !(player && player.hard)) trackPron(btn, res, trustMark);
       onDone(res);
       if (trustMark) trustBlock(btn, target, res, trustMark);
     } catch (err) {
       btn.classList.remove('on');
       lbl.textContent = 'לחץ ונסה שוב';
+      // בטלפון הזה אי אפשר להקליט ולזהות ביחד: מוותרים על ההקלטה, ומנסים שוב
+      if (cap && /audio-capture/.test(String(err && err.message)) && !S.settings.micParBad) {
+        S.settings.micParBad = true; save();
+        return runMic(target, onDone, trustMark);
+      }
       heardEl.textContent = micError(err);
     }
   }
   const nearWords = res => (res.near || []).map((x, k) => x ? res.T[k] : null).filter(Boolean);
-  const scoreNote = (res, mark) => passed(res, mark) ? (res.score < 0.95 ? 'עבר, אבל את המילה באדום הטלפון לא שמע. לחץ עליה כדי לשמוע איך אומרים, ונסה שוב.' : nearWords(res).length ? 'עבר, אבל הטלפון לא היה בטוח במה שבצהוב. לחץ על המילה כדי לשמוע אותה, ונסה שוב.' : 'מושלם! הטלפון הבין כל מילה.') : res.score >= 0.5 ? 'כמעט! תקן את מה שאדום.' : 'עוד לא. הקשב ונסה שוב.';
+  const scoreNote = (res, mark) => res.ear2 && passed(res, mark) && res.score >= 0.95 ? 'גוגל לא הבין הכל, אבל האוזן השנייה שמעה נכון. זה נחשב נכון, והמילים בצהוב לא נרשמות כטעות.' : passed(res, mark) ? (res.score < 0.95 ? 'עבר, אבל את המילה באדום הטלפון לא שמע. לחץ עליה כדי לשמוע איך אומרים, ונסה שוב.' : nearWords(res).length ? 'עבר, אבל הטלפון לא היה בטוח במה שבצהוב. לחץ על המילה כדי לשמוע אותה, ונסה שוב.' : 'מושלם! הטלפון הבין כל מילה.') : res.score >= 0.5 ? 'כמעט! תקן את מה שאדום.' : 'עוד לא. הקשב ונסה שוב.';
 
   // שלב 1: לומדים ביטוי
   function stepLearn(s) {
@@ -4428,12 +4572,12 @@
         else {
           $('[data-mic-label]').textContent = `נסה שוב (ניסיון ${tries + 1} מתוך 3)`;
           setTimeout(() => speak(c.en, { slow: true }), 600);
-          if (tries >= 2) {
-            $('[data-result]').insertAdjacentHTML('beforeend', `<div class="trust"><p>הטלפון לא תמיד מזהה מבטא. אם אמרת נכון, אפשר להמשיך.</p><button class="btn ghost block" data-trust-say>${icon('check')} אמרתי נכון, הטלפון לא קלט</button></div>`);
+          if (tries >= 1) {
+            $('[data-result]').insertAdjacentHTML('beforeend', trustHtml(c.en, 'data-trust-say'));
             $('[data-trust-say]').addEventListener('click', () => {
-              // נחשב כמו "נזכרתי עם רמז": הביטוי חוזר מחר ליתר ביטחון, אבל לא נכנס לרשימת הטעויות
-              player.hintFor = s.id; player.trustFor = s.id;
-              answer(s.id, true, '<small>סומן כנכון. הביטוי יחזור מחר, ליתר ביטחון.</small>');
+              // אמרת נכון והטלפון לא קלט: נחשב נכון, בלי עונש ובלי חזרה
+              player.trustFor = s.id;
+              answer(s.id, true, '<small>סומן כנכון.</small>');
               speak(c.en);
             });
           }

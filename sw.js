@@ -1,15 +1,15 @@
 // שומר את קבצי האפליקציה בטלפון, כדי שתיפתח מהר גם בלי קליטה.
-const CACHE = 'speakup-v42';
+const CACHE = 'speakup-v43';
 // קבצי הקול לא משתנים לעולם (השם שלהם נגזר מהמשפט), אז שומרים אותם בנפרד, גם אחרי עדכון
 const AUDIO = 'speakup-audio-v1';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'trips.js', 'slang.js', 'say-he.js', 'icon.svg', 'manifest.webmanifest'];
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'content.js', 'content2.js', 'grammar.js', 'sounds.js', 'trips.js', 'slang.js', 'say-he.js', 'ear2.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('speakup-') && k !== CACHE && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -23,6 +23,8 @@ self.addEventListener('fetch', e => {
     }))));
     return;
   }
+  // קבצים מאתרים אחרים (האוזן השנייה ומודל הזיהוי) נשמרים בנפרד על ידי הספרייה שלהם
+  if (u.origin !== location.origin) return;
   // קודם הרשת, ואם אין קליטה, מהזיכרון
   const same = new URL(e.request.url).origin === location.origin;
   // קבצי האפליקציה תמיד נבדקים מול השרת, כדי שעדכונים יגיעו מיד
