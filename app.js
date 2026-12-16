@@ -12,12 +12,13 @@
   // ---------- תוכנית הלימוד ----------
   const CARDS = {};
   const LESSONS = [];
+  const SAYN = window.SAYN || {}; // איך מבטאים, בעברית מנוקדת
   COURSE.forEach((u, ui) => {
     const un = ui + 1;
     u.lessons.forEach((list, li) => {
       const ids = list.map((p, pi) => {
         const id = `${un}-${li + 1}-${pi + 1}`;
-        CARDS[id] = { id, en: p[0], he: p[1], say: p[2], unit: un, lesson: li + 1 };
+        CARDS[id] = { id, en: p[0], he: p[1], say: SAYN[p[0]] || p[2], unit: un, lesson: li + 1 };
         return id;
       });
       LESSONS.push({ id: `u${un}-l${li + 1}`, unit: un, k: li + 1, kind: 'learn', cards: ids });
@@ -25,7 +26,7 @@
       if (li === 1 && u.words) {
         const wids = u.words.map((w, wi) => {
           const id = `${un}-v-${wi + 1}`;
-          CARDS[id] = { id, en: w[0], he: w[1], say: w[2], ex: w[3], exHe: w[4], unit: un, lesson: 'v', word: true };
+          CARDS[id] = { id, en: w[0], he: w[1], say: SAYN[w[0]] || w[2], ex: w[3], exHe: w[4], unit: un, lesson: 'v', word: true };
           return id;
         });
         LESSONS.push({ id: `u${un}-v`, unit: un, k: 0, kind: 'words', cards: wids });
@@ -3025,7 +3026,7 @@
         ${SR ? '' : '<p style="margin-top:10px;color:var(--bad)">הדפדפן הזה לא תומך בזיהוי דיבור. כדי לדבר עם האפליקציה, פתח אותה ב-Chrome (במחשב או באנדרואיד) או ב-Safari (באייפון).</p>'}
       </section>
       <section class="card">
-        <label class="switch"><span><b>הצג איך מבטאים בעברית</b><br><small style="color:var(--muted)">למשל: "האו אר יו?" מתחת ל-How are you?</small></span><input type="checkbox" data-say-toggle ${st.say ? 'checked' : ''} aria-label="הצג תעתיק בעברית"></label>
+        <label class="switch"><span><b>הצג איך מבטאים בעברית</b><br><small style="color:var(--muted)">בעברית מנוקדת, למשל: "הַאוּ אַר יוּ?" מתחת ל-How are you?</small></span><input type="checkbox" data-say-toggle ${st.say ? 'checked' : ''} aria-label="הצג תעתיק בעברית"></label>
       </section>
       <section class="card">
         <h3>מראה</h3>
